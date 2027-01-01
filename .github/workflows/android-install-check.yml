@@ -1,0 +1,67 @@
+name: 智元世界 Android 安装验收
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+        description: Android version
+        type: string
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify release files
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          gh release download "cogniton-android-v$VERSION" --pattern "Cogniton-World-$VERSION.apk*"
+          sha256sum -c "Cogniton-World-$VERSION.apk.sha256"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "Cogniton-World-$VERSION.apk" | tee cert.txt
+          grep -F 'certificate SHA-256 digest: 4caeb0859461da8055895bcf9bdea776d864e97425db3993b75da5268250f807' cert.txt
+      - name: Start a clean Android 15 device
+        run: |
+          set -euo pipefail
+          sudo chown "$USER" /dev/kvm
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "$image" "emulator" >/dev/null
+          echo no | avdmanager create avd -n world -k "$image" -d pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd world -no-snapshot -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader_indirect -prop persist.sys.locale=zh-CN > emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+      - name: Install, launch and capture pairing screen
+        run: |
+          set -euo pipefail
+          app=com.shadanai.cogniton.world
+          adb shell input keyevent 82
+          adb install Cogniton-World-*.apk
+          adb shell cmd locale set-app-locales "$app" --user 0 --locales zh-CN || true
+          adb shell am start -W -n "$app/.MainActivity"
+          sleep 16
+          adb exec-out screencap -p > home.png
+          adb shell uiautomator dump /sdcard/home.xml
+          adb pull /sdcard/home.xml .
+          adb shell pidof "$app"
+          adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -F "$app"
+          adb shell input keyevent KEYCODE_HOME
+          adb shell am start -W -n "$app/.MainActivity"
+          sleep 4
+          adb shell pidof "$app"
+          adb exec-out screencap -p > resume.png
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-install-check
+          path: |
+            home.png
+            resume.png
+            home.xml
+            emulator.log
