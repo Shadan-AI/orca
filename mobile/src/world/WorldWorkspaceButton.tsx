@@ -43,6 +43,7 @@ export function WorldWorkspaceButton() {
 
 function WorldSignIn({ close }: { close: () => void }) {
   const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
   const ctx = useRpcClientContext()
   const router = useRouter()
   const [user, setUser] = useState<Account | null>(null)
@@ -119,16 +120,23 @@ function WorldSignIn({ close }: { close: () => void }) {
     <Modal animationType="slide" onRequestClose={close}>
       <SafeAreaView style={styles.screen}>
         <View style={styles.row}>
-          <Text style={styles.title}>{user ? '我的工作节点' : '手机号登录'}</Text>
+          <Text style={styles.title}>
+            {user
+              ? t('worldWorkspace.nodes', 'My work nodes')
+              : t('worldWorkspace.phoneTitle', 'Phone sign-in')}
+          </Text>
           <Pressable accessibilityRole="button" hitSlop={12} onPress={close}>
-            <Text style={styles.action}>关闭</Text>
+            <Text style={styles.action}>{t('common.close', 'Close')}</Text>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
           {user ? (
             <>
               <Text style={styles.hint}>
-                选择在线电脑，使用智元世界中继连接。手机和电脑可以在不同网络。
+                {t(
+                  'worldWorkspace.relay',
+                  'Choose an online computer. Cogniton can connect devices on different networks.'
+                )}
               </Text>
               {nodes.map((node) => (
                 <Pressable
@@ -148,20 +156,29 @@ function WorldSignIn({ close }: { close: () => void }) {
                 >
                   <Text style={styles.name}>{node.displayName || node.name}</Text>
                   <Text style={styles.hint}>
-                    {!node.online ? '离线' : node.enabled ? '连接 ›' : '暂不可用'}
+                    {!node.online
+                      ? t('worldWorkspace.offline', 'Offline')
+                      : node.enabled
+                        ? t('worldWorkspace.dial', 'Connect ›')
+                        : t('worldWorkspace.unavailable', 'Unavailable')}
                   </Text>
                 </Pressable>
               ))}
               {!working && !error && !nodes.length && (
-                <Text style={styles.hint}>此账号下没有工作节点，请在电脑登录同一账号。</Text>
+                <Text style={styles.hint}>
+                  {t(
+                    'worldWorkspace.empty',
+                    'No work nodes. Sign in with the same account on your computer.'
+                  )}
+                </Text>
               )}
               <SheetSecondaryButton
-                label="刷新节点"
+                label={t('worldWorkspace.refresh', 'Refresh nodes')}
                 disabled={working}
                 onPress={() => run('正在刷新', async () => refresh(await account()))}
               />
               <SheetSecondaryButton
-                label="退出智元世界"
+                label={t('worldWorkspace.logout', 'Sign out of Cogniton')}
                 disabled={working}
                 onPress={() =>
                   run('正在退出', async () => {
@@ -175,10 +192,15 @@ function WorldSignIn({ close }: { close: () => void }) {
             </>
           ) : (
             <>
-              <Text style={styles.hint}>首次使用请在电脑上微信登录智元世界并绑定手机号。</Text>
-              <Text style={styles.label}>手机号</Text>
+              <Text style={styles.hint}>
+                {t(
+                  'worldWorkspace.intro',
+                  'First sign in with WeChat on your computer and link your phone number.'
+                )}
+              </Text>
+              <Text style={styles.label}>{t('worldWorkspace.phone', 'Phone number')}</Text>
               <TextInput
-                accessibilityLabel="手机号"
+                accessibilityLabel={t('worldWorkspace.phone', 'Phone number')}
                 autoComplete="tel"
                 style={styles.input}
                 keyboardType="phone-pad"
@@ -192,10 +214,10 @@ function WorldSignIn({ close }: { close: () => void }) {
                   setError('')
                 }}
               />
-              <Text style={styles.label}>短信验证码</Text>
+              <Text style={styles.label}>{t('worldWorkspace.code', 'SMS code')}</Text>
               <View style={styles.codeRow}>
                 <TextInput
-                  accessibilityLabel="短信验证码"
+                  accessibilityLabel={t('worldWorkspace.code', 'SMS code')}
                   autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
                   keyboardType="number-pad"
                   style={[styles.input, styles.grow]}
@@ -210,15 +232,19 @@ function WorldSignIn({ close }: { close: () => void }) {
                   onPress={send}
                 >
                   <Text style={styles.action}>
-                    {seconds > 0 ? seconds + ' 秒后重发' : '获取验证码'}
+                    {seconds > 0
+                      ? t('worldWorkspace.resend', 'Resend in {{seconds}} s', { seconds })
+                      : t('worldWorkspace.send', 'Get code')}
                   </Text>
                 </Pressable>
               </View>
               {challenge && !error && (
-                <Text style={styles.hint}>验证码已提交发送，请查收短信。</Text>
+                <Text style={styles.hint}>
+                  {t('worldWorkspace.sent', 'Check your text messages for the code.')}
+                </Text>
               )}
               <SheetPrimaryButton
-                label="登录"
+                label={t('worldWorkspace.submit', 'Sign in')}
                 disabled={working || !challenge || code.length !== 6}
                 onPress={() =>
                   challenge && run('正在登录', async () => refresh(await login(challenge, code)))

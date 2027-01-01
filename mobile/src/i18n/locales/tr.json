@@ -9779,7 +9779,21 @@
     "firstUse": "Bilgisayarında cogniton.shadanai.com adresini aç, WeChat ile giriş yap ve telefon numaranı bağla.",
     "scanDesktop": "Orca eşleştirme kodunu tara",
     "signIn": "Telefon numarasıyla giriş yap",
-    "title": "Cogniton Dünyası",
-    "unavailable": "Çalışma alanı açılamadı. Bağlantını kontrol edip tekrar dene."
+    "nodes": "Çalışma düğümlerim",
+    "phoneTitle": "Telefonla giriş",
+    "relay": "Çevrimiçi bir bilgisayar seçin. Cogniton farklı ağlardaki cihazları bağlar.",
+    "offline": "Çevrimdışı",
+    "dial": "Bağlan ›",
+    "unavailable": "Kullanılamıyor",
+    "empty": "Düğüm yok. Bilgisayarda aynı hesapla oturum açın.",
+    "refresh": "Yenile",
+    "logout": "Cogniton oturumunu kapat",
+    "intro": "Önce bilgisayarda WeChat ile giriş yapıp telefon numaranızı bağlayın.",
+    "phone": "Telefon numarası",
+    "code": "SMS kodu",
+    "resend": "{{seconds}} sn sonra tekrar",
+    "send": "Kod al",
+    "sent": "Kodu SMS mesajlarınızdan kontrol edin.",
+    "submit": "Giriş yap"
   }
 }

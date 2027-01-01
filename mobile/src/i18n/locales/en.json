@@ -9775,7 +9775,21 @@
     "firstUse": "First time? Open cogniton.shadanai.com on your computer, sign in with WeChat and link your phone number.",
     "scanDesktop": "Scan Orca desktop pairing code",
     "signIn": "Sign in with phone number",
-    "title": "Cogniton World",
-    "unavailable": "Could not open the workspace. Check your connection and try again."
+    "nodes": "My work nodes",
+    "phoneTitle": "Phone sign-in",
+    "relay": "Choose an online computer. Cogniton can connect devices on different networks.",
+    "offline": "Offline",
+    "dial": "Connect ›",
+    "unavailable": "Unavailable",
+    "empty": "No work nodes. Sign in with the same account on your computer.",
+    "refresh": "Refresh nodes",
+    "logout": "Sign out of Cogniton",
+    "intro": "First sign in with WeChat on your computer and link your phone number.",
+    "phone": "Phone number",
+    "code": "SMS code",
+    "resend": "Resend in {{seconds}} s",
+    "send": "Get code",
+    "sent": "Check your text messages for the code.",
+    "submit": "Sign in"
   }
 }

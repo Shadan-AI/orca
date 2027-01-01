@@ -9775,7 +9775,21 @@
     "firstUse": "首次使用請在電腦開啟 cogniton.shadanai.com，用微信掃碼登入並綁定手機號碼。",
     "scanDesktop": "掃描 Orca 桌面配對碼",
     "signIn": "使用手機號碼登入智元世界",
-    "title": "智元世界",
-    "unavailable": "暫時無法開啟工作台，請檢查網路後重試。"
+    "nodes": "我的工作節點",
+    "phoneTitle": "手機號碼登入",
+    "relay": "選擇線上電腦。智元世界可中繼連接不同網路上的裝置。",
+    "offline": "離線",
+    "dial": "連線 ›",
+    "unavailable": "暫不可用",
+    "empty": "此帳號沒有工作節點，請在電腦登入同一帳號。",
+    "refresh": "重新整理節點",
+    "logout": "登出智元世界",
+    "intro": "首次使用請在電腦以微信登入並綁定手機號碼。",
+    "phone": "手機號碼",
+    "code": "簡訊驗證碼",
+    "resend": "{{seconds}} 秒後重傳",
+    "send": "取得驗證碼",
+    "sent": "請查看簡訊中的驗證碼。",
+    "submit": "登入"
   }
 }

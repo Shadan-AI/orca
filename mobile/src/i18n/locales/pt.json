@@ -9982,7 +9982,21 @@
     "firstUse": "No computador, abra cogniton.shadanai.com, entre com o WeChat e vincule seu número de celular.",
     "scanDesktop": "Ler código de pareamento do Orca",
     "signIn": "Entrar com número de celular",
-    "title": "Mundo Cogniton",
-    "unavailable": "Não foi possível abrir o espaço de trabalho. Verifique a conexão e tente de novo."
+    "nodes": "Meus nós de trabalho",
+    "phoneTitle": "Entrar por telefone",
+    "relay": "Escolha um computador online. O Cogniton conecta dispositivos de redes diferentes.",
+    "offline": "Desconectado",
+    "dial": "Conectar ›",
+    "unavailable": "Indisponível",
+    "empty": "Nenhum nó. Use a mesma conta no computador.",
+    "refresh": "Atualizar nós",
+    "logout": "Sair do Cogniton",
+    "intro": "Primeiro entre pelo WeChat no computador e vincule seu telefone.",
+    "phone": "Telefone",
+    "code": "Código SMS",
+    "resend": "Reenviar em {{seconds}} s",
+    "send": "Obter código",
+    "sent": "Confira o código nas mensagens SMS.",
+    "submit": "Entrar"
   }
 }

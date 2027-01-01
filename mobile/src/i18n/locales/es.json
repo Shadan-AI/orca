@@ -9982,7 +9982,21 @@
     "firstUse": "Abre cogniton.shadanai.com en tu ordenador, inicia sesión con WeChat y vincula tu número de móvil.",
     "scanDesktop": "Escanear código de enlace de Orca",
     "signIn": "Entrar con número de móvil",
-    "title": "Mundo Cogniton",
-    "unavailable": "No se pudo abrir el espacio de trabajo. Comprueba tu conexión y vuelve a intentarlo."
+    "nodes": "Mis nodos de trabajo",
+    "phoneTitle": "Acceso por teléfono",
+    "relay": "Elige un equipo en línea. Cogniton conecta dispositivos de distintas redes.",
+    "offline": "Sin conexión",
+    "dial": "Conectar ›",
+    "unavailable": "No disponible",
+    "empty": "Sin nodos. Inicia sesión en el equipo con la misma cuenta.",
+    "refresh": "Actualizar nodos",
+    "logout": "Salir de Cogniton",
+    "intro": "Primero inicia sesión con WeChat en el equipo y vincula tu teléfono.",
+    "phone": "Teléfono",
+    "code": "Código SMS",
+    "resend": "Reenviar en {{seconds}} s",
+    "send": "Obtener código",
+    "sent": "Revisa tus SMS para ver el código.",
+    "submit": "Entrar"
   }
 }

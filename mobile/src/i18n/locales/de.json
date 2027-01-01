@@ -9779,7 +9779,21 @@
     "firstUse": "Öffne zuerst cogniton.shadanai.com auf deinem Computer, melde dich über WeChat an und verknüpfe deine Handynummer.",
     "scanDesktop": "Orca-Kopplungscode scannen",
     "signIn": "Mit Handynummer anmelden",
-    "title": "Cogniton-Welt",
-    "unavailable": "Der Arbeitsbereich lässt sich nicht öffnen. Prüfe deine Verbindung und versuche es erneut."
+    "nodes": "Meine Arbeitsknoten",
+    "phoneTitle": "Telefonanmeldung",
+    "relay": "Wähle einen aktiven Computer. Cogniton verbindet Geräte auch über verschiedene Netze.",
+    "offline": "Offline",
+    "dial": "Verbinden ›",
+    "unavailable": "Nicht verfügbar",
+    "empty": "Keine Arbeitsknoten. Melde dich am Computer mit demselben Konto an.",
+    "refresh": "Aktualisieren",
+    "logout": "Von Cogniton abmelden",
+    "intro": "Melde dich zuerst am Computer über WeChat an und verknüpfe deine Telefonnummer.",
+    "phone": "Telefonnummer",
+    "code": "SMS-Code",
+    "resend": "Erneut in {{seconds}} s",
+    "send": "Code anfordern",
+    "sent": "Sieh in deinen SMS nach dem Code.",
+    "submit": "Anmelden"
   }
 }

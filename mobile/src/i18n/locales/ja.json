@@ -9775,7 +9775,21 @@
     "firstUse": "初めての方はパソコンで cogniton.shadanai.com を開き、WeChat でログインして電話番号を登録してください。",
     "scanDesktop": "Orca デスクトップのペアリングコードをスキャン",
     "signIn": "電話番号でログイン",
-    "title": "Cogniton ワールド",
-    "unavailable": "ワークスペースを開けません。接続を確認し、再試行してください。"
+    "nodes": "作業ノード",
+    "phoneTitle": "電話番号でログイン",
+    "relay": "オンラインのパソコンを選択してください。異なる回線からも接続できます。",
+    "offline": "オフライン",
+    "dial": "接続 ›",
+    "unavailable": "利用不可",
+    "empty": "作業ノードがありません。パソコンで同じアカウントにログインしてください。",
+    "refresh": "更新",
+    "logout": "ログアウト",
+    "intro": "初回はパソコンでWeChatにログインし、電話番号を登録してください。",
+    "phone": "電話番号",
+    "code": "SMS認証コード",
+    "resend": "{{seconds}} 秒後に再送",
+    "send": "コードを取得",
+    "sent": "SMSでコードを確認してください。",
+    "submit": "ログイン"
   }
 }

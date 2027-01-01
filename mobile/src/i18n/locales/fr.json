@@ -9982,7 +9982,21 @@
     "firstUse": "Sur votre ordinateur, ouvrez cogniton.shadanai.com, connectez-vous avec WeChat et associez votre numéro de téléphone.",
     "scanDesktop": "Scanner le code de jumelage Orca",
     "signIn": "Connexion par téléphone",
-    "title": "Monde Cogniton",
-    "unavailable": "Impossible d’ouvrir l’espace de travail. Vérifiez votre connexion et réessayez."
+    "nodes": "Mes postes de travail",
+    "phoneTitle": "Connexion par téléphone",
+    "relay": "Choisissez un ordinateur en ligne. Cogniton relie les appareils de réseaux différents.",
+    "offline": "Hors ligne",
+    "dial": "Connecter ›",
+    "unavailable": "Indisponible",
+    "empty": "Aucun poste. Utilisez le même compte sur votre ordinateur.",
+    "refresh": "Actualiser",
+    "logout": "Quitter Cogniton",
+    "intro": "Sur ordinateur, connectez-vous avec WeChat et associez votre numéro.",
+    "phone": "Téléphone",
+    "code": "Code SMS",
+    "resend": "Renvoyer dans {{seconds}} s",
+    "send": "Obtenir le code",
+    "sent": "Consultez vos SMS pour trouver le code.",
+    "submit": "Connexion"
   }
 }

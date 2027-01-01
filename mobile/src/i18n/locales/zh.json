@@ -9772,10 +9772,24 @@
   },
   "worldWorkspace": {
     "connect": "连接我的工作节点",
-    "firstUse": "首次使用请在电脑打开 cogniton.shadanai.com，用微信扫码登录并绑定手机号。已绑定可直接登录工作台。",
+    "firstUse": "首次使用请在电脑打开 cogniton.shadanai.com，用微信扫码登录并绑定手机号。已绑定可直接选择工作节点。",
     "scanDesktop": "扫描 Orca 桌面配对码",
     "signIn": "手机号登录智元世界",
-    "title": "智元世界",
-    "unavailable": "暂时无法打开工作台，请检查网络后重试。"
+    "nodes": "我的工作节点",
+    "phoneTitle": "手机号登录",
+    "relay": "选择在线电脑，使用智元世界中继连接。手机和电脑可以在不同网络。",
+    "offline": "离线",
+    "dial": "连接 ›",
+    "unavailable": "暂不可用",
+    "empty": "此账号下没有工作节点，请在电脑登录同一账号。",
+    "refresh": "刷新节点",
+    "logout": "退出智元世界",
+    "intro": "首次使用请在电脑上微信登录智元世界并绑定手机号。",
+    "phone": "手机号",
+    "code": "短信验证码",
+    "resend": "{{seconds}} 秒后重发",
+    "send": "获取验证码",
+    "sent": "验证码已提交发送，请查收短信。",
+    "submit": "登录"
   }
 }
