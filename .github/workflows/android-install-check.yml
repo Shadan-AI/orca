@@ -69,6 +69,37 @@ jobs:
           sleep 4
           adb shell pidof "$app"
           adb exec-out screencap -p > resume.png
+      - name: Open the phone sign-in page without sending an SMS
+        if: inputs.version != '0.0.77'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import subprocess
+          import xml.etree.ElementTree as ET
+
+          button = next(n for n in ET.parse('home.xml').iter('node')
+                        if '手机号登录智元世界' in (n.get('text', '') + n.get('content-desc', '')))
+          x, y, right, bottom = map(int, re.findall(r'\d+', button.get('bounds')))
+          subprocess.run(['adb', 'shell', 'input', 'tap', str((x+right)//2), str((y+bottom)//2)], check=True)
+          PY
+          for attempt in {1..8}; do
+            sleep 3
+            adb shell uiautomator dump /sdcard/login.xml >/dev/null
+            adb pull /sdcard/login.xml . >/dev/null
+            adb exec-out screencap -p > login.png
+            if grep -q '获取验证码' login.xml && grep -q '手机号登录' login.xml; then
+              break
+            fi
+          done
+          grep -q '获取验证码' login.xml
+          grep -q '手机号登录' login.xml
+          if grep -q '微信扫码登录' login.xml; then exit 1; fi
+          adb shell input keyevent KEYCODE_BACK
+          sleep 2
+          adb shell uiautomator dump /sdcard/returned.xml
+          adb pull /sdcard/returned.xml .
+          grep -q '手机号登录智元世界' returned.xml
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -76,5 +107,6 @@ jobs:
           path: |
             home.png
             resume.png
+            login.png
             home.xml
             emulator.log
