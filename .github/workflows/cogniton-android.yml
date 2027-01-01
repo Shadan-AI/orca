@@ -2,6 +2,9 @@ name: 智元世界 Android
 on:
   push:
     branches: [cogniton-android]
+    paths-ignore:
+      - '**/*.md'
+      - '.github/workflows/android-install-check.yml'
   workflow_dispatch:
     inputs:
       reuse_run:
