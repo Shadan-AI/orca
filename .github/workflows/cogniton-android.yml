@@ -3,8 +3,14 @@ on:
   push:
     branches: [cogniton-android]
   workflow_dispatch:
+    inputs:
+      reuse_run:
+        description: 'Optional previous push run ID to retry signing unchanged Android sources'
+        required: false
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -41,9 +47,36 @@ jobs:
         run: |
           node scripts/prepare-android-release.mjs
           echo "code=$(node -p 'require("./app.json").expo.android.versionCode')" >> "$GITHUB_OUTPUT"
+      - name: Validate the previous build before retrying signing
+        if: inputs.reuse_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.reuse_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -er '
+            select(.event == "push" and .head_branch == "cogniton-android"
+              and .head_repository.full_name == "Shadan-AI/orca"
+              and .path == ".github/workflows/cogniton-android.yml") | .head_sha')
+          gh api "repos/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_SHA" | jq -e '
+            (.status == "ahead" or .status == "identical") and
+            (.files | length < 300) and
+            all(.files[] | (.filename, .previous_filename // empty);
+              startswith(".github/") or . == "mobile/COGNITON-ANDROID.md")'
+      - uses: actions/download-artifact@v8
+        if: inputs.reuse_run
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse_run }}
+          name: android-intermediate
+          path: mobile/android/app/build/outputs/apk/release
       - run: pnpm install --frozen-lockfile
+        if: ${{ !inputs.reuse_run }}
       - run: pnpm exec expo prebuild --platform android --no-install
+        if: ${{ !inputs.reuse_run }}
       - name: Build universal APK without distribution credentials
+        if: ${{ !inputs.reuse_run }}
         run: |
           cd android
           ./gradlew :app:assembleRelease --max-workers=3 --build-cache \
@@ -87,7 +120,10 @@ jobs:
             --ks-pass env:STORE_PASSWORD --out "$apk" app-release.apk
           unset STORE_PASSWORD
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee signing.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 4caeb0859461da8055895bcf9bdea776d864e97425db3993b75da5268250f807' signing.txt
+          grep -Fx 'Number of signers: 1' signing.txt
+          grep -Fx 'Verified using v3 scheme (APK Signature Scheme v3): true' signing.txt
+          digest=$(sed -nE 's/^(V3[.]0 Signer:|Signer #1) certificate SHA-256 digest: ([0-9a-f]{64})$/\2/p' signing.txt)
+          test "$digest" = '4caeb0859461da8055895bcf9bdea776d864e97425db3993b75da5268250f807'
           sha256sum "$apk" > "$apk.sha256"
       - uses: actions/upload-artifact@v7
         with:

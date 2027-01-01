@@ -10,6 +10,8 @@
 2. 推送到 `Shadan-AI/orca` 的 `cogniton-android` 分支，或在 Actions 中手动运行「智元世界 Android」。构建使用 Node 24、pnpm 12.18.0、JDK 17。Gradle 编译通用 APK 后，独立任务检查包名、版本和应用名，重新签名并校验证书。只分发 `cogniton-world-android` 中的成品。
 3. 新版本自动创建 GitHub 预发行版。同版本再次构建不会替换已发布附件。未接入 Google Play。保留上游 PR 检查和主分支 lint，其余上游工作流归档在 `.github/upstream-workflows/`，避免触发社区发布任务。
 
+若编译成功后签名或发布中断，可在一天内手动运行并填写 `reuse_run` 为原推送构建的运行编号。只有同一仓库、同一分支且仅修改过工作流或本说明的版本才可复用，其他情况留空重新编译。
+
 签名环境 `cogniton-android` 限同名分支使用。环境密钥 `WORLD_KEYSTORE` 为 Base64 编码的 PKCS12 文件，别名为 `cogniton-world`，口令来自 `WORLD_STORE_PASSWORD`。正式签名证书 SHA-256 为 `4caeb0859461da8055895bcf9bdea776d864e97425db3993b75da5268250f807`。仅使用相同密钥更新已安装版本，私钥和密码不得提交到 Git。
 
 本地调试在 `mobile` 目录运行 `pnpm install --frozen-lockfile` 和 `pnpm exec expo prebuild --platform android --no-install`，再进入 `android` 运行 `./gradlew assembleRelease`。默认本地包使用调试签名，不能覆盖安装独立发行版。
