@@ -68,6 +68,15 @@ jobs:
           adb shell am start -W -n "$app/.MainActivity"
           sleep 4
           adb shell pidof "$app"
+          # The emulator launcher can cover the first frame while Android finishes booting.
+          for attempt in {1..8}; do
+            adb shell uiautomator dump /sdcard/resume.xml >/dev/null
+            adb pull /sdcard/resume.xml . >/dev/null
+            if grep -q "package=\"$app\"" resume.xml && grep -q '手机号登录智元世界' resume.xml; then
+              break
+            fi
+            sleep 2
+          done
           adb exec-out screencap -p > resume.png
       - name: Open the phone sign-in page without sending an SMS
         env:
@@ -75,13 +84,14 @@ jobs:
         if: inputs.version != '0.0.77'
         run: |
           set -euo pipefail
+          grep -q '手机号登录智元世界' resume.xml
           python3 - <<'PY'
           import re
           import subprocess
           import xml.etree.ElementTree as ET
 
-          button = next(n for n in ET.parse('home.xml').iter('node')
-                        if '手机号登录智元世界' in (n.get('text', '') + n.get('content-desc', '')))
+          button = next(n for n in ET.parse('resume.xml').iter('node')
+                        if n.get('package') == 'com.shadanai.cogniton.world' and '手机号登录智元世界' in (n.get('text', '') + n.get('content-desc', '')))
           x, y, right, bottom = map(int, re.findall(r'\d+', button.get('bounds')))
           subprocess.run(['adb', 'shell', 'input', 'tap', str((x+right)//2), str((y+bottom)//2)], check=True)
           PY
@@ -124,4 +134,7 @@ jobs:
             resume.png
             login.png
             home.xml
+            resume.xml
+            login.xml
+            returned.xml
             emulator.log
