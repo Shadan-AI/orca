@@ -2,7 +2,7 @@
 
 这是 [Shadan-AI](https://github.com/Shadan-AI/orca) 基于 [Orca](https://github.com/stablyai/orca) 维护的独立版本。移动端可与社区版并存。下方英文文档中的社区下载链接和更新渠道仅适用于上游版本。
 
-[下载独立版 APK](https://github.com/Shadan-AI/orca/releases) · [查看构建](https://github.com/Shadan-AI/orca/actions/workflows/cogniton-android.yml) · [签名与版本管理](mobile/COGNITON-ANDROID.md)
+[下载独立版 APK](https://github.com/Shadan-AI/orca/releases/latest) · [官网下载与配对指引](https://cogniton.shadanai.com/help/#cogniton-android) · [查看构建](https://github.com/Shadan-AI/orca/actions/workflows/cogniton-android.yml) · [签名与版本管理](mobile/COGNITON-ANDROID.md)
 
 ---
 
