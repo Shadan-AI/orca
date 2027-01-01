@@ -1,28 +1,34 @@
+import { worldExpired } from './world-host'
 import { Smartphone } from 'lucide-react-native'
-import { useState } from 'react'
-import { Modal, Platform, Pressable, Text, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { WebView } from 'react-native-webview'
+import { useRouter } from 'expo-router'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
+import { SheetSecondaryButton } from '../components/sheets/SheetSecondaryButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { spacing, type } from '../theme/mobile-theme'
+import { radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
-import { allowsWorldNavigation, worldEntry } from './world-navigation'
+import { useRpcClientContext } from '../transport/connection/client-context'
+import { disconnectWorld, openWorldHost } from './open-world-host'
+import {
+  account,
+  devices,
+  login,
+  logout,
+  sendSms,
+  WorldError,
+  type Account,
+  type Challenge,
+  type WorldDevice
+} from './world-api'
 
 export function WorldWorkspaceButton() {
   const t = useMobileTranslation()
   const [visible, setVisible] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const styles = useThemedStyles(stylesSheet)
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') {
     return null
   }
-
-  function close() {
-    setVisible(false)
-    setFailed(false)
-  }
-
   return (
     <>
       <SheetPrimaryButton
@@ -30,65 +36,243 @@ export function WorldWorkspaceButton() {
         label={t('worldWorkspace.signIn', 'Sign in with phone number')}
         onPress={() => setVisible(true)}
       />
-      {visible && (
-        <Modal animationType="slide" onRequestClose={close}>
-          <SafeAreaView style={styles.screen}>
-            <View style={styles.bar}>
-              <Text style={styles.title}>{t('worldWorkspace.title', 'Cogniton World')}</Text>
-              <Pressable accessibilityRole="button" onPress={close} hitSlop={spacing.sm}>
-                <Text style={styles.close}>{t('common.close', 'Close')}</Text>
-              </Pressable>
-            </View>
-            {failed ? (
-              <View style={styles.failure}>
-                <Text style={styles.message}>
-                  {t(
-                    'worldWorkspace.unavailable',
-                    'Could not open the workspace. Check your connection and try again.'
-                  )}
-                </Text>
-                <SheetPrimaryButton
-                  label={t('common.retry', 'Retry')}
-                  onPress={() => setFailed(false)}
-                />
-              </View>
-            ) : (
-              <WebView
-                source={{ uri: worldEntry }}
-                applicationNameForUserAgent={
-                  Platform.OS === 'ios' ? 'CognitonWorldiOS/1' : 'CognitonWorldAndroid/1'
-                }
-                // Handle every scheme here. WebView otherwise opens non-whitelisted URLs externally.
-                originWhitelist={['*']}
-                onShouldStartLoadWithRequest={({ url }) => allowsWorldNavigation(url)}
-                allowFileAccess={false}
-                mixedContentMode="never"
-                thirdPartyCookiesEnabled={false}
-                javaScriptCanOpenWindowsAutomatically={false}
-                onOpenWindow={() => undefined}
-                onError={() => setFailed(true)}
-                onRenderProcessGone={() => setFailed(true)}
-                startInLoadingState
-              />
-            )}
-          </SafeAreaView>
-        </Modal>
-      )}
+      {visible && <WorldSignIn close={() => setVisible(false)} />}
     </>
+  )
+}
+
+function WorldSignIn({ close }: { close: () => void }) {
+  const styles = useThemedStyles(stylesSheet)
+  const ctx = useRpcClientContext()
+  const router = useRouter()
+  const [user, setUser] = useState<Account | null>(null)
+  const [nodes, setNodes] = useState<WorldDevice[]>([])
+  const [phone, setPhone] = useState('')
+  const [code, setCode] = useState('')
+  const [challenge, setChallenge] = useState<Challenge>()
+  const [seconds, setSeconds] = useState(0)
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const active = useRef<AbortController | null>(null)
+  function run(label: string, work: (signal: AbortSignal) => Promise<void>) {
+    if (active.current) {
+      return
+    }
+    const controller = new AbortController()
+    active.current = controller
+    setError('')
+    setBusy(label)
+    void work(controller.signal)
+      .catch((e) => {
+        if (!controller.signal.aborted) {
+          setError(e instanceof WorldError ? e.message : '请求未完成，请检查网络或刷新后重试。')
+        }
+      })
+      .finally(() => {
+        if (active.current === controller) {
+          active.current = null
+          setBusy('')
+        }
+      })
+  }
+  async function refresh(next: Account | null) {
+    if (worldExpired(next?.uid)) {
+      await disconnectWorld(ctx)
+    }
+    setUser(next)
+    setNodes([])
+    setChallenge(undefined)
+    setCode('')
+    if (next) {
+      setNodes(await devices(next))
+    }
+  }
+  useEffect(() => {
+    run('正在检查登录状态', async () => refresh(await account()))
+    return () => {
+      active.current?.abort()
+      active.current = null
+    }
+  }, [])
+  useEffect(() => {
+    if (!challenge) {
+      setSeconds(0)
+      return
+    }
+    const update = () => setSeconds(Math.max(0, Math.ceil((challenge.retryAt - Date.now()) / 1000)))
+    update()
+    const timer = setInterval(update, 1000)
+    return () => clearInterval(timer)
+  }, [challenge])
+  function send() {
+    run('正在发送', async () => {
+      const result = await sendSms(phone)
+      if ('uid' in result) {
+        return refresh(result)
+      }
+      setCode('')
+      setChallenge(result)
+    })
+  }
+  const working = !!busy
+  return (
+    <Modal animationType="slide" onRequestClose={close}>
+      <SafeAreaView style={styles.screen}>
+        <View style={styles.row}>
+          <Text style={styles.title}>{user ? '我的工作节点' : '手机号登录'}</Text>
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={close}>
+            <Text style={styles.action}>关闭</Text>
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+          {user ? (
+            <>
+              <Text style={styles.hint}>
+                选择在线电脑，使用智元世界中继连接。手机和电脑可以在不同网络。
+              </Text>
+              {nodes.map((node) => (
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.node}
+                  key={node.nodeId}
+                  disabled={working || !node.enabled || !node.online}
+                  onPress={() =>
+                    run('正在连接 ' + node.name, async (signal) => {
+                      const id = await openWorldHost(ctx, user, node, signal)
+                      if (!signal.aborted) {
+                        close()
+                        router.push(`/h/${id}`)
+                      }
+                    })
+                  }
+                >
+                  <Text style={styles.name}>{node.displayName || node.name}</Text>
+                  <Text style={styles.hint}>
+                    {!node.online ? '离线' : node.enabled ? '连接 ›' : '暂不可用'}
+                  </Text>
+                </Pressable>
+              ))}
+              {!working && !error && !nodes.length && (
+                <Text style={styles.hint}>此账号下没有工作节点，请在电脑登录同一账号。</Text>
+              )}
+              <SheetSecondaryButton
+                label="刷新节点"
+                disabled={working}
+                onPress={() => run('正在刷新', async () => refresh(await account()))}
+              />
+              <SheetSecondaryButton
+                label="退出智元世界"
+                disabled={working}
+                onPress={() =>
+                  run('正在退出', async () => {
+                    await disconnectWorld(ctx)
+                    await logout(user)
+                    await refresh(null)
+                    setPhone('')
+                  })
+                }
+              />
+            </>
+          ) : (
+            <>
+              <Text style={styles.hint}>首次使用请在电脑上微信登录智元世界并绑定手机号。</Text>
+              <Text style={styles.label}>手机号</Text>
+              <TextInput
+                accessibilityLabel="手机号"
+                autoComplete="tel"
+                style={styles.input}
+                keyboardType="phone-pad"
+                maxLength={11}
+                editable={!working}
+                value={phone}
+                onChangeText={(text) => {
+                  setPhone(text.replace(/\D/g, ''))
+                  setCode('')
+                  setChallenge(undefined)
+                  setError('')
+                }}
+              />
+              <Text style={styles.label}>短信验证码</Text>
+              <View style={styles.codeRow}>
+                <TextInput
+                  accessibilityLabel="短信验证码"
+                  autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
+                  keyboardType="number-pad"
+                  style={[styles.input, styles.grow]}
+                  maxLength={6}
+                  editable={!working}
+                  value={code}
+                  onChangeText={(text) => setCode(text.replace(/\D/g, ''))}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={working || seconds > 0}
+                  onPress={send}
+                >
+                  <Text style={styles.action}>
+                    {seconds > 0 ? seconds + ' 秒后重发' : '获取验证码'}
+                  </Text>
+                </Pressable>
+              </View>
+              {challenge && !error && (
+                <Text style={styles.hint}>验证码已提交发送，请查收短信。</Text>
+              )}
+              <SheetPrimaryButton
+                label="登录"
+                disabled={working || !challenge || code.length !== 6}
+                onPress={() =>
+                  challenge && run('正在登录', async () => refresh(await login(challenge, code)))
+                }
+              />
+            </>
+          )}
+          {!!busy && (
+            <Text accessibilityLiveRegion="polite" style={styles.hint}>
+              {busy}…
+            </Text>
+          )}
+          {!!error && (
+            <Text accessibilityRole="alert" style={styles.label}>
+              {error}
+            </Text>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
   )
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bgBase },
-  bar: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
+    padding: spacing.lg
   },
   title: { ...type.navTitle, color: colors.textPrimary },
-  close: { ...type.navAction, color: colors.textPrimary },
-  failure: { flex: 1, justifyContent: 'center', gap: spacing.lg, padding: spacing.lg },
-  message: { ...type.body, textAlign: 'center', color: colors.textSecondary }
+  action: { ...type.navAction, color: colors.textPrimary, paddingVertical: spacing.sm },
+  form: { padding: spacing.xl, gap: spacing.lg },
+  hint: { ...type.body, color: colors.textSecondary },
+  label: { ...type.body, color: colors.textPrimary },
+  name: { ...type.navTitle, color: colors.textPrimary, flex: 1 },
+  codeRow: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
+  grow: { flex: 1 },
+  node: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.lg,
+    gap: spacing.md,
+    borderRadius: radii.surface,
+    backgroundColor: colors.bgRaised
+  },
+  input: {
+    ...type.body,
+    padding: spacing.md,
+    color: colors.textPrimary,
+    backgroundColor: colors.bgRaised,
+    borderRadius: radii.control,
+    borderWidth: 1,
+    borderColor: colors.inputBorder
+  }
 }))

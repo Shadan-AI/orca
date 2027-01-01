@@ -1,3 +1,5 @@
+import { worldHost } from '../../world/world-host'
+import { mobileRuntimeClientCapabilityUpdateParams } from './mobile-runtime-client-capabilities'
 import { AppState, Platform } from 'react-native'
 import { setKeptBotsRevoked } from '../../bots/kept-server-bot-listings'
 import { processDeviceStore } from '../../device-store/device-store'
@@ -24,6 +26,23 @@ export function openHostLogicalClient(
   onLog: ConnectionLogSink,
   options?: { previouslyConnected?: boolean }
 ): RpcClient {
+  if (host.id.startsWith('world-')) {
+    const session = worldHost(host.id)
+    if (
+      !session ||
+      session.endpoint !== host.endpoint ||
+      session.deviceToken !== host.deviceToken
+    ) {
+      throw new Error('World session ended')
+    }
+    const direct = connect(session.endpoint, session.deviceToken, session.publicKeyB64, {
+      hostId: session.id,
+      onLog,
+      previouslyConnected: options?.previouslyConnected,
+      runtimeCapabilities: mobileRuntimeClientCapabilityUpdateParams().clientCapabilities
+    })
+    return createStableLogicalRpcClient(direct, 'relay')
+  }
   // Keep app-visible RPC/subscription identity stable while replacing physical sockets.
   // Web runs no relay supervisor, so it must keep dialing whatever endpoint it has.
   const logical = createStableLogicalRpcClient(

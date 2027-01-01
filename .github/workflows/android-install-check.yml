@@ -70,6 +70,8 @@ jobs:
           adb shell pidof "$app"
           adb exec-out screencap -p > resume.png
       - name: Open the phone sign-in page without sending an SMS
+        env:
+          VERSION: ${{ inputs.version }}
         if: inputs.version != '0.0.77'
         run: |
           set -euo pipefail
@@ -98,6 +100,9 @@ jobs:
           import xml.etree.ElementTree as ET
 
           nodes = list(ET.parse('login.xml').iter('node'))
+          import os
+          if os.environ['VERSION'] != '0.0.78':
+              assert not any('WebView' in n.get('class','') for n in nodes)
           assert sum(n.get('class') == 'android.widget.EditText' for n in nodes) == 2
           assert any(n.get('clickable') == 'true' and '获取验证码' in
                      (n.get('text', '') + n.get('content-desc', '')) for n in nodes)

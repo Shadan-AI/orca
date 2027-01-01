@@ -96,6 +96,7 @@ export class DirectRpcClient implements RpcClient {
       endpoint,
       deviceToken,
       serverPublicKeyB64,
+      runtimeCapabilities: options.runtimeCapabilities,
       prepareDeviceKeyAuth: options.prepareDeviceKeyAuth,
       getCurrentSocket: () => this.socketSession?.socket ?? null,
       getState: () => this.getState(),
@@ -243,7 +244,10 @@ export class DirectRpcClient implements RpcClient {
     this.livenessSession = session
     this.liveness.start(session)
     const generation = ++this.authenticationGeneration
-    negotiateMobileRuntimeCapabilities({
+    const negotiate: typeof negotiateMobileRuntimeCapabilities = this.options.runtimeCapabilities
+      ? ({ onReady }) => onReady()
+      : negotiateMobileRuntimeCapabilities
+    negotiate({
       sendRequest: (m, p) => this.requests.sendAuthenticatedRequest(m, p, 5_000),
       hostId: this.options.hostId,
       current: () => this.socketSession === session && this.authenticationGeneration === generation,

@@ -42,6 +42,7 @@ export function createDirectSocketFraming(args: {
   socket: WebSocket
   serverPublicKeyB64: string
   deviceToken: string
+  runtimeCapabilities?: readonly string[]
   authCredential?: PairedE2EEClientCredential
   emitLog: ConnectionLogEmitter
   events: DirectSocketFramingEvents
@@ -60,10 +61,12 @@ function createV2Framing(args: Parameters<typeof createDirectSocketFraming>[0]) 
     handshake: createPairedE2EEClientHandshake({
       primitives: MOBILE_PAIRED_E2EE_PRIMITIVES,
       hostPublicKeyB64: args.serverPublicKeyB64,
+      v2TokenCapabilities: !!args.runtimeCapabilities,
       framing: 'v2',
       transport: 'direct'
     }),
     socket: args.socket,
+    clientCapabilities: args.runtimeCapabilities,
     credential: authCredential,
     decodeBinary: websocketPayloadToUint8SyncOrAsync,
     inflateFrame: inflateMobileCompressedFrame,
@@ -125,7 +128,10 @@ function createLegacyFraming(args: Parameters<typeof createDirectSocketFraming>[
 
   const sendAuth = async (): Promise<void> => {
     try {
-      const frame = await handshake.sealAuth({ kind: 'token', deviceToken: args.deviceToken })
+      const frame = await handshake.sealAuth(
+        { kind: 'token', deviceToken: args.deviceToken },
+        args.runtimeCapabilities ? { clientCapabilities: args.runtimeCapabilities } : undefined
+      )
       if (disposed) {
         return
       }

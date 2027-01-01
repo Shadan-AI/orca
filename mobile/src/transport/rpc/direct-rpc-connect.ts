@@ -12,6 +12,7 @@ export type ConnectOptions = {
   /** True when this host already connected in the current app session (survives manual Retry). */
   previouslyConnected?: boolean
   /** Optional native Ed25519 device-key auth session provider (injected by native host lifecycle). */
+  runtimeCapabilities?: readonly string[]
   prepareDeviceKeyAuth?: PrepareMobileDeviceKeyAuth
 }
 

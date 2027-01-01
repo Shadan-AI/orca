@@ -26,7 +26,12 @@ import { PageRouteUnavailableScreen } from '../../../../src/mobile-web-shell/pre
 
 // paneKey selects a tab within the current session, not a new identity; remounting on it reloads the page and loses repeated taps.
 // Deliver it as a route update via repeated init only to supporting pages, then clear the native param so later init cannot replay it (ruling 33.1).
+import { MobileSessionRouteScreen } from '../../../../src/session/MobileSessionRouteScreen'
 export default withWorkspaceRoute(function MobileSessionScreen() {
+  const { hostId } = useLocalSearchParams<{ hostId?: string | string[] }>()
+  return firstParam(hostId).startsWith('world-') ? <MobileSessionRouteScreen /> : <PairedSession />
+})
+function PairedSession() {
   // Use firstParam for every query key; encoding String(array) could create a valid segment naming a nonexistent workspace.
   const params = useLocalSearchParams<{
     hostId?: string | string[]
@@ -111,4 +116,4 @@ export default withWorkspaceRoute(function MobileSessionScreen() {
       onRouteParamClear={eraseRequest}
     />
   )
-})
+}

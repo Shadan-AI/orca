@@ -1,3 +1,4 @@
+import { worldProfiles, worldCatalog, worldHost, removeWorldHost } from '../world/world-host'
 import type { MobileRelayEndpoint } from '../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { HostProfileSchema } from './host-profile'
 import type { HostCatalogEntry, HostProfile, StoredHostProfile } from './host-profile'
@@ -44,12 +45,19 @@ async function commitDeviceToken(hostId: string, token: string): Promise<void> {
 // Cache slow keychain reads per host; invalidate on save/remove.
 const tokenCache = new Map<string, string>()
 
-export const loadHosts = async (): Promise<HostProfile[]> => (await loadHostListSnapshot()).profiles
+export const loadHosts = async (): Promise<HostProfile[]> => [
+  ...(await loadHostListSnapshot()).profiles,
+  ...worldProfiles()
+]
 /** The last host list read this launch, or null before the first; for first-frame titles only. */
 export const peekHosts = (): HostProfile[] | null =>
-  hostListLoads.peekSettledHostList()?.profiles ?? null
-export const loadHostCatalog = async (): Promise<HostCatalogEntry[]> =>
-  (await loadHostListSnapshot()).catalog
+  worldProfiles().length
+    ? [...(hostListLoads.peekSettledHostList()?.profiles ?? []), ...worldProfiles()]
+    : (hostListLoads.peekSettledHostList()?.profiles ?? null)
+export const loadHostCatalog = async (): Promise<HostCatalogEntry[]> => [
+  ...(await loadHostListSnapshot()).catalog,
+  ...worldCatalog()
+]
 
 async function loadHostListSnapshot(): Promise<hostListLoads.HostListSnapshot> {
   // Wait for full serialized mutations so loads cannot read half-written state.
@@ -232,6 +240,9 @@ export async function savePairedHost(
 }
 
 export async function removeHost(hostId: string): Promise<void> {
+  if (worldHost(hostId)) {
+    return removeWorldHost(hostId)
+  }
   let cleanupIntentRecorded = false
   try {
     await mutateStoredHosts(async (hosts) => {

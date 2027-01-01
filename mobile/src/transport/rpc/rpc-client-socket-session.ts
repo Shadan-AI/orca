@@ -24,6 +24,7 @@ type SocketSessionOptions = {
   endpoint: string
   deviceToken: string
   serverPublicKeyB64: string
+  runtimeCapabilities?: readonly string[]
   prepareDeviceKeyAuth?: PrepareMobileDeviceKeyAuth
   shouldPreferBearerToken?: () => boolean
   onDeviceKeyFallbackToToken?: () => void
@@ -203,6 +204,7 @@ export class RpcClientSocketSession {
     }
     this.authenticatedDeviceKeyId = keyAuth?.deviceKeyId ?? null
     this.framing = createDirectSocketFraming({
+      runtimeCapabilities: this.options.runtimeCapabilities,
       framing: this.framingKind,
       mayUseLegacy: policy.mayUseLegacy,
       socket: this.socket,
