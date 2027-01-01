@@ -110,14 +110,7 @@ export async function installRuntimeRelease(input: RuntimeReleaseInstall): Promi
     const archive = join(staging, basename(new URL(pin.url).pathname))
     let shownAt = 0
     await downloadVerifiedArchive(
-      {
-        label,
-        url: pin.url,
-        ...('archiveSha512' in pin
-          ? { archiveSha512: pin.archiveSha512 }
-          : { archiveSha256: pin.archiveSha256 }),
-        maxArchiveBytes: pin.archiveBytes
-      },
+      { ...pin, label, maxArchiveBytes: pin.archiveBytes },
       archive,
       input.fetcher ?? getMainHttpClient().fetch,
       signal,
@@ -257,7 +250,7 @@ export function isFinalInstallFailure(error: unknown): boolean {
 export function installFailureText(label: string, error: unknown, deadline: AbortSignal): string {
   const message = error instanceof Error ? error.message : String(error)
   if (deadline.aborted) {
-    return `Installing ${label} took longer than 45 minutes. Try again.`
+    return `Installing ${label} took longer than 3 hours. Try again.`
   }
   return isChecksumMismatch(error)
     ? `The ${label} download did not match its pinned checksum, so nothing was installed.`

@@ -1,3 +1,4 @@
+import { useManagedChat } from '../../managed-chat-privacy'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { createContext, useContext, useState, useMemo, type ReactNode } from 'react'
@@ -13,6 +14,7 @@ import {
   isAbsoluteChatPath,
   isChatAttachmentStorePath
 } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import { officeExtension } from '../../../../../../shared/file-preview/office-file'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import {
   useNativeChatFileOpen,
@@ -125,6 +127,7 @@ function AttachmentButton({
   if (open && !visible) {
     setOpen(false)
   }
+  const managed = useManagedChat()
   const stored = isChatAttachmentStorePath(path)
   const openPreview = stored
     ? opener
@@ -141,9 +144,12 @@ function AttachmentButton({
         : null
     : null
   const isHtmlPage = isChatAttachmentHtmlPage(path, onLinkClick)
-  const canOpen = Boolean(openPreview || openFile || isHtmlPage || (stored && onLinkClick))
+  const canOpen =
+    managed && officeExtension(path)
+      ? Boolean(openPreview)
+      : Boolean(openPreview || openFile || isHtmlPage || (stored && onLinkClick))
   const actionLabel =
-    openPreview && !onLinkClick
+    openPreview && (!onLinkClick || officeExtension(path))
       ? t('components.native-chat.attachment.preview', 'Preview attachment')
       : t('auto.components.terminal.pane.TerminalLinkActionPopover.openFile', 'Open file')
   return (

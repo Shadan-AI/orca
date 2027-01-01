@@ -1,3 +1,4 @@
+import { registerManagedInput } from '../../../../../bots/managed/managed-session'
 import type { z } from 'zod'
 import type { ConversationCommandParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
 import { recordMobileChatSend } from '../../../../../telemetry/mobile-client-telemetry'
@@ -17,6 +18,7 @@ export async function runConversationCommandForClient(
   requireStructuredCapability(ctx)
   await ensureStructuredHostInstalled(ctx)
   const host = requireStructuredSessionHost(ctx, params.envelope.sessionId)
+  await registerManagedInput(params.envelope, ctx.caller, params.command, params)
   await host.revealSession(params.envelope.sessionId)
   const result = await host.conversationCommand(structuredCallerFor(ctx), {
     ...params,

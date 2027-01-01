@@ -1,3 +1,4 @@
+import { terminalBoundary } from '../../managed-agent-cli/terminal-scope'
 import { deriveCliWriterTopology } from './cli-writer-observation'
 import { leadReplyOf, withAcceptedReply } from './server-accepted-reply'
 import { createHash } from 'node:crypto'
@@ -137,6 +138,7 @@ export abstract class AgentHookServerStatusApplication extends AgentHookServerSt
     now = Date.now(),
     observedAt?: number
   ): EnrichedAgentHookEventPayload {
+    terminalBoundary(payload)
     // Only live submissions open a new turn; cached starts restate historical context.
     if (
       !payload.isReplay &&

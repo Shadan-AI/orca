@@ -1,4 +1,5 @@
 import type { PairedRuntimeConnection } from '../../../../../shared/remote-runtime/pairing/paired-runtime-connection'
+import { embeddedScope } from '../../pairing/embedded-scope'
 import { withReconnectJitter } from '../../../../../shared/network/reconnect-jitter'
 import { WebRuntimeConnectionHeartbeat } from './web-runtime-connection-heartbeat'
 import {
@@ -67,6 +68,7 @@ export class WebRuntimeConnectionTransport {
       deviceToken: pairedRuntimeConnectionToken(connection),
       nextId: () => this.nextId(),
       waitForConnected: (timeoutMs, signal) => this.connectionWaiters.wait(timeoutMs, signal),
+      onStatusTimeout: () => this.heartbeat.onStatusTimeout(),
       sendEncrypted: (message) => this.sendEncrypted(message)
     })
     this.heartbeat = new WebRuntimeConnectionHeartbeat({
@@ -117,13 +119,19 @@ export class WebRuntimeConnectionTransport {
     const call: WebRuntimeRequestRegistry['callNow'] = (method, params) =>
       this.requestRegistry.callNow(method, params)
     // Why reconnect either way: the next socket authenticates with the key, the token, or v2 again.
-    const reconnect = (resetBackoff: boolean) => (): void => {
-      if (socket && this.ws === socket) {
-        this.reconnectAttempt = resetBackoff ? 0 : this.reconnectAttempt
-        socket.close()
-        this.handleSocketClosed(socket)
+    const reconnect =
+      (resetBackoff: boolean) =>
+      (result?: 'migrated' | 'unavailable'): void => {
+        if (socket && this.ws === socket) {
+          this.reconnectAttempt = resetBackoff ? 0 : this.reconnectAttempt
+          socket.close()
+          this.handleSocketClosed(
+            socket,
+            undefined,
+            Boolean(embeddedScope && result === 'migrated')
+          )
+        }
       }
-    }
     if (
       socket &&
       (this.auth.checkLatchedHostIfPlanned({ begin, call, reconnect: reconnect(false) }) ||
@@ -158,7 +166,7 @@ export class WebRuntimeConnectionTransport {
     })
   }
 
-  handleSocketClosed(closedWs: WebSocket, closeCode?: number): void {
+  handleSocketClosed(closedWs: WebSocket, closeCode?: number, migrated = false): void {
     if (this.ws !== closedWs) {
       return
     }
@@ -175,6 +183,11 @@ export class WebRuntimeConnectionTransport {
       return
     }
     this.setState('disconnected')
+    // A successful pairing must open a new authenticated socket. Only failures need backoff.
+    if (migrated && this.lifecycle.reconnect !== false) {
+      this.openConnection()
+      return
+    }
     this.scheduleReconnect()
   }
 

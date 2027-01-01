@@ -32,10 +32,12 @@ import {
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
 import { requireActiveEnvironmentOrNull } from '../../runtime/client/web-runtime-session'
 import { UI_STORAGE_KEY, noopUnsubscribe, writeJson } from '../web-storage'
+import { persistentUpdates } from '../../pairing/embedded-scope'
 import { writeWebChatReadMarkEdits, type WebChatReadMarks } from './web-chat-read-mark-storage'
 import { withClientReadMarkKeys } from '@/runtime/activity-marks/activity-mark-client-pane-key'
 
 type UIUpdates = Parameters<PreloadApi['ui']['set']>[0]
+
 export type WebUiApi = NonNullable<PreloadApi['ui']> & {
   setPersistedUIWithAck: (
     updates: UIUpdates,
@@ -110,7 +112,8 @@ export function createWebUiApi(): WebUiApi {
       }
     },
     /** Persists locally first and attempts the host write without propagating offline failures to fire-and-forget callers. */
-    set: async (updates) => {
+    set: async (input) => {
+      const updates = persistentUpdates(input)
       persistLocalUpdates(updates)
       // Older hosts lack stripping; sending browser runtime:web-* keys would overwrite desktop order.
       const { environmentId, hostUpdates } = prepareHostUpdates(updates)
@@ -122,11 +125,13 @@ export function createWebUiApi(): WebUiApi {
       }
     },
     /** Rejects failed or stripped host updates so the diff writer cannot acknowledge preferences the host never received. */
-    setWithAck: async (updates) => {
+    setWithAck: async (input) => {
+      const updates = persistentUpdates(input)
       persistLocalUpdates(updates)
       await sendHostUpdatesWithAck(updates)
     },
-    setPersistedUIWithAck: (updates, marks, baseline) => {
+    setPersistedUIWithAck: (input, marks, baseline) => {
+      const updates = persistentUpdates(input)
       let nextZoomLevel = zoomLevel
       const persisted = readLocalWebUIState((project) =>
         writeWebChatReadMarkEdits(marks, baseline, {

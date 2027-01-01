@@ -1,3 +1,4 @@
+import { rememberImportedProjectName } from './imported-project-name'
 import type { StateCreator } from 'zustand'
 import { toast } from 'sonner'
 import type { AppState } from '../types'
@@ -51,6 +52,12 @@ export function createProjectUpdateActions(
         }
         // Why: the merge spreads updatedProject.sourceRepoIds, which throws if the host sent a non-array.
         const normalizedProject = adoptEndpointProject(target, normalizeProjectRow(updatedProject))
+        if (
+          target.kind === 'environment' &&
+          updates.displayName?.trim() === normalizedProject.displayName
+        ) {
+          rememberImportedProjectName(target.environmentId, normalizedProject)
+        }
         const runtimePreferenceChanged = 'localWindowsRuntimePreference' in updates
         set((state) => ({
           projects: state.projects.map((project) =>

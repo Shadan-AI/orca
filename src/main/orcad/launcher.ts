@@ -11,6 +11,12 @@ import { ORCAD_EXIT_CONFIGURATION } from './serve-startup/orcad-configuration-ex
 import { enableManagedOrcadCompileCache } from './runtime-launch/orcad-compile-cache'
 
 declare const ORCAD_SERVER_SHA256: string
+declare const ORCAD_STARTUP_PREFLIGHT_FLAG: string
+
+function failLaunch(error: unknown): never {
+  console.error('orcad: failed to launch:', error)
+  process.exit(ORCAD_EXIT_CONFIGURATION)
+}
 
 let loadServer: (() => void) | undefined
 
@@ -24,12 +30,19 @@ try {
     }
     loadServer = () => {
       enableManagedOrcadCompileCache(dirname(entry))
+      // Run the same probe in its verified slot without loading the entire server twice.
+      if (process.argv[2] === ORCAD_STARTUP_PREFLIGHT_FLAG && process.argv.length === 4) {
+        void import('./runtime-launch/orcad-process-entry').then(
+          ({ runOrcadPreflightCommand }) => runOrcadPreflightCommand(),
+          failLaunch
+        )
+        return
+      }
       createRequire(entry)(server)
     }
   }
 } catch (error) {
-  console.error('orcad: failed to launch:', error)
-  process.exit(ORCAD_EXIT_CONFIGURATION)
+  failLaunch(error)
 }
 
 loadServer?.()

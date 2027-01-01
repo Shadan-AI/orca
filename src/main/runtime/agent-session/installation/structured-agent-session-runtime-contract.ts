@@ -92,7 +92,11 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   /** See `StructuredAgentLaunchSources.readOnlySession`. */
   readOnlySession?: (sessionId: string) => ReadOnlySessionMode | null
   /** See `StructuredAgentLaunchSources.prepareLaunch`. */
-  prepareSessionLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
+  prepareSessionLaunch?: (
+    record: AgentSessionRecord,
+    launchDirectory: string,
+    spawnToken?: string
+  ) => Promise<void>
   /** See `StructuredAgentLaunchSources.resolveToolServers`. */
   resolveSessionToolServers?: (
     record: AgentSessionRecord,

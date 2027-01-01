@@ -191,6 +191,50 @@ export abstract class OrcaRuntimeWithAgentSessionResumeOwnership extends OrcaRun
     )
   }
 
+  async claimTerminalModelSwitch(
+    agent: 'claude' | 'codex',
+    id: string,
+    paneKey: string,
+    ptyId: string
+  ) {
+    const current = () => {
+      const pty = this.ptysById.get(ptyId)
+      return !!pty?.connected && !pty.connectionId && this.paneOfPty(pty).paneKey === paneKey
+    }
+    const sessions = (['session_id', 'conversation_id'] as const).map((key) => ({
+      agent,
+      providerSession: { key, id }
+    }))
+    if (!current()) {
+      return false
+    }
+    const claims: AgentSessionResumeClaim[] = []
+    try {
+      for (const session of sessions) {
+        const claim = this.agentSessionResumeClaims.claim(session, paneKey)
+        if (!claim) {
+          return false
+        }
+        claims.push(claim)
+        if (await this.isProviderSessionLiveInAnotherPane(session, null)) {
+          return false
+        }
+      }
+      if (!current()) {
+        return false
+      }
+      for (const claim of claims) {
+        claim.bind(ptyId)
+      }
+      claims.length = 0
+      return true
+    } finally {
+      for (const claim of claims) {
+        claim.settleFailure(false)
+      }
+    }
+  }
+
   /** The host's hook store places this conversation in a pane other than `ownPaneKey`, not proven exited. */
   protected async isProviderSessionLiveInAnotherPane(
     session: ResumedAgentSession,

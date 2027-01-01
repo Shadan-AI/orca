@@ -1,3 +1,4 @@
+import { managedSupervisor } from '../../../bots/managed/managed-session'
 import { join } from 'node:path'
 import type { ClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-router'
 import { AgentSessionPreSpawnError } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
@@ -36,10 +37,24 @@ export async function claudeLaunchResumesTranscript(input: {
   cwd?: string
   /** Ephemeral runs write no transcript, so a missing file starts fresh even with a saved leaf. */
   ephemeral?: boolean
+  supervised?: { sessionId: string; previous: string }
   followDesktopSelection?: boolean
   hasTranscript?: typeof claudeTranscriptExists
 }): Promise<boolean> {
   const { router, providerSessionId, claudeConfigDir, cwd } = input
+  if (input.supervised && managedSupervisor().protectsProvider(input.supervised.previous)) {
+    if (
+      input.supervised.previous !== providerSessionId ||
+      !(await (input.hasTranscript ?? claudeTranscriptExists)({
+        providerSessionId,
+        claudeConfigDir,
+        cwd
+      }))
+    ) {
+      await managedSupervisor().missingHistory(input.supervised.sessionId)
+    }
+    return true
+  }
   if (!input.ephemeral && !router && !input.followDesktopSelection && input.leafUuid !== null) {
     return true
   }

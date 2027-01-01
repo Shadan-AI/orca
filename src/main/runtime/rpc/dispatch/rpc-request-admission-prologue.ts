@@ -1,3 +1,4 @@
+import { allowManagedRpc } from '../../../bots/managed/managed-session'
 import type {
   RpcEnvelopeMeta,
   RpcMethod,
@@ -113,6 +114,9 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
           `Method ${request.method} requires a streaming transport`
         )
       )
+    }
+    if (!allowManagedRpc(request.method, parsedParams.value, options?.pairedDeviceId)) {
+      return reject(errorResponse(request.id, meta, 'forbidden', '请在已授权的原工作对话中操作。'))
     }
     const admitted = { method, request, caller, params: parsedParams.value }
     if (callerScope.kind !== 'bot-share') {

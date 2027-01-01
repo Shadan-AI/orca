@@ -1,3 +1,4 @@
+import { notifyChatDeleted } from './chat-deleted'
 // Delete chat, the one flow every chat row's menu uses: the host that owns the chat deletes it.
 import { useCallback } from 'react'
 import { toast } from 'sonner'
@@ -134,6 +135,7 @@ export function useDeleteOrcaChat(): (target: OrcaChatDeleteTarget) => Promise<b
         )
         // Not found: another delete got there first, so the chat is gone all the same.
         if (result.outcome === 'deleted' || result.reason === 'not-found') {
+          notifyChatDeleted(target.hostId, target.sessionId)
           return true
         }
         toast.error(orcaChatDeleteRefusalText(translate, result.reason))

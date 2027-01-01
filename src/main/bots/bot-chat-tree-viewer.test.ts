@@ -173,7 +173,7 @@ describe('two teammates both named Alice', () => {
 })
 
 describe('a teammate’s chats on their own sidebar', () => {
-  it('list by the tabs on their computer, never the host’s, which has none for them', () => {
+  it('mark only the viewer’s open tabs while keeping authorized conversations visible', () => {
     // As the host builds it: the chats Alice started have no tab there; the owner's has one.
     const chats = [
       chat('owner-home', { origin: 'home', title: HOME_CHAT_TITLE, whoseHome: 'owner', tab: true }),
@@ -191,26 +191,45 @@ describe('a teammate’s chats on their own sidebar', () => {
     const listed = botSidebarListedChats(
       withViewerChatTabs(alice.chats, new Set(['alice-home', 'alice-new']))
     )
-    expect(listed.map((entry) => [entry.chatId, entry.origin])).toEqual([
+    expect(
+      listed.filter((entry) => entry.tab).map((entry) => [entry.chatId, entry.origin])
+    ).toEqual([
       ['alice-home', 'home'],
       ['alice-new', 'side']
     ])
-    expect(
-      botSidebarListedChats(withViewerChatTabs(alice.chats, new Set(['alice-home']))).map(
-        (entry) => entry.chatId
-      )
-    ).toEqual(['alice-home'])
+    expect(listed.find((entry) => entry.chatId === 'owner-home')).toMatchObject({
+      origin: 'side',
+      tab: false
+    })
+    const afterClose = botSidebarListedChats(
+      withViewerChatTabs(alice.chats, new Set(['alice-home']))
+    )
+    expect(afterClose.filter((entry) => entry.tab).map((entry) => entry.chatId)).toEqual([
+      'alice-home'
+    ])
+    expect(afterClose.map((entry) => entry.chatId).sort()).toEqual([
+      'alice-home',
+      'alice-new',
+      'owner-home'
+    ])
   })
 
-  it('list Home always, owned or shared, made yet or not; other chats only with a tab', () => {
-    // Alice's Home not made yet (her placeholder row), and no tab of anything on her computer.
+  it('keeps one Home and the viewer’s conversation history with all tabs closed', () => {
     const { alice, owner } = trees(false)
-    expect(
-      botSidebarListedChats(withViewerChatTabs(alice.chats, new Set())).map((e) => e.chatId)
-    ).toEqual([NO_HOME_CHAT_ID])
-    // The owner's own agent: its Home lists with its tab closed, a side chat with no tab does not.
-    const ownerChats = owner.chats.map((entry) => ({ ...entry, tab: false }))
-    expect(botSidebarListedChats(ownerChats).map((e) => e.chatId)).toEqual(['owner-home'])
+    for (const [tree, home] of [
+      [alice, NO_HOME_CHAT_ID],
+      [owner, 'owner-home']
+    ] as const) {
+      const listed = botSidebarListedChats(withViewerChatTabs(tree.chats, new Set()))
+      expect(listed.every((entry) => entry.tab === false)).toBe(true)
+      expect(
+        listed.filter((entry) => entry.origin === 'home').map((entry) => entry.chatId)
+      ).toEqual([home])
+      expect(listed.map((entry) => entry.chatId).sort()).toEqual(
+        tree.chats.map((entry) => entry.chatId).sort()
+      )
+      expect(listed.find((entry) => entry.chatId === 'alice-side')).toMatchObject({ closed: true })
+    }
   })
 })
 

@@ -111,3 +111,8 @@ export function codexAcquisitionExitFailure(error: Error, cancelled: boolean) {
     ? providerStartupFailureFact(error)
     : agentSessionFailureFact('providerExited', { detail: providerDiagnosticOf(error) })
 }
+
+export function endCodexResources(attempt: CodexAcquisitionAttempt, error?: Error) {
+  attempt.closeWorld?.()
+  attempt.historyCatchUp?.abort(error)
+}

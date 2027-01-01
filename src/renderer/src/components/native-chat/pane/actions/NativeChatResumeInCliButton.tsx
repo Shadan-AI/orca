@@ -8,6 +8,7 @@ import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
+import { isManagedSession } from '@/components/native-chat/managed-chat-privacy'
 import { useTranslate } from '@/i18n/use-translate'
 import { AI_VAULT_AGENTS } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import {
@@ -80,7 +81,7 @@ export function NativeChatResumeInCliButton({
     'components.tab.bar.SortableTabContextMenu.switchToTerminalView',
     'Continue in terminal'
   )
-  if (!executionHostScope || !agent) {
+  if (isManagedSession(sessionId) || !executionHostScope || !agent) {
     return null
   }
   return (

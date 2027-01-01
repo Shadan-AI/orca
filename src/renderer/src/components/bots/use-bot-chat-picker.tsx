@@ -1,5 +1,6 @@
 // The `@` list's way into a bot's chats: which bots offer it, the chats one lists (the chats this chat
 // can mail now, joined to the Activity panel's rows by id), and whether a picked chat may be sent.
+import { botChatTitle } from './bot-chat-title'
 import { useCallback, useMemo, useState } from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
@@ -239,7 +240,7 @@ function mailableChats(
   const untitled = t('bots.chats.untitled', 'New chat')
   return [
     ...listed.map((chat): NativeChatMentionChat => {
-      const title = chat.title || untitled
+      const title = botChatTitle(t, chat)
       return {
         id: chat.chatId,
         title,

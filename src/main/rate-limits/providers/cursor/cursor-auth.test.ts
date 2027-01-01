@@ -237,36 +237,28 @@ function macIde() {
   return { options, click }
 }
 
-it.each(['watchdog', 'SIGTERM'])(
-  'recovers once when an overlapping short lookup hits %s',
-  async (cause) => {
-    const { options, click } = macIde()
-    const first = nextKeychainPrompt()
-    const poll = readCursorAuthSession(options)
-    const short = await first
-    const replacement = nextKeychainPrompt()
-    const refresh = Promise.all([click(), click()])
-    await vi.waitFor(() => expect(readCursorDesktopProfile).toHaveBeenCalledTimes(3))
-    if (cause === 'watchdog') {
-      await vi.advanceTimersToNextTimerAsync()
-      expect(short.kill).toHaveBeenCalledOnce()
-    } else {
-      short.finish(Object.assign(new Error('timeout'), { killed: true, signal: 'SIGTERM' }))
-    }
-    expect(await poll).toMatchObject({ status: 'error' })
-    const long = await replacement
-    expect(long.timeout).toBeGreaterThan(short.timeout)
-    await vi.advanceTimersByTimeAsync(short.timeout)
-    expect(long.kill).not.toHaveBeenCalled()
-    expect(await readCursorAuthSession({ ...options, retryLinuxKeyringError: true })).toMatchObject(
-      { status: 'error' }
-    )
-    long.finish(null, 'fixture')
-    expect(await refresh).toMatchObject([{ status: 'ok' }, { status: 'ok' }])
-    expect(await readCursorAuthSession(options)).toMatchObject({ status: 'ok' })
-    expect(execFile).toHaveBeenCalledTimes(2)
+it('keeps a cold macOS IDE login noninteractive until a local Cursor refresh', async () => {
+  const { options, click } = macIde()
+  for (const retryLinuxKeyringError of [false, true]) {
+    expect(await readCursorAuthSession({ ...options, retryLinuxKeyringError })).toMatchObject({
+      status: 'error',
+      failureKind: 'keychain-unavailable'
+    })
   }
-)
+  const canceled = new AbortController()
+  canceled.abort()
+  expect(await click(new CursorKeychainPrompt(canceled.signal))).toMatchObject({ status: 'error' })
+  expect(execFile).not.toHaveBeenCalled()
+
+  const started = nextKeychainPrompt()
+  const refresh = click()
+  const child = await started
+  expect(await readCursorAuthSession(options)).toMatchObject({ status: 'error' })
+  child.finish(null, 'fixture')
+  expect(await refresh).toMatchObject({ status: 'ok' })
+  expect(await readCursorAuthSession(options)).toMatchObject({ status: 'ok' })
+  expect(execFile).toHaveBeenCalledOnce()
+})
 
 it('joins a pending desktop prompt through timeout without replacing it', async () => {
   const { click } = macIde()
@@ -287,11 +279,11 @@ it('joins a pending desktop prompt through timeout without replacing it', async 
 it('honors denial across overlap, forced full and RPC reads until another desktop click', async () => {
   const { options, click } = macIde()
   const started = nextKeychainPrompt()
-  const poll = readCursorAuthSession(options)
+  const first = click()
   const child = await started
   const overlap = click()
   child.finish(new Error('denied'))
-  expect(await poll).toMatchObject({ status: 'error' })
+  expect(await first).toMatchObject({ status: 'error' })
   expect(await overlap).toMatchObject({ status: 'error' })
   for (const retryLinuxKeyringError of [false, true]) {
     expect(await readCursorAuthSession({ ...options, retryLinuxKeyringError })).toMatchObject({
@@ -392,7 +384,10 @@ it('decrypts cursor-safe-storage:v1: IDE tokens on macOS and Linux (#37785)', as
   vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
   ideProfile(safeStorageCbcEncrypt(jwt, 'v10', 'mac-safe-storage-secret', 1003))
   const prompt = nextKeychainPrompt()
-  const read = readCursorAuthSession(desktopSessionOptions())
+  const read = readCursorAuthSession({
+    ...desktopSessionOptions(),
+    prompt: new CursorKeychainPrompt(new AbortController().signal)
+  })
   ;(await prompt).finish(null, 'mac-safe-storage-secret\n')
   expect(await read).toMatchObject({
     status: 'ok',

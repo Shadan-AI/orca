@@ -1,3 +1,4 @@
+import { botChatTitle } from './bot-chat-title'
 import { useCallback, type ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
@@ -23,7 +24,7 @@ function BotChatMentionTitle({
   if (!chat) {
     return <>{botChatIdLabel(chatId)}</>
   }
-  return <>{chat.title || t('bots.chats.untitled', 'New chat')}</>
+  return <>{botChatTitle(t, chat)}</>
 }
 
 /** Renders a sent chat pick's title, read from the bots on the computer the chat's agent runs on. */

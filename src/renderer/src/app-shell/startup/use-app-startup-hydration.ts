@@ -4,6 +4,7 @@ import { restoreLocalStructuredChatsAtStartup } from '@/runtime/native-chat/loca
 import { syncZoomCSSVar } from '@/app-shell/chrome/ui-zoom'
 import { recoverStrandedEditorDrafts } from '@/components/editor/model-lifetime/retention/stranded-editor-draft-recovery'
 import { installCodexDetachedPaneRestartExecutor } from '@/components/terminal-pane/account-restart/detached/codex-detached-pane-restart-scheduler'
+import { embeddedScope } from '../../web/pairing/embedded-scope'
 import { useAppStore } from '../../store/index'
 import { reconcileHydratedWorkspaceTabModels } from './reconcile-hydrated-workspace-tab-models'
 import { useStartupActions } from './use-app-startup-actions'
@@ -15,6 +16,7 @@ import {
   collectFolderWorkspaceKeysFromSession,
   collectWorktreeHydrationRepoIdsFromSession
 } from '../../lib/workspace/persistence/workspace-session-hydration-keys'
+import { prepareStartupCatalog } from './startup-local-catalog'
 import { hydratePersistedUIAfterStartupRead } from './startup-ui-hydration'
 import {
   logRendererStartupDiagnostic,
@@ -83,42 +85,48 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
           actions.fetchKeybindings()
         )
         keybindingsPromise.catch(() => {})
-        await settingsPromise
-        // Publish composed terminal appearance before panes mount so hidden startup PTYs can answer queries.
-        const settings = useAppStore.getState().settings
-        publishTerminalViewAttributesAtAppStart(settings, getSystemPrefersDark())
-        // Overlap onboarding with scans. Delay browser profiles until runtime connection, since failed reads clear them.
-        const onboardingPromise = timeRendererStartupStep('onboarding-get', () =>
-          window.api.onboarding.get()
-        )
-        onboardingPromise.catch(() => {})
-        // Hydrate saved view settings before catalog/session work so first paint reflects them.
-        const persistedUIPromise = timeRendererStartupStep('ui-get', () => window.api.ui.get())
-        // Runtime session hosts need no UI or repo state; overlap their IPC and handle rejection until the later await.
-        const runtimeHostsPromise = timeRendererStartupStep(
-          'list-runtime-session-hosts',
-          listRuntimeSessionHostsForStartup
-        )
-        runtimeHostsPromise.catch(() => {})
-        const persistedUI = await persistedUIPromise
-        uiHydrated = timeRendererStartupSyncStep('hydrate-persisted-ui', () =>
-          hydratePersistedUIAfterStartupRead({
-            persistedUI,
-            cancelled,
-            hydratePersistedUI: actions.hydratePersistedUI
-          })
-        )
+        const readUI = () => timeRendererStartupStep('ui-get', () => window.api.ui.get())
+        const earlyUI = embeddedScope ? readUI() : undefined
+        earlyUI?.catch(() => {})
+        const preferences = (async () => {
+          await settingsPromise
+          // Publish composed terminal appearance before panes mount so hidden startup PTYs can answer queries.
+          const settings = useAppStore.getState().settings
+          publishTerminalViewAttributesAtAppStart(settings, getSystemPrefersDark())
+          // Overlap onboarding with scans. Delay browser profiles until runtime connection, since failed reads clear them.
+          const onboardingPromise = timeRendererStartupStep('onboarding-get', () =>
+            window.api.onboarding.get()
+          )
+          onboardingPromise.catch(() => {})
+          // Hydrate saved view settings before catalog/session work so first paint reflects them.
+          const persistedUIPromise = earlyUI ?? readUI()
+          // Runtime session hosts need no UI or repo state; overlap their IPC and handle rejection until the later await.
+          const runtimeHostsPromise = timeRendererStartupStep(
+            'list-runtime-session-hosts',
+            listRuntimeSessionHostsForStartup
+          )
+          runtimeHostsPromise.catch(() => {})
+          const persistedUI = await persistedUIPromise
+          uiHydrated = timeRendererStartupSyncStep('hydrate-persisted-ui', () =>
+            hydratePersistedUIAfterStartupRead({
+              persistedUI,
+              cancelled,
+              hydratePersistedUI: actions.hydratePersistedUI
+            })
+          )
+
+          return { runtimeHostsPromise, onboardingPromise }
+        })()
+        const loadLocalRepos = prepareStartupCatalog(actions, preferences, () => cancelled)
+        const { runtimeHostsPromise, onboardingPromise } = await preferences
         // Before the session read: a moved project's local rows must leave before the host's merge in.
-        // Started before the repo list too; this startup load does not prune, so it need not wait.
         const wslMovedProjectsPromise = useAppStore.getState().fetchWslMovedProjects()
         // Desktop-only read; must land before the first live host catalog so that answer can drop deleted projects.
         const hostCatalogSeedPromise = timeRendererStartupStep('seed-host-repo-catalogs', () =>
           useAppStore.getState().seedReposFromHostCatalogSnapshots()
         )
         // Skip remote catalogs for first paint; saved runtimes may wait a full connect timeout.
-        await timeRendererStartupStep('fetch-repos-local', () =>
-          actions.fetchReposForAllHosts({ remoteHosts: 'skip' })
-        )
+        await loadLocalRepos()
         await timeRendererStartupStep('repo-catalog-settlement', () =>
           actions.awaitLocalRepoCatalogSettlement()
         )

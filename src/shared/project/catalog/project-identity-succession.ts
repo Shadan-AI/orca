@@ -21,6 +21,7 @@ function carryUserState(projected: Project, previous: Project): Project {
   }
   return {
     ...projected,
+    ...(previous.members?.length ? { displayName: previous.displayName } : {}),
     ...(previous.localWindowsRuntimePreference !== undefined
       ? { localWindowsRuntimePreference: previous.localWindowsRuntimePreference }
       : {}),

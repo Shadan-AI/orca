@@ -220,15 +220,27 @@ export async function assertBotOwnsHome(
   folder: string,
   botId: string
 ): Promise<void> {
+  const id = await botHomeOwner(fs, folder)
+  if (id !== null && id !== botId) {
+    throw new Error('bot_folder_not_owned')
+  }
+}
+
+/** An absent or malformed file cannot establish ownership for a trust grant. */
+export async function botHomeOwner(
+  fs: Pick<BotHomeFilesystem, 'readText'>,
+  folder: string
+): Promise<string | null> {
   const text = await fs.readText(join(folder, 'bot.json'))
-  let id: unknown
   try {
     const record: unknown = text === null ? null : JSON.parse(text)
-    id = typeof record === 'object' && record !== null && 'id' in record ? record.id : undefined
+    return typeof record === 'object' &&
+      record !== null &&
+      'id' in record &&
+      typeof record.id === 'string'
+      ? record.id
+      : null
   } catch {
-    id = undefined
-  }
-  if (typeof id === 'string' && id !== botId) {
-    throw new Error('bot_folder_not_owned')
+    return null
   }
 }

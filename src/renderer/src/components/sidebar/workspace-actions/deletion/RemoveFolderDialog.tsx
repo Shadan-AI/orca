@@ -1,3 +1,5 @@
+import { useProjectCollection } from '@/components/sidebar/project-views/use-project-collection'
+import { RemoveCollectionDialog } from '@/components/sidebar/project-views/RemoveCollectionDialog'
 import React, { useCallback, useMemo } from 'react'
 import {
   Dialog,
@@ -45,6 +47,7 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
   const hostId =
     typeof modalData.hostId === 'string' ? normalizeExecutionHostId(modalData.hostId) : null
 
+  const collection = useProjectCollection(repoId, hostId)
   // Remote files remain on the named host’s disk; ghost-host labels explain where recovery is possible.
   const sshConnectionId = useAppStore(
     (s) =>
@@ -162,6 +165,9 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
     [closeModal]
   )
 
+  if (isOpen && collection) {
+    return <RemoveCollectionDialog plan={collection} close={closeModal} />
+  }
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent surface="security" className="max-w-sm sm:max-w-sm" showCloseButton={false}>

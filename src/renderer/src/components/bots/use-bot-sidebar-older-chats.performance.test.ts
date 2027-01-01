@@ -168,7 +168,11 @@ it('reads workspace attention only once two chats are due, and only under due ch
   expect(statusReads).toEqual([])
 
   // Two due: their lines and the line no chat claims are read, never the recent chat's.
-  const { result } = mount([due('due-1'), due('due-2'), chat('recent', {})], lines, workspaceChats)
+  const { result } = mount(
+    [due('due-1'), due('due-2'), chat('recent', {}), chat('recent2', {}), chat('recent3', {})],
+    lines,
+    workspaceChats
+  )
   expect([...new Set(statusReads)].sort()).toEqual([
     'repo-1::/due-1',
     'repo-1::/due-2',

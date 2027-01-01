@@ -34,7 +34,7 @@ export class WebRuntimeConnectionHeartbeat {
     this.heartbeatProbeSentAt = null
     this.cleanup = installWindowVisibilityInterval({
       run: () => this.runTick(),
-      runOnVisible: () => this.rebaseline(),
+      runOnVisible: () => this.resume(),
       intervalMs: HEARTBEAT_INTERVAL_MS
     })
   }
@@ -56,6 +56,17 @@ export class WebRuntimeConnectionHeartbeat {
     if (!this.options.isDocumentVisible()) {
       return
     }
+    this.checkSocket(now)
+  }
+
+  // Hidden tabs pause the interval, but status retries can still expose a half-open link.
+  onStatusTimeout(): void {
+    if (!this.options.isDocumentVisible()) {
+      this.checkSocket(this.options.now())
+    }
+  }
+
+  private checkSocket(now: number): void {
     const socket = this.options.getSocket()
     if (!socket || socket.readyState !== WebSocket.OPEN || !this.options.isConnected()) {
       return
@@ -75,8 +86,9 @@ export class WebRuntimeConnectionHeartbeat {
     }
   }
 
-  private rebaseline(): void {
+  private resume(): void {
     this.lastHeartbeatTickAt = this.options.now()
     this.heartbeatProbeSentAt = null
+    this.checkSocket(this.lastHeartbeatTickAt)
   }
 }

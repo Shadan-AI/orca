@@ -31,7 +31,7 @@ import type { WorkspaceLineage } from '../../shared/worktree/lineage-types'
 import { BotsDbWorkerClient } from '../bots/db-worker/bots-db-worker-client'
 import { profileAccountUserId } from '../orca-profiles/profile-account-user-id'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
-import { OrcaRuntimeWithBotTeamShare } from './orca-runtime-bot-team-share'
+import { OrcaRuntimeWithBotHomes } from './orca-runtime-bot-homes'
 import { watchBotSettingsChangeSources } from '../bots/bot-settings-change-sources'
 import type { BotChangeScope } from '../../shared/bots/bot-change-scope'
 import type { BotChatTreeIndex } from '../bots/bot-chat-tree-index'
@@ -48,7 +48,7 @@ import {
   type ProjectBoundBotMcpScopesSnapshot
 } from '../bots/bot-project-session-context'
 
-export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
+export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotHomes {
   /** Set at construction (orcad: as its account installs); a profile switch publishes another
    *  active profile while this store lives on. */
   protected servedOrcaProfileId: string | null = null
@@ -119,9 +119,8 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
         console.warn("[bots] could not move the bot's automations to its new agent", error)
       }),
     leaveBotGroups: (botId) => this.leaveBotGroups(botId),
-    botsRoot: () => botsRootFolder(),
+    ...this.botHomeDependencies(),
     slackIconsRoot: () => join(getProfileUserDataPath(), 'bot-slack-icons'),
-    filesystem: localBotHomeFilesystem,
     accountUserId: () =>
       this.servedOrcaProfileId
         ? profileAccountUserId(this.servedOrcaProfileId, getProfileUserDataPath())
@@ -224,6 +223,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
 
   /** The runtime's one bots DB worker: every bot store's SQL runs in it, off this thread. */
   private readonly botsDb = this.createBotsDbWorkerClient()
+  readonly openManagedBindings = this.botsDb.openManagedBindings
 
   /** Which worker each bot conversation's code work went to. */
   readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)

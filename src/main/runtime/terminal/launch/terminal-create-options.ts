@@ -1,3 +1,4 @@
+import type { RpcCallerIdentity } from '../../rpc/callers/rpc-caller-identity'
 import type { WorktreeStartupLaunch } from '../../../../shared/worktree/creation/launch-types'
 import type { TeammateTabListKey } from '../../../bots/team-share/teammate-rules'
 import type {
@@ -18,6 +19,7 @@ import type { SpawnIntent } from '../../../../shared/terminal/pty/admission/spaw
 import type { PtyHistorySeed } from '../../../providers/pty/provider-contract'
 
 export type TerminalCreateOptions = {
+  terminalCaller?: RpcCallerIdentity
   command?: string
   /** Spawn Windows shell as the PTY process; selecting it through command creates only a child and later returns to the unwanted default shell. */
   shellOverride?: string

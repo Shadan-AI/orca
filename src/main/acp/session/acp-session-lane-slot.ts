@@ -24,7 +24,7 @@ export function createAcpReadingControl(
   }
 }
 
-type LaneSlotLaunch = Pick<AcpStructuredLaunch, 'args' | 'env'> & {
+type LaneSlotLaunch = Pick<AcpStructuredLaunch, 'args' | 'env' | 'supervised'> & {
   spec: Pick<AcpStructuredLaunch['spec'], 'observeChildSessions' | 'historyCatchUp'>
 }
 
@@ -87,7 +87,7 @@ export class AcpSessionLaneSlot {
     }
     // What the agent replays is kept for catch-up, never written as it arrives.
     this.history =
-      input.attaching && input.launch.spec.historyCatchUp
+      input.attaching && (input.launch.spec.historyCatchUp || input.launch.supervised)
         ? new AcpLoadHistory(input.providerSessionId, input.onReplayOverflow)
         : null
     if (input.attaching) {

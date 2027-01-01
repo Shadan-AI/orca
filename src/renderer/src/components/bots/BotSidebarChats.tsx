@@ -1,3 +1,4 @@
+import { botChatTitle } from './bot-chat-title'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
@@ -7,11 +8,7 @@ import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
-import {
-  botChatFoldKey,
-  chatFoldSummary,
-  type BotChatTreeChat
-} from '../../../../shared/bots/bot-chat-tree'
+import { botChatFoldKey, chatFoldSummary } from '../../../../shared/bots/bot-chat-tree'
 import {
   botLiveWorkspaceIds,
   botSidebarListedChats,
@@ -42,7 +39,7 @@ import { appStoreActions } from '@/store/actions'
 /** Not a chat id: chat ids are session ids. */
 const OLDER_TOGGLE_KEY = '\u0000older-toggle'
 
-/** The bot's open chat tabs in the panel's order, each with the workspaces its workers have, nested by
+/** The bot's conversations in the panel's order, each with the workspaces its workers have, nested by
  *  indent; settled ones a day old fold under one "Show N older" link. */
 export function BotSidebarChats({
   bot,
@@ -75,7 +72,11 @@ export function BotSidebarChats({
   onOpen: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const { chats, workspaceChats } = tree
+  const { workspaceChats } = tree
+  const chats = useMemo(
+    () => [...tree.chats].sort((a, b) => b.lastActiveAt - a.lastActiveAt),
+    [tree.chats]
+  )
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
   const listed = useMemo(() => botSidebarListedChats(chats), [chats])
@@ -213,7 +214,7 @@ export function BotSidebarChats({
       view={folded ? olderRowView(chatView) : chatView}
       folded={folded}
       // The list's one front-tab read marks the current row, so no row subscribes to the tabs itself.
-      active={front?.entityId === chatView.chat.chatId}
+      active={front?.entityId === (chatView.chat.liveSessionId ?? chatView.chat.chatId)}
       onOlderFocus={setOlderFocused}
       notes={notes}
       lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
@@ -275,10 +276,6 @@ function olderRowView(chatView: BotSidebarChatView<Worktree>): BotSidebarChatVie
   }
 }
 
-function chatTitle(t: ReturnType<typeof useTranslate>, chat: BotChatTreeChat): string {
-  return chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
-}
-
 function trailingText(
   t: Translate,
   trailing: BotSidebarChatTrailing | null,
@@ -320,7 +317,7 @@ function BotSidebarChat({
   const t = useTranslate()
   const { chat, foldable, open, lines, paging, steps } = view
   const { toggle, highlight } = useBotChatPress(bot, chat.chatId)
-  const title = chatTitle(t, chat)
+  const title = botChatTitle(t, chat)
   const label = useBotChatLabel(chat, title)
   const trailing = trailingText(t, view.trailing, intlLocale)
   // A press only switches to the chat; only the chevron shows or hides its workers. Pressed while
@@ -347,7 +344,6 @@ function BotSidebarChat({
       onBlur={folded ? () => onOlderFocus(null) : undefined}
     >
       <BotChatContextMenu bot={bot} chat={chat} onOpen={() => pressRow({ detail: 1 })}>
-        {/* Its label names the slot's kind and state; pr-0.5 puts the chevron on the bot chevron's edge. */}
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
@@ -357,7 +353,7 @@ function BotSidebarChat({
           tabIndex={0}
           aria-expanded={foldable ? open : undefined}
           className={cn(
-            'group/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-xs text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'group/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md border-r border-transparent pr-1.5 pl-1 text-xs text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
             active && 'bg-sidebar-accent'
           )}
           onClick={pressRow}
@@ -385,6 +381,7 @@ function BotSidebarChat({
                 <BotChatMoreButton bot={bot} chat={chat} onOpen={() => pressRow({ detail: 1 })} />
               ) : null
             }
+            timeAtEdge
             className="max-w-[60%]"
           />
         </div>

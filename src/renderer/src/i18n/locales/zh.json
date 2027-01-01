@@ -1,4 +1,33 @@
 {
+  "frame": {
+    "video": {
+      "format": "画面",
+      "duration": "片长",
+      "seconds": "秒数",
+      "template": "模板",
+      "narration": "旁白",
+      "voice": "音色",
+      "rate": "语速",
+      "title": "出片设置",
+      "none": "不要旁白"
+    },
+    "checking": "正在核对原对话…",
+    "returned": "尚未发送。请等原对话可用后再次确认。",
+    "sending": "正在发送…",
+    "recorded": "原对话已记录，请在对话中查看结果。",
+    "cancelled": "已在本机取消",
+    "offline": "暂时无法核对原对话，已保留选择。",
+    "storage": "无法在本机保存请求。",
+    "unknown": "回执待核对，请先查看原对话。",
+    "expired": "此版本已关闭或有更新。",
+    "required": "请完成必填项。",
+    "review": "核对发送内容",
+    "export": "保存到本地供 2D 编辑器导入",
+    "verify": "核对回执",
+    "cancel": "取消",
+    "submit": "确认并发送",
+    "exportError": "无法保存画框。编辑器只接受 2 Mi 字符以内的文件。"
+  },
   "agentLaunch": {
     "connectSsh": "连接到此工作区的 SSH 主机，然后重试",
     "sshUnavailable": "此 SSH 主机无法启动终端会话。请在工作区中打开终端，并在那里启动智能体",
@@ -2420,7 +2449,6 @@
       "df1d56bf87": "工作区界面遇到错误",
       "9e0b441a91": "切换右侧边栏",
       "e81217c1b7": "隐藏应用名称",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "应用菜单",
       "caea5b51b9": "立即重启",
       "0a9e810705": "重新启动之前不会保存更改，你以前的选项卡在磁盘上是安全的",
@@ -4030,8 +4058,6 @@
       },
       "Landing": {
         "f9eaa9e12d": "添加项目",
-        "6ca6ff404e": "ORCA",
-        "520304a067": "Orca 标志",
         "c1cf168479": "隐藏",
         "00cee697c1": "在终端中运行\"gh auth login\"以连接你的 GitHub 账户",
         "9f96d018b7": "GitHub CLI 未经过身份验证",
@@ -22095,7 +22121,7 @@
         "copyImageFailed": "无法复制图片",
         "copyImageTooLarge": "图片太大，无法复制",
         "imageCopied": "已复制图片",
-        "workspaceAttachmentMismatch": "文件只能附加到其来源工作区",
+        "workspaceAttachmentMismatch": "无法添加引用。请从当前会话的文件面板拖入文件或文件夹。",
         "attachmentOwnerChanged": "添加附件时此工作区切换了主机，请重新拖放文件",
         "attachmentUnreadable": "无法读取所拖放的文件",
         "tooManyAttachments": "每次最多附加 {{value0}} 个文件",
@@ -25349,6 +25375,19 @@
       "runsOn": "在 WSL 上运行：{{distro}}（Linux）"
     },
     "editor": {
+      "office": {
+        "timeout": "ONLYOFFICE 响应超时。",
+        "readError": "无法读取文件，请检查访问权限后重试。",
+        "large": "Office 预览支持最大 50 MB 的文件。",
+        "uploadError": "文档上传失败，请稍后重试。",
+        "downloadError": "ONLYOFFICE 无法下载文档。",
+        "failed": "ONLYOFFICE 无法打开此文档。",
+        "reading": "正在读取文件…",
+        "uploading": "正在上传文档…",
+        "loading": "正在用 ONLYOFFICE 打开…",
+        "preview": "用 ONLYOFFICE 预览",
+        "restricted": "此对话不允许在线预览文档。"
+      },
       "formatOnSave": {
         "failed": "无法格式化 {{file}}。将不经格式化直接保存：{{reason}}"
       }
@@ -26358,6 +26397,46 @@
     },
     "botsSplit": {
       "resize": "调整 bots 和项目区域的大小"
+    },
+    "projectView": {
+      "remove": "移除项目…",
+      "openFiles": "打开项目文件",
+      "changed": "无法确认文件夹归属，或归属已发生变化。请刷新并核对后再移除。",
+      "stopped": "移除已中止。请核对剩余目录和设备权限后再试。",
+      "removeInfo": "从这台设备的 Orca 移除项目及下列目录关联的工作区。磁盘文件会保留。",
+      "removing": "从 Orca 移除",
+      "keeping": "保留已有或共用的目录",
+      "review": "查看随「{{name}}」一起移除的目录。",
+      "rename": "重命名项目",
+      "refreshFailed": "项目已保存，侧栏未能核对名称和目录。请先刷新页面，无需重复导入。",
+      "located": "已自动定位",
+      "change": "更改",
+      "browse": "浏览…",
+      "multiple": "有多个同名文件，请选择所在目录。",
+      "manual": "未能自动确认位置，请浏览并选择这台设备上存放项目文件的目录。",
+      "locating": "正在定位项目文件并核对目录…",
+      "missing": "这台设备上找不到 {{path}}。请检查项目文件所在目录或文件中的路径。",
+      "denied": "这台设备无法读取 {{path}}，请检查目录权限。",
+      "history": "历史对话",
+      "chats": "对话",
+      "label": "项目列表视图",
+      "unavailable": "工作区或对话不可用，请检查连接后重试。",
+      "start": "新建对话",
+      "settings": "项目设置",
+      "empty": "暂无对话",
+      "retryHistory": "重新加载对话记录",
+      "relative": "请选择这台设备上存放项目文件的目录。",
+      "invalid": "项目文件需包含 1 至 128 个文件夹路径，暂不支持远程 URI 或变量。",
+      "size": "请选择不超过 1 MB 的 .code-workspace 文件。",
+      "refused": "设备未能保存项目成员，请检查权限。已登记的目录仍然保留。",
+      "imported": "项目已添加",
+      "help": "这些目录将作为一个项目打开。文件位置和分支保持不变。",
+      "name": "项目名称",
+      "base": "项目文件所在目录",
+      "confirm": "确认添加到项目",
+      "readError": "目录不可用，请检查设备和权限后重试。",
+      "folders": "项目文件夹",
+      "import": "打开项目文件…"
     },
     "projectsSection": {
       "collapse": "折叠 {{title}}",
@@ -30230,6 +30309,51 @@
     "openDiff": "打开差异"
   },
   "bots": {
+    "db": {
+      "fileExample": "/data/inventory.db",
+      "hostExample": "db.example.com",
+      "tableExample": "inventory",
+      "unavailable": "请检查设备连接和智元客户端版本，刷新后核对已保存的连接。",
+      "retry": "刷新",
+      "saved": "已保存到本机",
+      "cancel": "取消",
+      "confirm": "确认移除",
+      "remove": "移除",
+      "choose": "选择数据库类型",
+      "local": "客户端所在电脑上的文件",
+      "network": "只读账号 · {{driver}}",
+      "invalid": "请核对地址和名称，输入 1 至 24 个不重复的字段，用逗号分隔。",
+      "pathError": "请填写客户端所在电脑上的绝对路径。",
+      "duplicate": "请使用不同的连接名称，最多保存 64 个连接。",
+      "failed": "读取失败，请核对地址、权限、字段和客户端上的 Python 驱动（{{driver}}）。",
+      "storage": "无法打开客户端的凭据存储，请检查本机存储和密钥权限。",
+      "managedOnly": "配置将加密保存在你的电脑上，供新建的个人托管对话读取。WorkBuddy 自动化暂不支持。",
+      "help": "配置将加密保存在你的电脑上。{{bot}} 可在新对话和自动化中读取指定字段。",
+      "title": "连接名称",
+      "path": "客户端上的文件绝对路径",
+      "host": "主机地址",
+      "port": "端口",
+      "database": "数据库名",
+      "user": "只读用户名",
+      "password": "密码",
+      "tls": "使用 TLS 并验证服务器证书",
+      "insecure": "连接可能暴露凭据和数据，仅限可信内网使用。",
+      "collection": "集合",
+      "table": "表或视图",
+      "fields": "允许读取的字段，唯一标识列放在首位",
+      "scope": "字段用逗号分隔。测试和保存时在本机试读最多 40 行。查询结果可能发送给模型。",
+      "success": "读取成功，尚未保存。",
+      "test": "测试连接",
+      "checking": "正在检查…",
+      "save": "保存到客户端"
+    },
+    "companion": {
+      "database": "数据库",
+      "title": "智元世界 · 平台连接器",
+      "description": "自动同步工作节点、Agent、伙伴与部署关系，不调用模型。",
+      "open": "查看个人世界模型",
+      "protected": "智元世界内置伙伴不能删除"
+    },
     "connectorBrowser": {
       "openIn": "打开方式…",
       "regularBrowser": "此电脑的默认浏览器",
@@ -31307,7 +31431,7 @@
       "fromClosedChatInline": "来自已关闭的聊天",
       "newTag": "新",
       "olderStep": "再显示 8 个 · 还有 {{count}} 个更早的",
-      "older": "显示 {{count}} 个更早的",
+      "older": "更早的对话 · {{count}}",
       "moreMatches_one": "还有 {{count}} 个匹配结果。输入更完整的名称以缩小范围",
       "moreMatches_other": "还有 {{count}} 个匹配项。输入更完整的名称以缩小范围",
       "searchFailed": "无法搜索此 bot 的聊天",
@@ -31322,7 +31446,7 @@
       "delete": "删除聊天",
       "open": "打开",
       "actions": "聊天操作",
-      "hideOlder": "隐藏更早的",
+      "hideOlder": "收起更早的对话",
       "needsYouCount": "{{count}} 项需要你",
       "personHome": "{{name}} 的 Home",
       "noMessages": "暂无消息",
@@ -34870,6 +34994,9 @@
     }
   },
   "web": {
+    "pairing": {
+      "hostManaged": "请先在工作台断开连接，再选择其他设备。"
+    },
     "runtime": {
       "pairServerFirst": "请先将此网页客户端与 Orca 服务器配对。"
     }

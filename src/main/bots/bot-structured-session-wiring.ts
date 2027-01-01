@@ -1,4 +1,7 @@
+import { scrubInstalledBotTools, syncBotLinkedSkills } from './bot-session-preparation'
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
+import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
+import { restrictedSession, ownerNative, managedSupervisor } from './managed/managed-session'
 import type { Bot } from '../../shared/bot-types'
 import { BoundedMap } from '../../shared/collections/bounded-map'
 import type { KnownPairedBotRoster } from './paired-bot-rosters'
@@ -59,7 +62,7 @@ export function botStructuredSessionWiring(deps: {
     getRepos: () => readonly Repo[]
   } & BotProjectRuntimeEnvStore
   /** First-run setup's end, and each bot's MEMORY.md as Orca last recorded it. */
-  bots: Pick<BotController, 'endFirstRun' | 'memory'>
+  bots: Pick<BotController, 'endFirstRun' | 'memory' | 'trustHome'>
   /** The bot's chats as a turn end reads them. */
   chats: BotChatJournal
   /** Which worker a turn's conversation handed its code work to. */
@@ -159,35 +162,10 @@ export function botStructuredSessionWiring(deps: {
     deps.unansweredQuestionNote,
     (botId) => botById(botId)?.name ?? null
   )
-  // The host's bots at install move their saved values out now, not when each next launches.
-  const scrub = deps.scrubToolSecrets
-  if (scrub) {
-    void Promise.allSettled((deps.botsAtInstall ?? []).map((bot) => scrub(bot))).then((results) => {
-      for (const result of results) {
-        if (result.status === 'rejected') {
-          console.warn(
-            "[bots] moving a bot's saved tool values failed; its next launch retries",
-            result.reason
-          )
-        }
-      }
-    })
-  }
+  scrubInstalledBotTools(deps)
   const botOfRecord = (record: AgentSessionRecord): Bot | null =>
-    lookup.byHome(record.location.workspaceId)
-  /** The bot's linked-skills folder brought up to date; rejects when it can't be. */
-  const syncLinkedSkills = async (bot: Bot) => {
-    const store = deps.store()
-    const ids = mergeBotEffectiveSkillRepoIds(bot, store)
-    const disabled = getBotProjectDisabledSkills(bot, store)
-    const linked = await linkedSkillProjects(
-      { ...bot, skillProjects: ids },
-      store.getRepos(),
-      botLinkedSkillsFolder(bot.id),
-      disabled
-    )
-    return { linked, ids, disabled }
-  }
+    restrictedSession(record.sessionId) ? null : lookup.byHome(record.location.workspaceId)
+  const syncLinkedSkills = (bot: Bot) => syncBotLinkedSkills(bot, deps.store())
   const mentions = createBotSessionMentions({
     botById,
     botChats: deps.botChats,
@@ -196,6 +174,13 @@ export function botStructuredSessionWiring(deps: {
   })
   return {
     resolveSessionInstructions: async (record, launchDirectory, linkedSkills, eachStart) => {
+      // Restricted bindings receive no private home context.
+      if (restrictedSession(record.sessionId)) {
+        const name = lookup.byHome(record.location.workspaceId)?.name
+        return name
+          ? `你在智元世界中的伙伴名称为 ${JSON.stringify(name)}。只使用本轮获准的上下文与工具。`
+          : null
+      }
       const bot = botOfRecord(record)
       const base = await botSessionInstructions(
         turnContext,
@@ -204,7 +189,12 @@ export function botStructuredSessionWiring(deps: {
         launchDirectory,
         linkedSkills
       )
-      return appendBotBoundProjectInstructions(base, bot, deps.store())
+      const original = appendBotBoundProjectInstructions(base, bot, deps.store())
+      return ownerNative(record.sessionId)
+        ? [await original, managedSupervisor().instructions(record.sessionId)]
+            .filter(Boolean)
+            .join('\n\n')
+        : original
     },
     resolveSessionEnv: (record) => resolveBotSessionEnv(botOfRecord(record), deps.store()),
     // The agent turned its roots down after launch: its next turn gets the list.
@@ -216,9 +206,12 @@ export function botStructuredSessionWiring(deps: {
       }
     },
     // Every launch of a bot's chat, Look around too: a copy left in its config would be readable by it.
-    prepareSessionLaunch: async (record) => {
+    prepareSessionLaunch: async (record, directory, spawnToken) => {
       const bot = botOfRecord(record)
       if (bot) {
+        if (spawnToken !== undefined) {
+          await deps.bots.trustHome?.(bot, { record, directory })
+        }
         await deps.scrubToolSecrets?.(bot)
         await linkBotOwnSkills(botHomeFolder(bot), {
           agent: botSessionAgent(bot.agent, record.provider)
@@ -229,6 +222,9 @@ export function botStructuredSessionWiring(deps: {
     },
     // Every session: a bot's own tools in its home, and the host's MCP servers where they're on.
     resolveSessionToolServers: async (record, launchDirectory, relays, spawnToken) => {
+      if (restrictedSession(record.sessionId)) {
+        return SessionMcpTools.none
+      }
       const bot = botOfRecord(record)
       const { tools, launched } = await sessionMcpLaunchTools(bot, record, launchDirectory, {
         relays,
@@ -297,26 +293,37 @@ export function botStructuredSessionWiring(deps: {
       ...turnContext,
       mentions,
       handedOver: (sessionId, message) => {
+        if (restrictedSession(sessionId)) {
+          return
+        }
         deps.work.handedOver(sessionId, message)
         turnContext.handedOver?.(sessionId, message)
       },
       turnEnded: (sessionId, turnId, readItems, writeNote, ended) => {
+        if (restrictedSession(sessionId)) {
+          return
+        }
         deps.work.turnEnded(sessionId)
         deps.requestTurnEnded?.(sessionId, turnId, ended)
         turnContext.turnEnded?.(sessionId, turnId, readItems, writeNote)
       },
       turnReplied: (sessionId, turnId, readItems) => {
+        if (restrictedSession(sessionId)) {
+          return
+        }
         turnContext.turnReplied?.(sessionId, turnId, readItems)
         deps.turnReplied(sessionId, turnId)
       }
     },
     // A look reads through its allow-list; a tidy-up only replies, its new memory in its reply.
     readOnlySession: (sessionId) =>
-      deps.lookAround.botOfLook(sessionId) !== null
-        ? 'look-around'
-        : deps.lookAround.botOfTidyUp(sessionId) !== null
-          ? 'reply-only'
-          : null,
+      restrictedSession(sessionId)
+        ? 'reply-only'
+        : deps.lookAround.botOfLook(sessionId) !== null
+          ? 'look-around'
+          : deps.lookAround.botOfTidyUp(sessionId) !== null
+            ? 'reply-only'
+            : null,
     quietTurnEnd: (sessionId, outcome, usageLimited) =>
       deps.lookAround.lookTurnIsQuiet(sessionId, outcome, usageLimited === true),
     isBotHome: (workspaceId) => lookup.byHome(workspaceId) !== null

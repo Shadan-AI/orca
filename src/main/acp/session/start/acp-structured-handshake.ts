@@ -1,3 +1,5 @@
+import { acpSessionAuthOptions } from '../../protocol/acp-session-setup'
+import { requireManagedAcpReplay } from '../../launch/managed-workbuddy-launch'
 import { withStructuredHistoryInvocation } from '../../../native-chat/agent-session-wire/acquisition/structured-agent-session-history-invocation'
 import { retryAcpRequest } from '../../protocol/acp-request-retry'
 import { observeAcpForkSupport } from '../../capabilities/acp-fork-support'
@@ -103,18 +105,10 @@ export async function initializeAcpStructuredSession(
   const meta = await spec.resolveSessionMeta?.({ initialized, cwd, env, signal: input.signal })
   assertStarting()
   // Choose authentication using the execution host's launch environment.
-  const authMethodId =
-    connection.kept && backend && resume?.cursor
-      ? undefined
-      : spec.authMethod?.({
-          advertised: (initialized.authMethods ?? []).map((method) => method.id),
-          env,
-          antigravityChatAuth: launch.antigravityChatAuth
-        })
+  const authSpec =
+    connection.kept && backend && resume?.cursor ? { ...spec, authMethod: undefined } : spec
   const setup = {
-    authMethodId,
-    ...(spec.authMethodBeforeSession ? { authenticateBeforeSession: true } : {}),
-    authMethodUnavailableMessage: spec.authMethodUnavailableMessage,
+    ...acpSessionAuthOptions(authSpec, initialized, env, launch.antigravityChatAuth),
     resumePreference: spec.resumePreference
   }
   let started: Awaited<ReturnType<AcpStructuredConnection['start']>> | null = null
@@ -195,6 +189,10 @@ export async function initializeAcpStructuredSession(
     } else {
       takeover = outcome.takeover
     }
+  }
+  if (launch.supervised && resume) {
+    await requireManagedAcpReplay(sessionId, resume, started, replayed, spec.agent)
+    assertStarting()
   }
   await settleAcpSessionMigration(launch, connection.kept, started, resume, assertStarting)
   if (!started || !liveLane) {

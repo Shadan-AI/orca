@@ -1,3 +1,4 @@
+import { gatewayActive } from '../../../bots/managed/model-gateway'
 import {
   agentSessionFailureFact,
   providerDiagnostic
@@ -16,36 +17,12 @@ import {
   GENERIC_ASSISTANT_AUTH_TEXT,
   claudeAssistantText,
   claudeAuthFailureKind,
+  claudeAuthRetryStatus,
   claudeMessageHttpStatus,
   claudeResultErrorText,
   isClaudeApiErrorResult,
   isFirstPartySignInApiError
 } from './claude-auth-error-classification'
-
-/** Claude refreshes a rejected login before its second attempt, and on a dead login it gives up
- *  itself after that attempt (`authentication_failed`, about 2 s). A 401 still retried at a
- *  third attempt is the blind retry loop, which never clears. */
-const CLAUDE_BLIND_AUTH_RETRY_ATTEMPT = 3
-
-/** A root api_retry for a credential no retry will fix: a 403 denial, or a first-party 401 past
- *  Claude's OAuth refresh. Custom-endpoint/external-auth 401s are not interrupted so transient
- *  gateway errors can recover and permanent ones surface their upstream response body. */
-export function claudeAuthRetryStatus(
-  message: Record<string, unknown>,
-  options?: { externalAuth?: boolean }
-): 401 | 403 | null {
-  if (message.type !== 'system' || message.subtype !== 'api_retry' || !isRootClaudeFrame(message)) {
-    return null
-  }
-  if (message.error_status === 403) {
-    return 403
-  }
-  if (options?.externalAuth) {
-    return null
-  }
-  const attempt = typeof message.attempt === 'number' ? message.attempt : 0
-  return message.error_status === 401 && attempt >= CLAUDE_BLIND_AUTH_RETRY_ATTEMPT ? 401 : null
-}
 
 type ClaudeFailureRow = AgentSessionFailureRowWords & { kind: 'status'; tone: 'error' }
 
@@ -230,16 +207,24 @@ export class ClaudeAssistantFailures {
 
   /** Record a turn's first credential retry; its result ends the turn with this failure. */
   /** `turnId` is the open ordinary turn; a command turn reads its failure from Claude's notice. */
-  authRetry(message: Record<string, unknown>, turnId: string | null): void {
+  authRetry(
+    { message, sessionId }: { message: Record<string, unknown>; sessionId: string },
+    turnId: string | null
+  ): void {
     if (message.type !== 'system' || message.subtype !== 'api_retry' || turnId === null) {
       return
     }
-    const externalAuth = this.isExternalAuth()
-    const status = claudeAuthRetryStatus(message, { externalAuth })
+    const gateway = gatewayActive(sessionId)
+    const externalAuth = gateway || this.isExternalAuth()
+    const status = claudeAuthRetryStatus(message, { externalAuth, gateway })
     if (status === null) {
       return
     }
-    const detailText = claudeText(message.error)?.trim() || `HTTP ${status}`
+    const detailText = gateway
+      ? status === 401
+        ? '模型网关认证失败（HTTP 401）。请检查网关凭据并重新连接会话。'
+        : '模型网关拒绝访问（HTTP 403）。请检查模型授权和额度。'
+      : claudeText(message.error)?.trim() || `HTTP ${status}`
     const detail = providerDiagnostic(detailText, 'person')
     if (this.authFailure?.turnId !== turnId) {
       this.authFailure = {

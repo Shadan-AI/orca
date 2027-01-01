@@ -137,6 +137,9 @@ export class StructuredAgentSessionHost {
     this.lifetime.idleSweep.start()
   }
 
+  /** A local updater may only restart after a stable, provider-confirmed idle read. */
+  localActivity = (confirm: boolean) => this.lifetime.idleSweep.activity(this.tasks, confirm)
+
   private now = (): number => this.deps.now?.() ?? Date.now()
 
   hasSession = (sessionId: string): boolean => this.sessions.has(sessionId)
@@ -185,8 +188,7 @@ export class StructuredAgentSessionHost {
 
   /** Stop a finished background run's agent now, as the idle sweep would; owed work keeps it, and
    *  so does a viewer unless `anyway`. */
-  releaseIdleSession = (id: string, anyway?: boolean, onlyAccountKey?: string) =>
-    this.lifetime.idleSweep.release(id, anyway, onlyAccountKey)
+  releaseIdleSession = (...a: [string, boolean?, string?]) => this.lifetime.idleSweep.release(...a)
 
   /** Stop hidden children too, using one bounded host snapshot. */
   sleepWorkspace = createStructuredAgentSessionWorkspaceSleeper(() => this.collaborators())

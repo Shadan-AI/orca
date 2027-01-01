@@ -6,7 +6,8 @@ import type { BotSidebarChatView } from './bot-sidebar-tree'
 export const OLDER_BOT_CHAT_AGE_MS = 24 * 60 * 60 * 1000
 
 /** Fewer than this due, nothing folds: a toggle in place of one row saves nothing. */
-const OLDER_BOT_CHATS_MIN = 2
+export const OLDER_CHATS_MIN = 2
+export const RECENT_CHAT_COUNT = 3
 
 /** A time usable as age evidence: finite and positive; anything else proves nothing. */
 function knownTime(value: number | undefined): number {
@@ -37,7 +38,7 @@ export type OlderBotChatHolds<T> = {
   heldSessionIds: ReadonlySet<string>
   /** Workspaces held wherever they sit, by id: live, waiting on the owner, open, revealed. */
   heldLineIds: ReadonlySet<string>
-  /** Every chat of the read, listed or not (no tab, closed): their shown workers are claims and host
+  /** Every chat of the read, listed or not (ended, terminal run): their shown workers are claims and host
    *  evidence for a shared workspace id. Holds only ever apply to the listed chats. */
   readChats: readonly BotChatTreeChat[]
   /** Every workspace of the bot, not only the paged ones shown, and the chat each sits under. */
@@ -130,6 +131,8 @@ export function botSidebarChatFoldTimes<T extends { id: string }>(
     const held =
       chat.origin === 'home' ||
       chatIsGoing(chat) ||
+      chat.unread ||
+      chat.unseen ||
       datedAt === 0 ||
       heldChats.has(chat.chatId) ||
       ids.some((id) => holds.heldSessionIds.has(id))
@@ -194,7 +197,7 @@ export function splitOlderBotSidebarChats<T>(
     (foldTimes.get(view.chat.chatId) ?? Number.POSITIVE_INFINITY) <= now &&
     (keepFoldedOnly === null || keepFoldedOnly.has(view.chat.chatId))
   const older = views.filter(due)
-  if (older.length < OLDER_BOT_CHATS_MIN) {
+  if (older.length < OLDER_CHATS_MIN) {
     return { recent: [...views], older: [] }
   }
   const olderIds = new Set(older.map((view) => view.chat.chatId))

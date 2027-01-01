@@ -2420,7 +2420,6 @@
       "df1d56bf87": "워크스페이스 셸에 오류가 발생했습니다.",
       "9e0b441a91": "오른쪽 사이드바 표시/숨기기",
       "e81217c1b7": "앱 이름 숨기기",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "애플리케이션 메뉴",
       "caea5b51b9": "지금 다시 시작",
       "0a9e810705": "다시 시작할 때까지 변경사항이 저장되지 않습니다. 이전 탭은 디스크에 안전합니다.",
@@ -4030,8 +4029,6 @@
       },
       "Landing": {
         "f9eaa9e12d": "프로젝트 추가",
-        "6ca6ff404e": "Orca",
-        "520304a067": "Orca 로고",
         "c1cf168479": "숨기기",
         "00cee697c1": "GitHub 계정을 연결하려면 터미널에서 \"gh auth login\"을 실행하세요.",
         "9f96d018b7": "GitHub CLI가 인증되지 않았습니다.",
@@ -22200,7 +22197,7 @@
         "copyImageFailed": "이미지를 복사할 수 없습니다",
         "copyImageTooLarge": "이미지가 너무 커서 복사할 수 없습니다.",
         "imageCopied": "이미지를 복사했습니다",
-        "workspaceAttachmentMismatch": "파일은 소스 워크스페이스에만 첨부할 수 있습니다.",
+        "workspaceAttachmentMismatch": "참조를 추가할 수 없습니다. 이 채팅의 파일 패널에서 파일이나 폴더를 드래그하세요.",
         "attachmentOwnerChanged": "이 워크스페이스는 첨부하는 동안 호스트를 변경했습니다. 파일을 다시 드롭하세요.",
         "attachmentUnreadable": "드롭한 파일을 읽을 수 없습니다.",
         "tooManyAttachments": "한 번에 {{value0}}개 이하의 파일을 첨부하세요.",
@@ -30309,6 +30306,13 @@
     "openDiff": "차이 열기"
   },
   "bots": {
+    "companion": {
+      "database": "데이터베이스",
+      "title": "Cogniton World · 플랫폼 커넥터",
+      "description": "모델을 호출하지 않고 기기, 에이전트, 봇, 배포 정보를 자동으로 동기화합니다.",
+      "open": "개인 세계 모델 보기",
+      "protected": "Cogniton World 기본 봇은 삭제할 수 없습니다."
+    },
     "deepLink": {
       "missing": "이 대화는 이 컴퓨터에서 열려 있지 않습니다.",
       "unreachable": "{{hosts}}에 연결할 수 없습니다. 봇이 그곳에 있을 수 있으니 다시 연결되면 링크를 다시 여세요.",
@@ -34878,6 +34882,9 @@
     }
   },
   "web": {
+    "pairing": {
+      "hostManaged": "다른 기기를 선택하려면 워크벤치에서 연결을 끊으세요."
+    },
     "runtime": {
       "pairServerFirst": "먼저 이 웹 클라이언트를 Orca 서버와 페어링하세요."
     }

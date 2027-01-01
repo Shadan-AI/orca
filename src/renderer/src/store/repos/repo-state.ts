@@ -141,6 +141,12 @@ export type AllHostCatalogFetchOptions = {
 }
 
 export type AllHostRepoCatalogFetchOptions = AllHostCatalogFetchOptions & {
+  /** Paired startup reads in parallel. False discards a cancelled or failed boot. */
+  pairedStartup?: {
+    environmentId: string
+    isCancelled: () => boolean
+    beforeMerge: () => Promise<boolean>
+  }
   onHostLoaded?: (hostId: ExecutionHostId) => Promise<void>
 }
 

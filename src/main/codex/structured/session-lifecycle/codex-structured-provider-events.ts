@@ -1,3 +1,10 @@
+import { databaseTool } from '../../../bots/managed/database-tool'
+import {
+  isManagedSession,
+  databaseBot,
+  managedSupervisor,
+  managedToolFailed
+} from '../../../bots/managed/managed-session'
 import type { CodexAppServerServerRequest } from '../../app-server/codex-app-server-connection-types'
 import { disposeCodexServerRequest } from '../prompts/codex-server-request-disposition'
 import type { CodexJournalTranslationAdmission } from '../journal/codex-structured-journal-contracts'
@@ -66,6 +73,56 @@ export function deliverCodexServerRequest(
 ): CodexJournalTranslationAdmission {
   if (!session) {
     return { accepted: true }
+  }
+  if (
+    request.method === 'item/tool/call' &&
+    (isManagedSession(sessionId) ||
+      (!session.readOnly &&
+        request.params &&
+        typeof request.params === 'object' &&
+        'tool' in request.params &&
+        request.params.tool === databaseTool.name &&
+        databaseBot(sessionId)))
+  ) {
+    const admission = emit(session, {
+      type: 'server-request',
+      sessionId,
+      threadId: session.threadId,
+      method: request.method,
+      params: request.params
+    })
+    if (!admission.accepted) {
+      session.connection.respond(request.id, { contentItems: [], success: false })
+      return admission
+    }
+    const answer = (text: string, success: boolean) => {
+      if (!session.ended) {
+        session.connection.respond(request.id, {
+          contentItems: [{ type: 'inputText', text }],
+          success
+        })
+      }
+    }
+    void Promise.resolve()
+      .then(() =>
+        isManagedSession(sessionId)
+          ? managedSupervisor().tool(sessionId, session.threadId, session.fence, request.params)
+          : import('../../../bots/managed/native-database').then((m) =>
+              m.nativeDatabaseRead(
+                'codex',
+                sessionId,
+                session.threadId,
+                session.fence,
+                request.params
+              )
+            )
+      )
+      .then(
+        (result) => answer(JSON.stringify(result ?? null), !managedToolFailed(result)),
+        () => answer('TOOL_DENIED', false)
+      )
+      .catch(() => session.forceCloseUnexpected?.(new Error('Managed tool response was lost')))
+    return admission
   }
   const disposition = disposeCodexServerRequest(
     session.prompts,

@@ -2,6 +2,10 @@ import { runKeyedSerializedOperation } from '../../../../shared/concurrency/keye
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 
 export class StructuredAgentSessionTaskQueue {
+  private revision = 0
+  get settledRevision(): number | undefined {
+    return this.attaching.size || this.chains.size ? undefined : this.revision
+  }
   private readonly chains = new Map<string, Promise<void>>()
   private readonly attaching = new Set<Promise<unknown>>()
   private readonly pendingLocations = new Map<
@@ -13,6 +17,7 @@ export class StructuredAgentSessionTaskQueue {
   >()
 
   serialize<T>(sessionId: string, task: () => Promise<T>): Promise<T> {
+    this.revision++
     return runKeyedSerializedOperation(this.chains, sessionId, task)
   }
 
@@ -32,6 +37,7 @@ export class StructuredAgentSessionTaskQueue {
     operation: Promise<T>,
     pending?: { sessionId: string; location: AgentSessionExecutionLocation }
   ): Promise<T> {
+    this.revision++
     this.attaching.add(operation)
     if (pending) {
       this.pendingLocations.set(operation, pending)

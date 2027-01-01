@@ -1,5 +1,8 @@
 import { BotShareNameChanges } from './bot-share-name-changes'
 import {
+  assertCompanionAgent,
+  requireRemovableBot,
+  saveNewBot,
   type BotAllocationCheckpoint,
   type BotEdit,
   type BotStore,
@@ -12,7 +15,6 @@ import {
   saveBotHomeChange
 } from './bot-controller-store'
 // The bots on this computer, each homed in a folder workspace of the hidden Bots project group.
-import { BOT_IMPORT_REPLY_FILE } from '../../shared/bots/bot-import'
 import { join } from 'node:path'
 import { BOT_AVATAR_FILE, type BotPictureRevision, isUploadAvatar } from '../../shared/bot-avatar'
 import type { Bot, BotAgent } from '../../shared/bot-types'
@@ -40,11 +42,12 @@ import {
 import { allocateBotHome, makeBotsHome, type BotsHomeCreateInput } from './bot-home-workspace'
 import { withoutBotHandover } from './bot-side-chat-handover'
 import { newBotRecord } from './bot-new-record'
+import type { BotHomeTrust } from './bot-home-trust'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 import type { BotHomeOf } from '../../shared/bots/bot-home-of'
 
 /** Where a new bot came from, kept on its record. */
-export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId'>>
+export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId' | 'cognitonCompanion'>>
 
 export type BotControllerDependencies = {
   getStore: () => RuntimeStore | null
@@ -62,6 +65,7 @@ export type BotControllerDependencies = {
   /** Takes the bot out of every group room, as removing it from each would. */
   leaveBotGroups?: (botId: string) => Promise<void>
   botsRoot: () => string
+  trustHome?: BotHomeTrust
   /** App-owned folder for the bots' drawn Slack icons, outside their homes. */
   slackIconsRoot: () => string
   filesystem: BotHomeFilesystem
@@ -156,11 +160,9 @@ export class BotController {
   create(input: BotCreateParams, origin?: BotOrigin): Promise<Bot> {
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
-      const bot = await this.makeBot(store, input, origin)
-      store.saveBot(bot)
-      await persistBotStore(store)
-      this.deps.notifyBotsWritten(true)
-      return bot
+      const make = () => this.makeBot(store, input, origin)
+      const notify = () => this.deps.notifyBotsWritten(true)
+      return saveNewBot(store, origin?.cognitonCompanion, input.agent, make, notify)
     })
   }
 
@@ -172,6 +174,10 @@ export class BotController {
   })
   readonly createFromOffer = this.offers.local
 
+  get trustHome(): BotHomeTrust | undefined {
+    return this.deps.trustHome
+  }
+
   /** The new bot with its home written, not yet saved; run inside the queue. */
   private async makeBot(
     store: BotStore,
@@ -182,13 +188,7 @@ export class BotController {
     const name = freeBotName(store.getBotsIncludingPending?.() ?? store.getBots(), input.name)
     const draft = { ...newBotRecord({ ...input, name }, Date.now()), ...origin }
     const bot = { ...draft, ...(await allocateBotHome(this.deps, store, draft, input, checkpoint)) }
-    const reply = input.importFrom?.reply?.trim()
-    if (reply) {
-      // The old bot's own words: read as data by the import, never sent as a turn.
-      const home = botHomeFolder(bot, this.deps.botsRoot())
-      await this.deps.filesystem.makeDirectory(join(home, 'import'))
-      await this.deps.filesystem.writeText(join(home, BOT_IMPORT_REPLY_FILE), `${reply}\n`)
-    }
+    await this.trustHome?.(bot)
     return bot
   }
 
@@ -214,6 +214,7 @@ export class BotController {
       if (updates === null) {
         return home.bot
       }
+      assertCompanionAgent(home.bot, updates.agent)
       const pictureChoice = [updates.avatar, updates.avatarColor, updates.avatarOutfit].some(
         (value) => value !== undefined
       )
@@ -324,7 +325,7 @@ export class BotController {
     const { botId, deleteFolder } = params
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
-      const bot = requireStoredBot(store, botId, includePending)
+      const bot = requireRemovableBot(store, botId, includePending)
       const folderPath = botHomeFolder(bot, this.deps.botsRoot())
       if (deleteFolder) {
         await assertBotOwnsHome(this.deps.filesystem, folderPath, botId)

@@ -1,3 +1,4 @@
+import { isManagedSession } from '../../../bots/managed/managed-session'
 import { deliverHostMcpServers } from '../../../mcp-servers/session-host-mcp-delivery'
 import { codexPooledRunOf } from '../../app-server/shared-servers/codex-shared-server-kept-runs'
 import { pinProviderRelayFront } from '../../../provider-relay/provider-relay-front-pins'
@@ -209,10 +210,12 @@ export function codexStructuredLaunchPart(
     // Codex saves a thread at its first turn; one that exchanged a turn lost its history, not nothing.
     // Turns written since this thread's creation fence ran on it, even before Codex echoed the send.
     // Tool-free ephemeral threads are never saved to disk, so a cold retry always replaces them.
+    const ephemeral = basis.toolFree && !isManagedSession(record.sessionId)
     const supersedeIfUnsaved =
+      !isManagedSession(record.sessionId) &&
       resumeThreadId !== null &&
       head?.origin === 'created' &&
-      (basis.toolFree ||
+      (ephemeral ||
         (await nothingExchangedOn(
           deps.savedSession,
           record.sessionId,
@@ -251,7 +254,7 @@ export function codexStructuredLaunchPart(
           : {}),
         ...(threadConfig ? { threadConfig } : {}),
         ...(basis.readOnly && threadConfig ? { readOnly: basis.readOnly } : {}),
-        ...(basis.toolFree ? { ephemeral: true as const } : {})
+        ...(ephemeral ? { ephemeral: true as const } : {})
       },
       env: withNativeChatVisualsEnv(
         withSessionMcpToolsEnv(

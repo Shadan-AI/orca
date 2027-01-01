@@ -154,6 +154,10 @@ export const BotSchema = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1),
     name: BotNameSchema,
+    cognitonCompanion: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
     /** v1 bots live on this computer; SSH and WSL hosts come later. */
     hostId: z.literal(LOCAL_EXECUTION_HOST_ID),
     /** The home's name in ~/.orca/bots, reserved at create; never a path, so it cannot point outside. */

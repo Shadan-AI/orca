@@ -30,6 +30,7 @@ import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-clie
 import { translate } from '@/i18n/i18n'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { appStoreActions } from '@/store/actions'
+import { useExplorerOpenFile } from '../panel/explorer-folder'
 
 type UseFileExplorerInlineInputParams = {
   activeWorktreeId: string | null
@@ -114,7 +115,7 @@ export function useFileExplorerInlineInput({
   refreshDir
 }: UseFileExplorerInlineInputParams): UseFileExplorerInlineInputResult {
   const toggleDir = appStoreActions.toggleDir
-  const openFile = appStoreActions.openFile
+  const openFile = useExplorerOpenFile()
   const [inlineInput, setInlineInput] = useState<InlineInput | null>(null)
   const scrollFocusFrameRef = useRef<number | null>(null)
 

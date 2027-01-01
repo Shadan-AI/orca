@@ -16,6 +16,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { cn } from '@/lib/class-names'
 
+export const ProjectFolderTitle = React.createContext<React.ReactNode>(null)
+
 type FileExplorerToolbarProps = {
   repoName: string
   worktreePath: string
@@ -79,6 +81,7 @@ export function FileExplorerToolbar({
   searchToggleRef,
   onToggleSearch
 }: FileExplorerToolbarProps): React.JSX.Element {
+  const folderTitle = React.useContext(ProjectFolderTitle)
   const t = useTranslate()
   const toggleDotfilesShortcut = useOptionalShortcutLabel('fileExplorer.toggleDotfiles')
   const panelSearchShortcut = useOptionalShortcutLabel('page.search')
@@ -89,12 +92,14 @@ export function FileExplorerToolbar({
   const searchLabel = t('auto.components.right.sidebar.SearchQueryRow.queryLabel', 'Search files')
   return (
     <div data-explorer-toolbar="" className="flex h-7 min-h-7 items-center gap-1.5 px-2">
-      <span
-        className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
-        title={repoName}
-      >
-        {repoName}
-      </span>
+      {folderTitle ?? (
+        <span
+          className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
+          title={repoName}
+        >
+          {repoName}
+        </span>
+      )}
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

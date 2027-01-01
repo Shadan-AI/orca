@@ -1,3 +1,4 @@
+import { renderEmbeddedModelGateway } from './embedded-model-gateway'
 import { useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { withManagedAccountDisplayNames } from '../../../../../shared/agent-accounts/managed-account-display-names'
 import { useObservedAccountUsage } from './use-observed-account-usage'
@@ -312,6 +313,7 @@ export function AccountsPane({
   const automaticSwitchLabel = t('accounts.automaticSwitch.title', 'Switch accounts automatically')
   const devinKey = `devin:${accountOwnerKey}`
   const visibleSections = [
+    renderEmbeddedModelGateway(searchQuery),
     automaticSwitching && matchesSettingsSearch(searchQuery, { title: automaticSwitchLabel }) ? (
       <AutomaticAccountSwitchingSetting
         key={`automatic-switch:${accountOwnerKey}`}

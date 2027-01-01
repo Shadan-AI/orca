@@ -1,3 +1,4 @@
+import { restrictedSession } from '../../../bots/managed/managed-session'
 import { peekMcpAppModelContext } from '../../../native-chat/mcp-apps/mcp-app-model-context'
 import type { CodexTurnHost, CodexTurnInput } from './codex-structured-turn-contract'
 import { captureCodexMessageCompilerInputs } from '../catalog/codex-structured-service-tier'
@@ -27,6 +28,7 @@ import { codexDispatchRejection } from './codex-structured-turn-end-settlement'
 export async function startCodexTurn(
   host: CodexTurnHost,
   input: CodexTurnInput & {
+    sessionId?: string
     timeoutMs?: number
     onReply?: () => void
   }
@@ -150,6 +152,12 @@ export async function startCodexTurn(
             input: turnInputFor(host, body, input.mcpAppContext),
             ...permission,
             ...nativeOptions,
+            ...(input.sessionId && restrictedSession(input.sessionId)
+              ? {
+                  approvalPolicy: 'never',
+                  sandboxPolicy: { type: 'readOnly', networkAccess: false }
+                }
+              : {}),
             collaborationMode
           },
           {

@@ -1,3 +1,8 @@
+import { carryProjectStateThroughIdentityChange } from './project-identity-succession'
+import {
+  getReposById,
+  mergeUpdatedProjectCompatibilityProject
+} from './project-compatibility-merge'
 import { describe, expect, it } from 'vitest'
 import type { Repo } from '../../repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../host-setup/project-host-setup-projection'
@@ -63,4 +68,41 @@ describe('project display name across host refreshes', () => {
       'Remote renamed'
     )
   })
+})
+
+it('retains the edited collection name through a host rescan and repeated catalog refreshes', () => {
+  const repos = [repo('anchor', 'Stage', REMOTE_HOST_ID)]
+  const derived = projectHostSetupProjectionFromRepos(repos)
+  const anchor = derived.projects[0]!
+  const saved = mergeUpdatedProjectCompatibilityProject(
+    anchor,
+    {
+      ...anchor,
+      displayName: 'World',
+      configUpdatedAt: 25,
+      members: [
+        { id: 'a', displayName: 'Stage', kind: 'git', repoId: 'anchor' },
+        { id: 'b', displayName: 'Web', kind: 'git', repoId: 'web' }
+      ]
+    },
+    { displayName: 'World' },
+    getReposById(repos)
+  )
+  expect(saved.displayName).toBe('World')
+  const scanned = carryProjectStateThroughIdentityChange(derived.projects, [saved]).projects
+  expect(scanned[0]?.displayName).toBe('World')
+  let previous: ProjectCatalogRows = {
+    projects: derived.projects,
+    projectHostSetups: derived.setups
+  }
+  for (const projects of [scanned, scanned, derived.projects]) {
+    previous = mergeFetchedHostProjectCatalog({
+      previous,
+      fetched: { projects: [...projects], setups: derived.setups },
+      repos,
+      hostId: REMOTE_HOST_ID
+    })
+    expect(previous.projects[0]?.displayName).toBe('World')
+    expect(previous.projects[0]?.members?.map((m) => m.id)).toEqual(['a', 'b'])
+  }
 })

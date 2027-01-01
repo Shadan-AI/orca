@@ -1,3 +1,5 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import {
   loginShellEnvironmentRevision,
@@ -71,6 +73,15 @@ export function structuredAgentBaseEnvironment(input: {
       )
   // Windows keeps PATH's saved spelling (e.g. `path`), but launch lookups read only PATH or Path.
   const pathKey = resolvePathEnvKey(base, platform, {})
+  // Terminal wrappers belong to the signed-in profile. Resolve Orca's managed release directly.
+  if (base[pathKey]) {
+    const separator = platform === 'win32' ? ';' : ':'
+    const bin = join(homedir(), '.cogniton', 'agents', 'bin')
+    base[pathKey] = base[pathKey]
+      .split(separator)
+      .filter((dir) => dir !== bin)
+      .join(separator)
+  }
   if (pathKey !== 'PATH' && pathKey !== 'Path') {
     base.PATH = base[pathKey]
     delete base[pathKey]

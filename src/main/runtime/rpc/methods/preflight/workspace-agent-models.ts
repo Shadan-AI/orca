@@ -1,3 +1,4 @@
+import { gatewayListing } from '../../../../bots/managed/model-gateway'
 import type { z } from 'zod'
 import { installedAgentRefusal } from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { PreflightAgentModels } from '../../../../../shared/rpc-contract/preflight/preflight-params'
@@ -38,6 +39,10 @@ export function readWorkspaceAgentModels(
       const refusal = installedAgentRefusal(agent, agents, settings.disabledTuiAgents)
       if (refusal) {
         throw new OrchestrationError(refusal.code, refusal.message, refusal.data)
+      }
+      const gateway = await gatewayListing(agent)
+      if (gateway) {
+        return gateway
       }
       const catalog = await ctx.runtime.structuredAgentModelCatalog()
       return catalog

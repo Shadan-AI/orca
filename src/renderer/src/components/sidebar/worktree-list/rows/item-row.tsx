@@ -1,3 +1,4 @@
+import { WorkspaceHistoryRows } from '../../project-views/ConversationRows'
 import type { DraggedWorktreeCopies } from '../drag/dragged-worktree-copies'
 import React from 'react'
 import { cn } from '@/lib/class-names'
@@ -145,6 +146,7 @@ export function renderWorktreeItemRow(
           itemRow.lineageGroupKey ? ctx.getLineageToggleHandler(itemRow.lineageGroupKey) : undefined
         }
       />
+      <WorkspaceHistoryRows tree={itemRow.worktree} />
     </div>
   )
 }

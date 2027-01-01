@@ -7,6 +7,8 @@ import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import type { Bot } from '../../../../shared/bot-types'
 import {
   botSidebarChatFoldTimes,
+  RECENT_CHAT_COUNT,
+  OLDER_BOT_CHAT_AGE_MS,
   splitOlderBotSidebarChats,
   type OlderBotSidebarChats
 } from '../../../../shared/bots/bot-sidebar-older-chats'
@@ -87,6 +89,26 @@ export function useBotSidebarOlderChats(input: {
   const { bot, entryKey, views, workspaces, lineageChildrenByParentIdentity, fresh, front } = input
   const homeKey = useMemo(() => folderWorkspaceKey(bot.folderWorkspaceId), [bot.folderWorkspaceId])
   const homeTabs = useAppStore((s) => s.unifiedTabsByWorktree[homeKey])
+  const previousTabs = useRef(homeTabs)
+  const [recentClosures, setRecentClosures] = useState(() => new Map<string, number>())
+  useLayoutEffect(() => {
+    const previous = previousTabs.current
+    previousTabs.current = homeTabs
+    const missing = previous?.filter(
+      (tab) =>
+        tabOfBotHost(tab, bot.hostId) && !homeTabs?.some((next) => next.entityId === tab.entityId)
+    )
+    if (missing?.length) {
+      const now = Date.now()
+      setRecentClosures((before) => {
+        const next = new Map([...before].filter(([, at]) => now - at < OLDER_BOT_CHAT_AGE_MS))
+        for (const tab of missing) {
+          next.set(tab.entityId, now)
+        }
+        return next
+      })
+    }
+  }, [homeTabs, bot.hostId])
   // A front tab of unknown host holds conservatively; one stamped with another host never does.
   const frontSessionId =
     front && (!front.executionHostId || front.executionHostId === bot.hostId)
@@ -99,9 +121,15 @@ export function useBotSidebarOlderChats(input: {
   // Fold times from the read, tabs, open line and reveal; workspace attention is checked below, only for
   // chats already due.
   const baseTimes = useMemo(() => {
-    const focusedAt = new Map<string, number>()
+    const focusedAt = new Map(recentClosures)
+    const heldSessionIds = new Set(
+      [frontSessionId, input.reveal?.chatId].filter((id): id is string => Boolean(id))
+    )
     for (const tab of homeTabs ?? []) {
       // Each stamp is checked before it competes, so a malformed duplicate can't hide a valid one.
+      if (tab.isPinned && tabOfBotHost(tab, bot.hostId)) {
+        heldSessionIds.add(tab.entityId)
+      }
       const at = tab.lastFocusedAt
       if (
         tabOfBotHost(tab, bot.hostId) &&
@@ -122,9 +150,7 @@ export function useBotSidebarOlderChats(input: {
       views.map((view) => view.chat),
       {
         focusedAt,
-        heldSessionIds: new Set(
-          [frontSessionId, input.reveal?.chatId].filter((id): id is string => Boolean(id))
-        ),
+        heldSessionIds,
         heldLineIds,
         readChats: input.readChats,
         workspaces,
@@ -136,6 +162,7 @@ export function useBotSidebarOlderChats(input: {
     // Fields of `input` are listed one by one; the object itself is new each render.
   }, [
     homeTabs,
+    recentClosures,
     bot.hostId,
     input.liveLineIds,
     input.activeLineId,
@@ -236,7 +263,15 @@ export function useBotSidebarOlderChats(input: {
     // No fresh read, or the owner over or in the list (or not yet sampled on mount): only what was folded
     // before stays folded, and with nothing drawn before, nothing folds.
     const keepFoldedOnly = !fresh || input.held ? (shown ?? new Set<string>()) : null
-    return splitOlderBotSidebarChats(views, foldTimes, now, keepFoldedOnly)
+    const protectedTimes = new Map(foldTimes)
+    const newest = views
+      .filter(({ chat }) => chat.origin !== 'home')
+      .sort((a, b) => b.chat.lastActiveAt - a.chat.lastActiveAt)
+      .slice(0, RECENT_CHAT_COUNT)
+    for (const { chat } of newest) {
+      protectedTimes.set(chat.chatId, Infinity)
+    }
+    return splitOlderBotSidebarChats(views, protectedTimes, now, keepFoldedOnly)
   }, [entryKey, fresh, input.held, now, views, foldTimes])
   const olderKey = split.older.map((view) => view.chat.chatId).join('\n')
   useEffect(() => {

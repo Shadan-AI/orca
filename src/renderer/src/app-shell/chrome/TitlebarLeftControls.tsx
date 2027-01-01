@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
-import logo from '../../../../../resources/logo.svg'
+import { WORKSPACE_BRAND_MARK, WORKSPACE_BRAND_NAME } from '@/lib/workspace-brand'
 import { useTranslate } from '@/i18n/use-translate'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
@@ -151,7 +151,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           <>
             {/* Clears native buttons the desktop layout puts on the left (e.g. GNOME "close:"). */}
             <div className="window-controls-leading-spacer" aria-hidden />
-            <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+            <img src={WORKSPACE_BRAND_MARK} alt="" aria-hidden className="titlebar-logo" />
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -177,8 +177,14 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>
-              <div className="titlebar-app-name" aria-label={t('auto.App.5096cbbc86', 'Orca')}>
-                <span className="titlebar-app-name-main">{t('auto.App.5096cbbc86', 'Orca')}</span>
+              <div className="titlebar-app-name" aria-label={WORKSPACE_BRAND_NAME}>
+                <img
+                  src={WORKSPACE_BRAND_MARK}
+                  alt=""
+                  draggable={false}
+                  className="size-5 shrink-0 -translate-y-px"
+                />
+                <span className="titlebar-app-name-main">{WORKSPACE_BRAND_NAME}</span>
               </div>
             </ContextMenuTrigger>
             {hasOpenedAppNameMenu ? (

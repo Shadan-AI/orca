@@ -161,6 +161,8 @@ export async function hydrateAgentCliShellPath(
   } catch (error) {
     console.warn('[agent-hooks] Shell PATH hydration failed; using inherited PATH:', error)
   }
+  const { prependBundledNodePath } = await import('../../node-runtime/bundled-node-path.js')
+  await prependBundledNodePath()
 }
 
 async function resolveSearchPath(

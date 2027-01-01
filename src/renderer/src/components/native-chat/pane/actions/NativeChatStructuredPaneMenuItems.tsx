@@ -1,3 +1,4 @@
+import { isManagedSession } from '@/components/native-chat/managed-chat-privacy'
 import { useAgentStatus } from '@/runtime/agent-status/use-agent-status'
 import { PanelBottomClose, PanelRightClose, X } from 'lucide-react'
 import {
@@ -42,7 +43,7 @@ export function NativeChatStructuredPaneMenuItems({
         {t('components.native-chat.splitDown', 'Split Down')}
         <DropdownMenuShortcut>{splitShortcutLabels?.down}</DropdownMenuShortcut>
       </DropdownMenuItem>
-      {providerSessionId || resolveOrcaSessionId ? (
+      {!isManagedSession(pane.sessionId) && (providerSessionId || resolveOrcaSessionId) ? (
         <>
           <DropdownMenuSeparator />
           {providerSessionId ? (

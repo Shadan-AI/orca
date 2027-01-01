@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { executionHostIdForStructuredTarget } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+import { isManagedSession } from '@/components/native-chat/managed-chat-privacy'
 import { copyAgentSessionContext } from '@/lib/agent-session/context/copy-agent-session-context'
 import {
   resolveNativeChatSessionContext,
@@ -34,7 +35,7 @@ export function useNativeChatSessionContextActions(
   }, [source?.sessionId, hostId, source?.epoch, source?.worktreeId, retire])
 
   const copy = async (): Promise<void> => {
-    if (!source?.epoch || busy.current) {
+    if (isManagedSession(source?.sessionId) || !source?.epoch || busy.current) {
       return
     }
     const epoch = source.epoch
@@ -62,7 +63,7 @@ export function useNativeChatSessionContextActions(
     )
   }
   return {
-    available: Boolean(source?.epoch),
+    available: !isManagedSession(source?.sessionId) && Boolean(source?.epoch),
     pending,
     onCopy: () => void copy()
   }

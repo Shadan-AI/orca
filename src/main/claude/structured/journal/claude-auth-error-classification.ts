@@ -1,3 +1,4 @@
+import { isRootClaudeFrame } from '../turns/claude-turn-opening'
 import { claudeRecord, claudeText } from './claude-structured-item-translation'
 
 const CLAUDE_API_ERROR_STATUS_PATTERNS = [
@@ -180,4 +181,30 @@ export function isClaudeApiErrorResult(message: Record<string, unknown>): boolea
 
 export function claudeResultErrorText(message: Record<string, unknown>): string {
   return isClaudeApiErrorResult(message) ? (claudeText(message.result)?.trim() ?? '') : ''
+}
+
+/** Claude refreshes a rejected login before its second attempt, and on a dead login it gives up
+ *  itself after that attempt (`authentication_failed`, about 2 s). A 401 still retried at a
+ *  third attempt is the blind retry loop, which never clears. */
+const CLAUDE_BLIND_AUTH_RETRY_ATTEMPT = 3
+
+/** A pinned gateway key cannot be refreshed by Claude. Leave other external providers their retry policy. */
+export function claudeAuthRetryStatus(
+  message: Record<string, unknown>,
+  options?: { externalAuth?: boolean; gateway?: boolean }
+): 401 | 403 | null {
+  if (message.type !== 'system' || message.subtype !== 'api_retry' || !isRootClaudeFrame(message)) {
+    return null
+  }
+  if (message.error_status === 403) {
+    return 403
+  }
+  if (message.error_status === 401 && options?.gateway) {
+    return 401
+  }
+  if (options?.externalAuth) {
+    return null
+  }
+  const attempt = typeof message.attempt === 'number' ? message.attempt : 0
+  return message.error_status === 401 && attempt >= CLAUDE_BLIND_AUTH_RETRY_ATTEMPT ? 401 : null
 }

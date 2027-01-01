@@ -87,6 +87,21 @@ These apply to every UI change. Rationale: [ux-rules.md](./styleguide/ux-rules.m
 - Respect reduced motion per element: `motion-reduce:` for movement, still-but-working states for spinners (`LoadingSpinner`), and `motionSafeScrollBehavior()` for scripted scrolls.
 - Missing data shows a direct action to acquire it. Toasts for transient results; inline persistent errors when the user must read, retry, copy, or act.
 
+### Conversation history and tabs
+
+**Conversations are lasting work. Tabs organize the current view.** Closing a tab, switching projects, collapsing a list or hiding a panel preserves the conversation, its original host, Bot and workspace. Only explicit archive or delete actions change its availability. Respect access changes immediately.
+
+- The sidebar lists authorized conversations, including those with no open tab. Search includes folded history. The center restores only the tabs the user left open and their selection.
+- Keep Home first. Keep pinned, active, running, waiting and unread conversations visible. Show at least the three latest ordinary conversations and all activity within 24 hours. Group at least two remaining quiet conversations under one leading chevron with a count. Expand all in place and allow collapsing again.
+- Closing a tab keeps its row in place. Selecting the row focuses the existing tab or reopens the original conversation in its own workspace. If it cannot be resumed, explain why. Never silently create a chat, switch hosts or replay a message.
+- Check a round trip with two workspaces, including closing the last tab, switching away and back, finding an older conversation and reopening it once.
+
+### Project folders and tab placement
+
+- Expanding or collapsing a member folder affects the explorer only. Preserve the current workspace, terminal, tab groups, selection and drafts. Open files, new files, search matches and previews in that workspace. Keep reads, edits, saves, search and menus bound to the source folder and host. Selecting another workspace explicitly restores its own tab groups.
+- In a multi-folder Web project, dragging a file, subfolder or member root into a conversation adds a path reference to its draft. Keep the current conversation and workspace. Resolve both ends against the same project and device. Never move a member root, upload its contents or expand permissions through a reference.
+- Right-align timestamps for Bot, group and conversation rows on one edge. Keep status and fold controls out of the time column. Long names and previews truncate first.
+
 ## Cross-platform
 
 Every UI change must hold up on macOS, Linux, and Windows, in light and dark mode.

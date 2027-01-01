@@ -1,3 +1,4 @@
+import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { EditorGet, EditorSet } from '../editor/types/editor-set-get'
 import type {
   ActiveRightSidebarTab,
@@ -10,7 +11,22 @@ import { defaultFileSearchState } from '../editor/search/file-search-state'
 // even after the seed is consumed or the workspace's search state is purged and recreated.
 let lastFileSearchRevision = 0
 
+// A single checkout may be opened through two different projects. Keep only
+// the navigation hint here. Worktree state owns tabs, buffers and sessions.
+export type ProjectFileVisit = {
+  projectId: string
+  profileId: string | null
+  worktreeId: string
+  host: ExecutionHostId
+  instanceId?: string
+  path: string
+  visitedAt: number
+  request: number
+}
+
 export type RightSidebarState = {
+  projectFileVisits: ReadonlyMap<string, ProjectFileVisit>
+
   rightSidebarOpen: boolean
   /** In memory, set only on a bot page: the workspace choice its panel stands in for, which is what persists. */
   rightSidebarOpenBeforeBots: boolean | null
@@ -40,7 +56,7 @@ export type RightSidebarState = {
   setRightSidebarOpen: (open: boolean) => void
   setRightSidebarWidth: (width: number) => void
   setRightSidebarTab: (tab: ActiveRightSidebarTab, options?: { focusVaultSearch?: boolean }) => void
-  showRightSidebarFiles: () => void
+  showRightSidebarFiles: (projectId?: string) => void
   showRightSidebarSearch: (payload?: {
     query?: string | null
     includePattern?: string | null
@@ -53,6 +69,7 @@ export type RightSidebarState = {
 
 export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightSidebarState {
   return {
+    projectFileVisits: new Map(),
     rightSidebarOpen: false,
     rightSidebarOpenBeforeBots: null,
     rightSidebarWidth: 280,
@@ -82,12 +99,30 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
         rightSidebarRouteFocusesVaultSearch: tab === 'vault' && options?.focusVaultSearch === true,
         ...(tab === 'explorer' ? { rightSidebarExplorerView: 'files' as const } : {})
       })),
-    showRightSidebarFiles: () =>
+    showRightSidebarFiles: (projectId) =>
       set((s) => {
         const id = s.activeWorktreeId
+        const host = s.activeWorkspaceExecutionHostId
+        const tree = projectId && id && host ? s.getKnownWorktreeById(id, host) : undefined
+        const visit =
+          projectId && host && tree?.isMainWorktree
+            ? {
+                projectId,
+                host,
+                profileId: s.activeOrcaProfileId,
+                worktreeId: tree.id,
+                path: tree.path,
+                instanceId: tree.instanceId,
+                visitedAt: Date.now(),
+                request: s.rightSidebarRouteRequestId + 1
+              }
+            : null
         const search = id ? s.fileSearchStateByWorktree[id] : undefined
         const revision = ++lastFileSearchRevision
         return {
+          ...(visit && {
+            projectFileVisits: new Map(s.projectFileVisits).set(visit.projectId, visit)
+          }),
           rightSidebarOpen: true,
           rightSidebarTab: 'explorer',
           rightSidebarExplorerView: 'files',

@@ -308,7 +308,7 @@ export function buildPtyHostEnv(
     userDataPath: opts.userDataPath,
     resourcesPath: opts.resourcesPath
   })
-  appendManagedAgentDirsToChildPath(baseEnv)
+  appendManagedAgentDirsToChildPath(baseEnv, process.platform, !opts.isWsl)
 
   if (
     opts.routeBrowserOpensToClient === true &&

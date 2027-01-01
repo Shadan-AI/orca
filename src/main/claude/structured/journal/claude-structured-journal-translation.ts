@@ -205,7 +205,7 @@ export function createClaudeJournalTranslator(
       backgroundTasks.observe(event.message, at)
       messageContext.usageLimits.observe(event.message, at, turn.command?.rejections)
       messageContext.assistantFailures.observe(event.message)
-      messageContext.assistantFailures.authRetry(event.message, turn.command ? null : turn.id)
+      messageContext.assistantFailures.authRetry(event, turn.command ? null : turn.id)
       if (
         !journalClaudeMessage(
           messageContext,

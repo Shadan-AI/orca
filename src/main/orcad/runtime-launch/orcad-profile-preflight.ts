@@ -15,7 +15,7 @@ import {
 import { readOrcadArtifactIdentity } from '../artifact-slots/orcad-artifact-identity'
 import { ORCAD_EXIT_CONFIGURATION } from '../serve-startup/orcad-configuration-exit'
 import {
-  ORCAD_SERVER_ENTRY_FILENAME,
+  ORCAD_LAUNCHER_FILENAME,
   ORCAD_VERSION_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { ORCAD_CANDIDATE_COMMIT_PROOF } from '../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
@@ -34,6 +34,7 @@ import {
   recordOrcadStartupQualification
 } from './orcad-startup-qualification'
 import {
+  inspectBundledOrcadSlot,
   isRunningAsBundledOrcadRuntime,
   OrcadBundledRuntimeError,
   resolveBundledOrcadSlot
@@ -109,8 +110,7 @@ async function runStartupPreflightChild(directory: string, identity: string): Pr
     program: process.execPath,
     args: compiled
       ? [ORCAD_STARTUP_PREFLIGHT_FLAG, nonce]
-      : [join(directory, ORCAD_SERVER_ENTRY_FILENAME), ORCAD_STARTUP_PREFLIGHT_FLAG, nonce],
-    // Reuse the serving runtime code cache for this identical bundle.
+      : [join(directory, ORCAD_LAUNCHER_FILENAME), ORCAD_STARTUP_PREFLIGHT_FLAG, nonce],
     env,
     timeoutMs: ORCAD_PROFILE_PREFLIGHT_TIMEOUT_MS,
     maxOutputBytes: 64 * 1024,
@@ -149,9 +149,8 @@ export async function runOrcadProfilePreflight(
   options: { nativeFeatures?: boolean; servedUserDataPath?: string } = {}
 ): Promise<void> {
   const checkedNonce = z.string().uuid().parse(nonce)
-  const directory = resolveBundledOrcadSlot()
   // Host Node rollback launchers do not serve the bundled slot.
-  const bundled = isRunningAsBundledOrcadRuntime(directory)
+  const { directory, bundled } = await inspectBundledOrcadSlot()
   const fullCheck = async () => {
     let artifactVersion: string
     try {

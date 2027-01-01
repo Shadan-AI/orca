@@ -1,3 +1,4 @@
+import { isManagedSession } from '../../../bots/managed/managed-session'
 import { isCodexMethodRefusal } from '../../app-server/codex-app-server-request-error'
 import {
   readCodexTurnId,
@@ -99,7 +100,11 @@ export class CodexComposerPredictions {
     state: PredictionState,
     turnId: string
   ): void {
-    if (state.unsupported || !(this.deps().promptSuggestions?.() ?? false)) {
+    if (
+      isManagedSession(sessionId) ||
+      state.unsupported ||
+      !(this.deps().promptSuggestions?.() ?? false)
+    ) {
       return
     }
     if (!this.readers.has(sessionId)) {

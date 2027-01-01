@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState, type ComponentProps } from '
 import { useTranslate } from '@/i18n/use-translate'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmbeddedBotSetup } from './EmbeddedBotSetup'
+import { dispatchFrame } from '../agent/EmbeddedDispatch'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import type { AgentPickerRailVariant } from '@/components/agent/AgentPickerAgentRail'
 import { agentLaunchSetupState } from '@/components/agent/agent-launch-setup-state'
@@ -366,6 +368,23 @@ function BotAgentLaunchPickerInner({
         onSelect: inherit.onChoose
       }
     : undefined
+  if (inherit && dispatchFrame()) {
+    return (
+      <EmbeddedBotSetup
+        {...{
+          menuOpen,
+          setMenuOpen,
+          disabled,
+          inherit,
+          value,
+          entries,
+          choices,
+          setCatalogAgent,
+          onChange
+        }}
+      />
+    )
+  }
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <AgentLaunchPicker

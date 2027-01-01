@@ -165,6 +165,7 @@ export const storedAutomationSaved = {
         agent: z.string(),
         launch: z
           .object({
+            dispatchKey: z.string().optional(),
             model: z.string().optional(),
             options: z.record(z.string(), z.string()).optional()
           })

@@ -4,6 +4,7 @@ import {
 } from '../../../../../../shared/bots/bot-share-rpc-methods'
 // Do not gate queued-card actions on queued-messages.v2: hosts without it still publish unsent cards. Older pre-queue/edit hosts lack the methods.
 
+import { registerManagedInput } from '../../../../../bots/managed/managed-session'
 import { defineMethod } from '../../../core'
 import {
   requireStructuredSessionHost as requireSessionHost,
@@ -33,6 +34,7 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
     share: SHARE_BY_ENVELOPE_SESSION,
     params: QueuedMessageUpdateParams,
     handler: async (params, ctx) => {
+      await registerManagedInput(params.envelope, ctx.caller, 'queue-update', params)
       // A changed card is the editor's words now: it posts as whoever typed the edit.
       const typedBy = typedByOf(ctx)
       return requireSessionHost(ctx, params.envelope.sessionId).queuedMessageUpdate(
@@ -51,6 +53,19 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
     share: SHARE_BY_SESSION,
     params: QueuedMessageEditHoldParams,
     handler: async (params, ctx) => {
+      if (params.action !== 'release') {
+        await registerManagedInput(
+          {
+            sessionId: params.sessionId,
+            clientOperationId: params.editId,
+            expectedRuntimeFence: null,
+            payloadFingerprint: params.action
+          },
+          ctx.caller,
+          'queue-hold',
+          params
+        )
+      }
       // Releasing a lease is cleanup: no admission condition may strand it until its deadline.
       const host =
         params.action === 'release'
@@ -87,16 +102,26 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
     permission: 'workspace',
     share: SHARE_BY_ENVELOPE_SESSION,
     params: QueuedMessageActionParams,
-    handler: async (params, ctx) =>
-      requireSessionHost(ctx, params.envelope.sessionId).queuedMessageDelete(callerFor(ctx), params)
+    handler: async (params, ctx) => {
+      await registerManagedInput(params.envelope, ctx.caller, 'queue-delete', params)
+      return requireSessionHost(ctx, params.envelope.sessionId).queuedMessageDelete(
+        callerFor(ctx),
+        params
+      )
+    }
   }),
   defineMethod({
     name: 'agentSession.queuedMessageMove',
     permission: 'workspace',
     share: SHARE_BY_ENVELOPE_SESSION,
     params: QueuedMessageMoveParams,
-    handler: async (params, ctx) =>
-      requireSessionHost(ctx, params.envelope.sessionId).queuedMessageMove(callerFor(ctx), params)
+    handler: async (params, ctx) => {
+      await registerManagedInput(params.envelope, ctx.caller, 'queue-move', params)
+      return requireSessionHost(ctx, params.envelope.sessionId).queuedMessageMove(
+        callerFor(ctx),
+        params
+      )
+    }
   }),
   defineMethod({
     name: 'agentSession.queuedMessagesResume',

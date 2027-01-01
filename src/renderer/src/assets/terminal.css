@@ -796,6 +796,27 @@
   contain: paint;
 }
 
+/* Fit the text grid beside the message rail while keeping xterm's scrollbar at the pane edge. */
+.pane:has(> [data-terminal-message-rail]) > .xterm-container {
+  --terminal-message-gutter: calc(var(--spacing) * 7);
+  box-sizing: content-box;
+  width: calc(100% - 2 * var(--pane-padding-x, 4px) - var(--terminal-message-gutter));
+  padding-right: var(--terminal-message-gutter);
+}
+
+.pane:has(> [data-terminal-message-rail]) > .xterm-container > .xterm {
+  width: calc(100% + var(--terminal-message-gutter));
+}
+
+/* Terminal and app themes can have opposite polarity. Keep the popover on the app theme. */
+[data-terminal-message-rail] > [data-native-chat-rail] {
+  --foreground: var(--orca-pane-title-button-hover-fg);
+}
+
+[data-terminal-message-landed] {
+  --primary: var(--orca-pane-title-button-hover-fg);
+}
+
 /* Reserve the header row plus vertical padding (at least 1px so subpixel header rounding never clips row 0). */
 :is(
     .terminal-pane-root[data-pane-headers] .pane,

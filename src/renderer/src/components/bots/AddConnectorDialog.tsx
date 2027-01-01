@@ -44,6 +44,7 @@ export function AddConnectorDialog({
       }}
     >
       <DialogContent
+        surface={step?.kind === 'database' ? 'security' : undefined}
         size="flush"
         showCloseButton={false}
         aria-describedby={undefined}

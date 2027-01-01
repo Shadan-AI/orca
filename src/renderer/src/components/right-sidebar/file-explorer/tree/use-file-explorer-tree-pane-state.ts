@@ -29,6 +29,7 @@ import type { useFileExplorerTree } from './useFileExplorerTree'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import type { LocalPathOpenOwner } from '@/lib/files/os-open/local-path-open-guard'
 import { appStoreActions } from '@/store/actions'
+import { useExplorerOpenFile } from '../panel/explorer-folder'
 
 // Why: a stable reference keeps the selector from re-rendering the pane when the active worktree has no status.
 const NO_GIT_STATUS_ENTRIES: GitStatusEntry[] = []
@@ -127,7 +128,7 @@ export function useFileExplorerTreePaneState({
     runtimeEnvironmentIdOrLocalUnlessTwin(s, activeWorktreeId)
   )
   const toggleDir = appStoreActions.toggleDir
-  const openFile = appStoreActions.openFile
+  const openFile = useExplorerOpenFile()
   const makePreviewFilePermanent = appStoreActions.makePreviewFilePermanent
   const showGitDecorations = !activeRepo || !isFolderRepo(activeRepo)
   const entries = useAppStore((s) =>

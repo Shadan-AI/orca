@@ -1,10 +1,12 @@
+import { pinGateway, superviseModelGateway } from '../../../bots/managed/model-gateway'
 import { expect, it } from 'vitest'
 import { agentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type { AgentJournalRenderItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { readAgentJournalTurn } from '../../../../shared/agent-session/lifecycle/records/agent-session-turn-record'
 import { readAgentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
 import { createClaudeJournalTranslator } from './claude-structured-journal-translation'
-import { ClaudeAssistantFailures, claudeAuthRetryStatus } from './claude-assistant-failures'
+import { claudeAuthRetryStatus } from './claude-auth-error-classification'
+import { ClaudeAssistantFailures } from './claude-assistant-failures'
 
 const SESSION = 'claude-session-1'
 
@@ -331,4 +333,41 @@ it('never leaks error_during_execution diagnostics or flips kind from errors[] w
   expect(failureDetails(items)[0]).toBe('authentication_failed')
   expect(failureTexts(items)[0]).not.toContain('[ede_diagnostic]')
   expect(turnOutcome(items)).toBe('failure')
+})
+
+it('fails a pinned gateway turn on its first root 401 without signing the user out', () => {
+  const dispose = superviseModelGateway({
+    hostId: 'host',
+    store: {
+      lookup: () => {
+        throw new Error('unexpected lookup')
+      }
+    },
+    check: async () => ({ allowed: false })
+  })
+  try {
+    pinGateway('orca', {
+      agent: 'claude',
+      gateway: 'https://gateway.example.org',
+      provider: 'lab',
+      keyId: 'member',
+      key: 'unused',
+      model: 'one',
+      models: ['one']
+    })
+    const options = { externalAuth: true, gateway: true }
+    expect(claudeAuthRetryStatus(retry(401, 1), options)).toBe(401)
+    expect(
+      claudeAuthRetryStatus({ ...retry(401), parent_tool_use_id: 'child' }, options)
+    ).toBeNull()
+    expect(claudeAuthRetryStatus(retry(529), options)).toBeNull()
+    const { items, send } = claudeChat({ externalAuth: () => true })
+    send(retry(401, 1))
+    send(interrupted)
+    expect(turnOutcome(items)).toBe('failure')
+    expect(failureKinds(items)).toEqual(['providerResponseFailed'])
+    expect(failureDetails(items)[0]).toContain('401')
+  } finally {
+    dispose()
+  }
 })

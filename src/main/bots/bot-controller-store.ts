@@ -86,6 +86,7 @@ export async function saveBotHomeChange(
   agent?: BotAgent
 ): Promise<{ previous: Bot; next: Bot }> {
   const bot = requireStoredBot(store, botId)
+  assertCompanionAgent(bot, agent)
   const previousHome = botHome(bot, of)
   const agentChanged = of === 'owner' && agent !== undefined && agent !== bot.agent
   const home = agentChanged ? await readBotHomePicture(deps, bot) : null
@@ -197,5 +198,39 @@ export function requireStoredBot(store: BotStore, botId: string, includePending 
   if (!bot) {
     throw new Error('bot_not_found')
   }
+  return bot
+}
+
+export function assertCompanionAgent(bot: Bot, agent?: BotAgent): void {
+  if (bot.cognitonCompanion && agent && agent !== bot.agent) {
+    throw new Error('请保留小智绑定的 Agent')
+  }
+}
+
+export function requireRemovableBot(store: BotStore, id: string, pending: boolean): Bot {
+  const bot = requireStoredBot(store, id, pending)
+  if (bot.cognitonCompanion) {
+    throw new Error('智元世界内置伙伴不能删除')
+  }
+  return bot
+}
+
+// Must run inside the controller queue, before allocating a workspace.
+export async function saveNewBot(
+  store: BotStore,
+  key: string | undefined,
+  agent: BotAgent | undefined,
+  create: () => Promise<Bot>,
+  notify: () => void
+): Promise<Bot> {
+  const prior = key && store.getBots().find((b) => b.cognitonCompanion === key)
+  if (prior) {
+    assertCompanionAgent(prior, agent)
+    return prior
+  }
+  const bot = await create()
+  store.saveBot(bot)
+  await persistBotStore(store)
+  notify()
   return bot
 }

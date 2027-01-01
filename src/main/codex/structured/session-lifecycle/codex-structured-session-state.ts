@@ -247,6 +247,7 @@ export type CodexAcquisitionAttempt = {
   window: CodexAcquisitionWindow
   acquisitionGeneration?: string
   open?: StructuredAgentSessionProviderOpen
+  closeWorld?: () => void
   dispose?: () => void
   cancelled: boolean
   requestedClose?: boolean

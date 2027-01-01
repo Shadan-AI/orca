@@ -11,12 +11,14 @@ import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentDefinition } from '../../../native-chat/agent-session-wire/providers/structured-agent-definition'
 import type { StructuredAgentCommandSettings } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
-import {
-  createNativeChatVisualsDelivery,
-  type NativeChatVisualsLaunch,
-  type PrepareNativeChatVisuals
+import type {
+  NativeChatVisualsLaunch,
+  PrepareNativeChatVisuals
 } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import { resolveAgentSessionLaunchDirectory } from './agent-session-launch-directory'
+import { prepareGatewayChat } from '../../../bots/managed/gateway-launch'
+import { providerRelayRunGate } from '../../../provider-relay/provider-relay-run-liveness'
+import { gatewayActive } from '../../../bots/managed/model-gateway'
 import { admittedRecord } from './structured-agent-launch-record-admission'
 import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
 import type { StructuredAgentAdapterContext } from '../installation/structured-agent-runtime-registration-types'
@@ -58,8 +60,8 @@ export type StructuredAgentLaunchSources = {
   refreshAfterMissingProgram?: (askedAt: number) => Promise<void>
   /** How a session may only read (a bot's look-around or tidy-up); absent or null: it isn't. */
   readOnlySession?: (sessionId: string) => ReadOnlySessionMode | null
-  /** Work every launch of this session waits for, read-only ones too; a rejection stops the launch. */
-  prepareLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
+  /** A conversation read has no spawn token and must not grant folder trust. */
+  prepareLaunch?: StructuredAgentAdapterContext['deps']['prepareSessionLaunch']
   /** The MCP servers Orca adds to the session: a bot's own, and the host's list; absent adds none. */
   resolveToolServers?: (
     record: AgentSessionRecord,
@@ -252,7 +254,7 @@ async function composedPart<L>(
   }
   // A launch that resolves no tools leaves no earlier launch's pin behind.
   pin(null)
-  await sources.prepareLaunch?.(record, await launchDirectory())
+  await sources.prepareLaunch?.(record, await launchDirectory(), spawnToken)
   const composed = await part(basis, identity)
   return {
     ...composed,
@@ -291,14 +293,27 @@ export function composeStructuredLaunch<L>(
       prepareSelectedCodexHomeForChat: sources.prepareSelectedCodexHomeForChat,
       logger: sources.logger
     })
-    admittedRecord(definition, sources.store, identity.sessionId)
-    return {
-      ...resolved.launch,
-      cwd: resolved.cwd,
-      env: child.env,
-      envToDelete: child.envToDelete,
-      commandEnv: { ...resolved.commandEnv, ...child.commandEnv }
-    }
+    return prepareGatewayChat(
+      {
+        ...resolved.launch,
+        cwd: resolved.cwd,
+        env: child.env,
+        envToDelete: child.envToDelete,
+        commandEnv: { ...resolved.commandEnv, ...child.commandEnv }
+      },
+      definition.agent,
+      identity.sessionId,
+      record.options?.model,
+      async (usingGateway) => {
+        if (
+          (usingGateway || gatewayActive(identity.sessionId)) &&
+          (await providerRelayRunGate(identity.sessionId, 'gone')) !== 'gone'
+        ) {
+          throw new Error('原会话的执行进程仍在运行。请先停止原进程再连接模型网关。')
+        }
+        admittedRecord(definition, sources.store, identity.sessionId)
+      }
+    )
   }
 }
 
@@ -321,50 +336,4 @@ export function composeStructuredLaunchRead<L>(
   }
 }
 
-/** The shared launch inputs of the runtime an agent's adapter is built in. */
-export function structuredAgentLaunchSources(
-  context: Pick<StructuredAgentAdapterContext, 'deps' | 'store' | 'environment'>
-): StructuredAgentLaunchSources {
-  const { deps } = context
-  return {
-    store: context.store,
-    resolveWorkspacePath: deps.resolveWorkspacePath,
-    resolveBaseEnvironment: context.environment.resolveBaseEnvironment,
-    resolveAgentEnvironment: context.environment.resolveAgentEnvironment,
-    refreshAfterMissingProgram: context.environment.refreshAfterMissingProgram,
-    ...(deps.resolveAgentLaunchEnv ? { resolveAgentLaunchEnv: deps.resolveAgentLaunchEnv } : {}),
-    ...(deps.resolveSessionEnv ? { resolveSessionEnv: deps.resolveSessionEnv } : {}),
-    ...(deps.prepareSelectedCodexHomeForChat
-      ? { prepareSelectedCodexHomeForChat: deps.prepareSelectedCodexHomeForChat }
-      : {}),
-    logger: deps.logger,
-    ...(deps.resolveAgentCommandSettings
-      ? { resolveCommandSettings: deps.resolveAgentCommandSettings }
-      : {}),
-    ...(deps.resolveSessionInstructions
-      ? { resolveInstructions: deps.resolveSessionInstructions }
-      : {}),
-    ...(deps.readOnlySession ? { readOnlySession: deps.readOnlySession } : {}),
-    ...(deps.resolveSessionToolServers
-      ? { resolveToolServers: deps.resolveSessionToolServers }
-      : {}),
-    ...(deps.prepareSessionLaunch ? { prepareLaunch: deps.prepareSessionLaunch } : {}),
-    ...(deps.resolveSessionLinkedSkills
-      ? { resolveLinkedSkills: deps.resolveSessionLinkedSkills }
-      : {}),
-    ...(deps.resolveSessionOwnSkills ? { resolveOwnSkills: deps.resolveSessionOwnSkills } : {}),
-    ...(deps.reportSessionLinkedSkills
-      ? { reportLinkedSkills: deps.reportSessionLinkedSkills }
-      : {}),
-    // Wired by the real hosts only, so a test runtime never loads the bundled skill.
-    ...(deps.nativeChatVisuals
-      ? {
-          prepareVisuals: createNativeChatVisualsDelivery({
-            stateDirectory: deps.stateDirectory,
-            logger: deps.logger,
-            isEnabled: deps.nativeChatVisuals.isEnabled
-          })
-        }
-      : {})
-  }
-}
+export { structuredAgentLaunchSources } from './structured-agent-launch-sources'

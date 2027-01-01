@@ -1,3 +1,4 @@
+import { gatewayListing } from '../../../../../bots/managed/model-gateway'
 import {
   AGENT_SESSION_COHERENT_MODEL_CATALOG_CAPABILITY,
   AGENT_SESSION_MODEL_CATALOG_PROGRESS_CAPABILITY
@@ -120,7 +121,13 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
       const host = await requireInstalledStructuredHost(ctx, params.sessionId)
       const options = await host.readOptions(params.sessionId, { readsWithoutModel })
       const conversation = host.deps.store.getConversation(params.sessionId)
-      const result = { ...options, sessionNeverStarted: conversation?.neverStarted }
+      const listing =
+        conversation && (await gatewayListing(conversation.provider, params.sessionId))
+      const result = {
+        ...options,
+        ...(listing ? { models: listing.models, canSwitchAccount: false } : {}),
+        sessionNeverStarted: conversation?.neverStarted
+      }
       if (result.current.model === undefined && !readsWithoutModel) {
         return {
           ...result,
@@ -212,6 +219,10 @@ export const STRUCTURED_AGENT_SESSION_OPTIONS_READ_METHODS = [
             ? await catalog.demandAndRead(request)
             : await catalog.read(request)
         return follows ? { ...result, listingInProgress: true } : result
+      }
+      const gateway = await gatewayListing(optionCatalogAgent(params.agent))
+      if (gateway) {
+        return gateway
       }
       const listing = await read()
       const own = record?.provider === params.agent ? record : null

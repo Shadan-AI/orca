@@ -14,6 +14,7 @@ import {
 } from '../../components/feature-tips/feature-tip-telemetry'
 import { useAppStore } from '../../store/index'
 import { isWebClientLocation } from '../platform/web-client-location'
+import { embeddedScope } from '../../web/pairing/embedded-scope'
 import { useBotsEnabled, useHasBot } from '../../lib/bot-catalog'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 import { appStoreActions } from '@/store/actions'
@@ -121,6 +122,11 @@ export function useOnboardingAndFeatureTips() {
   }, [actions, persistedUIReady])
 
   useEffect(() => {
+    // Returning to a workbench conversation mounts a fresh web client.
+    // Do not interrupt it or consume a tip that the person never saw.
+    if (isWebClientLocation() && embeddedScope) {
+      return
+    }
     const featureTipsDecision = getFeatureTipsAppOpenDecision({
       activeModal,
       cliInstalled: featureTipCliInstalled,

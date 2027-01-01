@@ -1,3 +1,4 @@
+import { gatewayPane } from '../../../bots/managed/model-gateway'
 import type { AgentStatusIpcPayload } from '../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { withTimeoutResult } from '../../../../shared/concurrency/promise-timeout-fallback'
@@ -72,7 +73,7 @@ export class TerminalUsageLimit {
     } else {
       this.sawEnabled = true
     }
-    if (!isTurnEnd && !isRestored) {
+    if (gatewayPane(change.paneKey) || (!isTurnEnd && !isRestored)) {
       return
     }
     const row = this.deps.readHookRow(change.paneKey)

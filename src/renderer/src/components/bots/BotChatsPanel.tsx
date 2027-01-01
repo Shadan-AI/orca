@@ -1,4 +1,7 @@
 // A bot page's Chats tab: search (with a person filter on a shared bot) on top, then every chat as one folded row, its workers behind a chevron.
+import { botChatTitle } from './bot-chat-title'
+import { useBotTerminals } from '@/components/workbench-sessions/WorkbenchSessions'
+import { BotTerminalRows } from '@/components/workbench-sessions/BotTerminalRows'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -19,6 +22,7 @@ import {
   type BotChatSearchAsk
 } from '../../../../shared/bots/use-bot-chat-search'
 import type { BotChatSearchResult } from '../../../../shared/bots/bot-chat-search'
+import { useBotHomeFrontTab } from './use-bot-sidebar-older-chats'
 import { BotChatTreeGroup } from './BotChatTreeGroup'
 import {
   BotUsageLimitStopsContext,
@@ -87,6 +91,7 @@ export function BotChatsTab({
 }): React.JSX.Element {
   const t = useTranslate()
   const tree = useBotOwnChatTree(bot)
+  const front = useBotHomeFrontTab(bot.folderWorkspaceId)
   // Its server is down: the last read shows with its actions off until it's back.
   const offline = useBotHostOffline(bot.hostId)
   const connecting = useBotHostDown(bot.hostId) === 'connecting'
@@ -144,6 +149,16 @@ export function BotChatsTab({
       }),
     [hostId, botId, person]
   )
+  const terminals = useBotTerminals(bot)
+  const terminalHits =
+    !entries || own || pick.kind === 'everyone'
+      ? terminals.filter((row) =>
+          [row.title, row.preview, row.agent]
+            .join(' ')
+            .toLowerCase()
+            .includes(query.trim().toLowerCase())
+        )
+      : []
   const search = useBotChatSearch(ask, chats, query)
   const { found, older, onlyHome, noMatch, searchFailed, moreMatches, noneFromPick } =
     botChatListView(chats, { steps, query, search, pick })
@@ -197,6 +212,7 @@ export function BotChatsTab({
           </div>
         </div>
         <fieldset disabled={offline} className="contents">
+          <BotTerminalRows rows={terminalHits} />
           {chats.length === 0 && tree.state !== 'ready' ? (
             // A host still connecting has nothing to say yet: its chats are loading, not unreadable.
             tree.state === 'loading' || connecting ? (
@@ -208,7 +224,7 @@ export function BotChatsTab({
           {searching && chatHits.length > 0 ? (
             <div className={HEADING}>{t('bots.chats.title', 'Chats')}</div>
           ) : null}
-          {noneFromPick && tree.state === 'ready' ? (
+          {noneFromPick && !terminalHits.length && tree.state === 'ready' ? (
             <p className={NOTE}>
               {pickName
                 ? t('bots.chats.noneFromPerson', 'No chats from {{name}}.', { name: pickName })
@@ -221,6 +237,7 @@ export function BotChatsTab({
               bot={bot}
               workspaceId={workspaceId}
               chat={chat}
+              current={front?.entityId === (chat.liveSessionId ?? chat.chatId)}
               hidePerson={!entries || pick.kind !== 'everyone'}
               unfolded={searching ? null : unfolded.has(chat.chatId)}
               onFold={(open) => fold(chat.chatId, open)}
@@ -235,13 +252,13 @@ export function BotChatsTab({
                   key={`${chat.chatId}:${worker.key}`}
                   bot={bot}
                   worker={worker}
-                  chat={chat.title || t('bots.chats.untitled', 'New chat')}
+                  chat={botChatTitle(t, chat)}
                   showChat
                 />
               ))}
             </>
           ) : null}
-          {noMatch ? (
+          {noMatch && !terminalHits.length ? (
             <p className={NOTE}>{t('bots.chats.noMatch', 'No chats or workers match.')}</p>
           ) : null}
           {searchFailed ? (
@@ -255,7 +272,7 @@ export function BotChatsTab({
           {moreMatches > 0 ? (
             <p className={NOTE}>{botChatMoreMatchesNote(t, moreMatches)}</p>
           ) : null}
-          {onlyHome ? (
+          {onlyHome && !terminalHits.length ? (
             <p className={NOTE}>
               {t(
                 'bots.chats.empty',

@@ -134,6 +134,19 @@ export async function acquireAcpStructuredSession(input: {
           slot.observeChildUpdate(event.notification.update, isReplay)
           const providerSessionId = slot.lane.translator.providerSessionId
           if (!session?.ended && event.notification.sessionId === providerSessionId) {
+            if (
+              !isReplay &&
+              !slot.reattaching &&
+              childState.isAcpReadySession(session) &&
+              !session.closeRequested &&
+              session.turns.acceptsRequests
+            ) {
+              launch.supervised?.observe?.(
+                providerSessionId,
+                session.fence,
+                event.notification.update
+              )
+            }
             titleTracker.observeUpdate({
               sessionId,
               providerSessionId,

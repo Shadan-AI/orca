@@ -282,6 +282,7 @@ export function EditorContent({
   if (activeFile.mode === 'edit') {
     return (
       <EditorEditFileSurface
+        isVisible={isVisible}
         activeFile={activeFile}
         viewStateScopeId={viewStateScopeId}
         editorViewStateKey={editorViewStateKey}

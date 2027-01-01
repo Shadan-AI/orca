@@ -3403,7 +3403,6 @@
       "df1d56bf87": "Çalışma alanı kabuğu bir hatayla karşılaştı.",
       "9e0b441a91": "Sağ kenar çubuğunu aç/kapat",
       "e81217c1b7": "Uygulama Adını Gizle",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Uygulama menüsü",
       "caea5b51b9": "Şimdi yeniden başlat",
       "0a9e810705": "Değişiklikler yeniden başlatana kadar kaydedilmeyecek. Önceki sekmeleriniz diskte güvende.",
@@ -5013,8 +5012,6 @@
       },
       "Landing": {
         "f9eaa9e12d": "Proje ekle",
-        "6ca6ff404e": "ORCA",
-        "520304a067": "Orca logosu",
         "c1cf168479": "Gizle",
         "00cee697c1": "GitHub hesabınızı bağlamak için bir terminalde \"gh auth login\" komutunu çalıştırın.",
         "9f96d018b7": "GitHub CLI kimlik doğrulaması yapılmamış",
@@ -23280,7 +23277,7 @@
         "copyImageFailed": "Görsel kopyalanamadı",
         "copyImageTooLarge": "Görsel kopyalamak için çok büyük.",
         "imageCopied": "Görsel kopyalandı",
-        "workspaceAttachmentMismatch": "Dosyalar yalnızca kaynak çalışma alanlarına eklenebilir.",
+        "workspaceAttachmentMismatch": "Bu referans eklenemiyor. Dosyayı veya klasörü bu sohbetin Dosyalar panelinden sürükleyin.",
         "attachmentOwnerChanged": "Dosyalar eklenirken bu çalışma alanının ana makinesi değişti; dosyaları tekrar bırakın.",
         "attachmentUnreadable": "Bırakılan dosyalar okunamadı.",
         "tooManyAttachments": "Tek seferde en fazla {{value0}} dosya ekleyin.",
@@ -30092,6 +30089,13 @@
     "terminalUnverifiable": "Orca, WSL dağıtımı {{distro}} öğesinin çalışıp çalışmadığını denetleyemediği için bu terminali başlatmadı. Dağıtımı başlatıp yeniden deneyin."
   },
   "bots": {
+    "companion": {
+      "database": "Veritabanları",
+      "title": "Cogniton World · Platform bağlayıcısı",
+      "description": "Cihazları, aracıları, botları ve dağıtımları model çağırmadan otomatik olarak eşitler.",
+      "open": "Kişisel dünya modelini görüntüle",
+      "protected": "Yerleşik Cogniton World botları silinemez."
+    },
     "activity": {
       "title": "Etkinlik",
       "completed": "Tamamlandı",
@@ -34870,6 +34874,9 @@
     }
   },
   "web": {
+    "pairing": {
+      "hostManaged": "Başka bir cihaz seçmek için çalışma alanında bağlantıyı kesin."
+    },
     "runtime": {
       "pairServerFirst": "Önce bu web istemcisini bir Orca sunucusuyla eşleştirin."
     }

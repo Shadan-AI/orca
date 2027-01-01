@@ -2,6 +2,7 @@ import React from 'react'
 import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
+import { EmbeddedRailApp } from '@/components/app-rail/EmbeddedRailButton'
 import { cn } from '@/lib/class-names'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
@@ -81,6 +82,7 @@ const SidebarNav = React.memo(function SidebarNav() {
   const automationsActive = activeView === 'automations'
   // With the experimental rail on, Tasks, Automations, Artifacts, Skills and Orca Mobile live on the rail instead.
   const appRailVisible = useAppStore(selectAppRailVisible)
+  const embeddedApp = React.useContext(EmbeddedRailApp)
   const mobileActive = activeView === 'mobile'
   const artifactsActive = activeView === 'artifacts'
   const skillsActive = activeView === 'skills'
@@ -229,6 +231,18 @@ const SidebarNav = React.memo(function SidebarNav() {
           </ContextMenuTrigger>
           <HideSidebarMenu onHide={hideAutomationsButton} />
         </ContextMenu>
+      ) : null}
+      {embeddedApp && !appRailVisible ? (
+        <button
+          type="button"
+          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8 aria-expanded:bg-worktree-sidebar-accent aria-expanded:text-worktree-sidebar-accent-foreground"
+          aria-haspopup="dialog"
+          aria-expanded={embeddedApp.expanded}
+          onClick={embeddedApp.onClick}
+        >
+          <img className="size-4" alt="" draggable={false} src={embeddedApp.icon} />
+          {embeddedApp.label}
+        </button>
       ) : null}
       {showAgentDashboardButton ? (
         <React.Suspense fallback={null}>

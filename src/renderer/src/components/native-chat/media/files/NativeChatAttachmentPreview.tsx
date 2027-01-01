@@ -1,9 +1,15 @@
 import { Suspense, useEffect, useState } from 'react'
+import { useManagedChat } from '../../managed-chat-privacy'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { CsvViewer, ImageViewer, MediaViewer } from '@/components/editor/editor-lazy-views'
+import {
+  CsvViewer,
+  ImageViewer,
+  MediaViewer,
+  OfficePreview
+} from '@/components/editor/editor-lazy-views'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../../../../shared/agent-session/agent-session-attachments'
@@ -14,6 +20,7 @@ import {
 } from '../../../../../../shared/agent-session/agent-session-attachment-paged-read'
 import { attachmentTextBytes } from '../../../../../../shared/attachment-text/attachment-text-source'
 import { formatBytesOneDecimal } from '../../../../../../shared/text/format-bytes'
+import { officeExtension } from '../../../../../../shared/file-preview/office-file'
 import { filePreviewForPath } from '../../../../../../shared/file-preview/file-preview-kind'
 import {
   nativeChatAttachmentPreviewKind,
@@ -97,6 +104,7 @@ type Loaded = {
   ranges: string[]
   size: number
   mediaUrl: string | null
+  office: Blob | null
   csv: string | null
   /** Whole base64, for the image and PDF viewers. */
   content: string
@@ -132,6 +140,7 @@ async function loadStoredAttachment(
     ranges: whole ? [] : ranges,
     size,
     mediaUrl: kind === 'audio' || kind === 'video' ? URL.createObjectURL(blob) : null,
+    office: officeExtension(path) ? blob : null,
     csv,
     content: whole ? ranges.join('') : ''
   }
@@ -163,7 +172,10 @@ function FilePreviewDialog({
   const name = chatTextAttachmentName(path)
   const mimeType = filePreviewForPath(path)?.mimeType
   // A file with no viewer loads only when saved.
-  const viewable = kind !== 'none'
+  const managed = useManagedChat()
+  const office = Boolean(officeExtension(path))
+  const officeBlocked = managed && office
+  const viewable = office ? !managed : kind !== 'none'
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<LoadState>({ status: 'loading', bytes: 0, total: 0 })
   const [saving, setSaving] = useState(false)
@@ -283,7 +295,14 @@ function FilePreviewDialog({
           </div>
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {!viewable ? (
+          {officeBlocked ? (
+            <PreviewMessage>
+              {t(
+                'components.editor.office.restricted',
+                'This chat does not allow online document preview.'
+              )}
+            </PreviewMessage>
+          ) : !viewable ? (
             <PreviewMessage>
               {t(
                 'components.native-chat.attachmentPreview.noPreview',
@@ -299,7 +318,9 @@ function FilePreviewDialog({
             </PreviewMessage>
           ) : loaded ? (
             <Suspense fallback={<PreviewLoading />}>
-              {loaded.csv !== null ? (
+              {loaded.office ? (
+                <OfficePreview path={path} source={loaded.office} />
+              ) : loaded.csv !== null ? (
                 <CsvViewer content={loaded.csv} filePath={path} />
               ) : loaded.mediaUrl && mimeType ? (
                 <MediaViewer src={loaded.mediaUrl} mimeType={mimeType} filePath={path} />

@@ -152,6 +152,10 @@ export async function probeClaudeCliVersion(
 const RECENT_VERSION_MS = 5 * 60_000
 const recentVersions = new Map<string, { at: number; value: Promise<string | null> }>()
 
+export function invalidateClaudeCliVersions(): void {
+  recentVersions.clear()
+}
+
 /** Account folders refresh on each launch; hook plans need only a recent version. */
 export function probeRecentClaudeCliVersion(executablePath: string): Promise<string | null> {
   const recent = recentVersions.get(executablePath)

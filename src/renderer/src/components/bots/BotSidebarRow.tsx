@@ -49,7 +49,7 @@ export type BotSidebarRowProps = {
   age: string | null
   /** The second line, under the name. */
   line: React.ReactNode
-  /** A column after both lines at the row's right edge, such as the fold toggle's strip. Given one,
+  /** A control at the end of the second line, leaving the time at the right edge. Given one,
    *  it shows the row's working state; otherwise the row's end shows it. */
   trailing?: React.ReactNode
   /** What the hover card shows, rendered only while it is open. */
@@ -118,6 +118,7 @@ export function BotSidebarRow({
   const [hoverOpen, setHoverOpen] = useState(false)
   const [keyboardFocus, setKeyboardFocus] = useState(false)
   // Working shows once, at the row's end, where every working row shows it.
+  const actions = trailing ?? (status === 'working' ? <BotRowWorkingMark /> : null)
   const badgeStatus = status === 'working' ? null : status
   const badge = {
     status: badgeStatus,
@@ -180,7 +181,7 @@ export function BotSidebarRow({
                 onBlur={() => setKeyboardFocus(false)}
               >
                 <div className="flex min-w-0 flex-1 flex-col justify-center">
-                  <div className="flex min-w-0 items-center gap-1.5">
+                  <div data-bot-identity="" className="flex min-w-0 items-center gap-1.5">
                     <WorktreeTitleInlineRename
                       displayName={name}
                       showUnreadEmphasis={isUnread}
@@ -211,9 +212,13 @@ export function BotSidebarRow({
                       </span>
                     ) : null}
                   </div>
-                  {line}
+                  {(line || actions) && (
+                    <div className="flex min-w-0 items-center gap-1">
+                      <div className="min-w-0 flex-1">{line}</div>
+                      {actions}
+                    </div>
+                  )}
                 </div>
-                {trailing ?? (status === 'working' ? <BotRowWorkingMark /> : null)}
               </div>
             }
           >

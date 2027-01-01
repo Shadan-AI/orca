@@ -1,3 +1,8 @@
+import {
+  frameControlScript,
+  type FrameField,
+  type FrameState
+} from '../../../../../../shared/frame-runtime/frame.mjs'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { openHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import {
@@ -41,8 +46,10 @@ export function NativeChatVisualFrame({
   title,
   themeScope,
   onRetired,
-  onReaderGesture
+  onReaderGesture,
+  controls
 }: {
+  controls?: { fields: FrameField[]; initial: FrameState; receive: (raw: unknown) => void }
   document: NativeChatVisualDocument
   title: string
   /** An element already mounted where the frame sits, so the first paint wears that scope's theme. */
@@ -89,10 +96,13 @@ export function NativeChatVisualFrame({
         html: visual.html,
         channel,
         theme: themeRef.current,
-        allowExternalOrigins
+        allowExternalOrigins,
+        frameBootstrap: controls
+          ? (id) => frameControlScript(id, controls.fields, controls.initial)
+          : undefined
       })
     }
-  }, [allowExternalOrigins, visual.html])
+  }, [allowExternalOrigins, visual.html, controls])
 
   // Attach before paint so an early postMessage from srcDoc cannot land before the listener exists.
   useLayoutEffect(() => {
@@ -121,6 +131,14 @@ export function NativeChatVisualFrame({
     }
     const onMessage = (event: MessageEvent): void => {
       if (!frame || event.source !== frame.contentWindow) {
+        return
+      }
+      if (
+        controls &&
+        event.data?.channel === built.channel &&
+        event.data.type === 'thinkgs-frame-state'
+      ) {
+        controls.receive(event.data.state)
         return
       }
       const pong = readNativeChatVisualPong(event.data, built.channel)
@@ -176,7 +194,7 @@ export function NativeChatVisualFrame({
         clearTimeout(deferred)
       }
     }
-  }, [built.channel])
+  }, [built.channel, controls])
 
   // A frame rebuilt for a new revision, hidden, or unmounted owes no answer.
   useEffect(

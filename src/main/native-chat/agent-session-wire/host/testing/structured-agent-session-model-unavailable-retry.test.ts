@@ -1,3 +1,4 @@
+import { pinGateway, superviseModelGateway } from '../../../../bots/managed/model-gateway'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   agentSessionFailureFact,
@@ -10,6 +11,8 @@ import type { StructuredAgentSessionAdapter } from '../../providers/structured-a
 import { AgentSessionStartFailure } from '../../startup/structured-agent-session-start-failure'
 import {
   HOST_TEST_NOW as NOW,
+  hostTestMessage,
+  hostTestOperationId,
   HOST_TEST_SESSION as SESSION
 } from './structured-agent-session-host-test-data.test-fixture'
 import {
@@ -133,6 +136,113 @@ it('returns a modelUnavailable failed start without stale model options and retr
   await eventually(() => expect(current.dispatch).toHaveBeenCalledTimes(1))
   expect(current.dispatch.mock.calls[0]![0].executionOptions).toMatchObject({
     model: 'gemini-3-flash',
+    effort: 'low'
+  })
+})
+
+it.each(['claude', 'codex'] as const)(
+  'retries a refused %s card on the current model with a fresh gateway child',
+  async (agent) => {
+    const access = (model: string) => ({
+      agent,
+      model,
+      models: [model],
+      gateway: 'https://gateway.example.org',
+      provider: 'lab',
+      keyId: model,
+      key: 'unused'
+    })
+    const dispose = superviseModelGateway({
+      hostId: 'host',
+      store: {
+        lookup: () => {
+          throw new Error('unexpected managed binding')
+        }
+      },
+      check: async (data) => ({
+        allowed: data.keyId === 'new' && data.model === 'new',
+        result: { code: 'GATEWAY_MODELS' }
+      })
+    })
+    try {
+      const current = await createQueuedMessageTestRig({
+        ...(agent === 'claude' ? { agent } : {}),
+        restartable: true,
+        wrapAdapter: (adapter) => ({
+          ...adapter,
+          open: (input) => {
+            pinGateway(SESSION, access(input.fence === 1 ? 'old' : 'new'))
+            return adapter.open(input)
+          }
+        })
+      })
+      rig = current
+      const id = hostTestOperationId()
+      await current.journal().queuedMessages.insert({
+        messageId: id,
+        body: hostTestMessage('Read only'),
+        unattended: false,
+        deliveryMode: 'queue',
+        options: { model: 'old', effort: 'high' }
+      })
+      expect(await current.sendNow(id)).toMatchObject({ ok: true })
+      await eventually(async () =>
+        expect((await current.journal().queuedMessages.get(id))?.state).toBe('returned')
+      )
+      expect(current.dispatch).not.toHaveBeenCalled()
+      await current.store.replaceSessionOptions({
+        sessionId: SESSION,
+        fence: 1,
+        options: { model: 'new', effort: 'low' },
+        now: NOW + 1000
+      })
+      expect(await current.sendNow(id)).toMatchObject({ ok: true })
+      await eventually(() => expect(current.dispatch).toHaveBeenCalledTimes(1))
+      expect(current.dispatch.mock.calls[0]![0].executionOptions).toMatchObject({
+        model: 'new',
+        effort: 'low'
+      })
+    } finally {
+      dispose()
+    }
+  }
+)
+
+it('retries a failed queue claim with the current model and effort', async () => {
+  let denied = true
+  const current = await createQueuedMessageTestRig({
+    hostDeps: {
+      assertQueuedMessageAllowed: () => {
+        if (denied) {
+          throw new Error('unavailable')
+        }
+      }
+    }
+  })
+  rig = current
+  const running = await current.workingSend()
+  const queued = await current.send('Read only', 'queue-if-active', {
+    carried: { model: 'old', effort: 'high' }
+  }).result
+  if (!queued.ok || !('queued' in queued.value)) {
+    throw new Error('expected a queued message')
+  }
+  const id = queued.value.queued.messageId
+  await current.settleAccepted(running, 'running')
+  await eventually(async () =>
+    expect((await current.journal().queuedMessages.get(id))?.holdReason).toBe('send_failed')
+  )
+  denied = false
+  await current.store.replaceSessionOptions({
+    sessionId: SESSION,
+    fence: 1,
+    options: { model: 'new', effort: 'low' },
+    now: NOW + 1000
+  })
+  expect(await current.sendNow(id)).toMatchObject({ ok: true })
+  await eventually(() => expect(current.dispatch).toHaveBeenCalledTimes(2))
+  expect(current.dispatch.mock.calls[1]![0].executionOptions).toMatchObject({
+    model: 'new',
     effort: 'low'
   })
 })

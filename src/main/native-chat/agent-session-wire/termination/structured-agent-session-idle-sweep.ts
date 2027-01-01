@@ -136,6 +136,33 @@ export class StructuredAgentSessionIdleSweep {
     }
   }
 
+  /** Read held conversations only. Neither install a provider nor collect any chat content. */
+  async activity(tasks: { readonly settledRevision: number | undefined }, confirm: boolean) {
+    const before = tasks.settledRevision
+    if (this.deps.isDisposed()) {
+      throw new Error('HOST_UNAVAILABLE')
+    }
+    let active = 0
+    for (const [id, session] of this.deps.sessions) {
+      if (
+        session.child?.phase === 'starting' ||
+        this.deps.deliveryActive(id) ||
+        this.deps.childWorkOpen(id) ||
+        (await session.journal.reads.input({ kind: 'recoverable-submissions' })).submissions
+          .length ||
+        (session.child && (await this.owesWork(id, session)))
+      ) {
+        active++
+      } else if (confirm && session.child) {
+        const answer = await this.deps.confirmIdle(id)
+        if (answer && answer !== 'idle') {
+          active++
+        }
+      }
+    }
+    return { active, changing: before === undefined || before !== tasks.settledRevision }
+  }
+
   private idleWindow(): number | null {
     return this.deps.idleMs ? this.deps.idleMs() : STRUCTURED_AGENT_SESSION_IDLE_MS
   }

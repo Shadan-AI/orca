@@ -1,3 +1,4 @@
+import { inheritWorkbenchLease } from '../../../bots/managed/managed-session'
 import type {
   RegisterDeviceKeyParams,
   RegisterDeviceKeyResult
@@ -49,6 +50,9 @@ export function registerSocketDeviceKey(
         sanitizeDeviceLabel(params.deviceLabel, legacy.name),
         { ephemeral: params.ephemeral === true }
       )
+  if (legacy.scope === 'runtime' && entry.forkedFrom === legacy.deviceId) {
+    inheritWorkbenchLease(legacy.deviceId, entry.deviceId)
+  }
   if (legacy.scope === 'mobile') {
     registry.refreshMobileDeviceLabel(entry.deviceId, params.deviceLabel)
     if (!refresh) {

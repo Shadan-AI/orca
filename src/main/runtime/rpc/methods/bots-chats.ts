@@ -45,6 +45,7 @@ export {
   type BotChatMailReach
 }
 import { refuseUndeliverableSessionRecipientWith } from './orchestration/messaging/session-recipient'
+import { isManagedSession, managedReaderAllowed } from '../../../bots/managed/managed-session'
 import { namedOrCallerBot } from './bots-caller-bot'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { defineMethod, InvalidArgumentError, notShared } from '../core'
@@ -69,7 +70,9 @@ const BOT_CHATS_METHOD = defineMethod({
       : (caller ?? (params.botId ? params.callerSessionId : undefined))
     return {
       bot: bot.name,
-      chats: await readBotChats(runtime, bot, asking ?? null, params.all ?? false)
+      chats: (await readBotChats(runtime, bot, asking ?? null, params.all ?? false)).filter((row) =>
+        managedReaderAllowed(row.id, context.pairedDeviceId)
+      )
     }
   }
 })
@@ -125,6 +128,9 @@ const BOT_CHATS_OPEN_METHOD = defineMethod({
     }
     const raw = params.chatId.trim()
     const chatId = raw.startsWith(BOT_CHAT_ID_PREFIX) ? raw.slice(BOT_CHAT_ID_PREFIX.length) : raw
+    if (!managedReaderAllowed(chatId, context.pairedDeviceId)) {
+      throw new InvalidArgumentError('此工作需要有效授权。')
+    }
     const chat = await botChatForOpen(runtime, bot, chatId)
     if (!chat) {
       throw new InvalidArgumentError(
@@ -165,7 +171,9 @@ export function readBotChatsNow(
     callerSessionId,
     runtime.lookAround
   )
-  return all ? rows : rows.filter((row) => !row.closed)
+  return rows.filter(
+    (row) => (all || !row.closed) && (!callerSessionId || !isManagedSession(row.id))
+  )
 }
 
 /** A bot's chats on this host; with `all`, its closed ones too. */

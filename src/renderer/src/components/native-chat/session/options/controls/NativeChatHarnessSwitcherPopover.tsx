@@ -1,3 +1,4 @@
+import { EmbeddedDispatch, dispatchFrame } from '../../../../agent/EmbeddedDispatch'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
@@ -319,6 +320,45 @@ function ObservedHarnessSwitcherBody(
   }
 ): React.JSX.Element {
   const entries = useHarnessSwitcherEntries(props.harnessSwitch, props.paneAgent)
+  const control = props.harnessSwitch
+  if (dispatchFrame() && control.sessionId) {
+    const live = [props.model, ...props.options]
+    const choices = harnessSwitcherValue(
+      control.pickedTargetSelection,
+      control.activeAgent,
+      live
+    )?.choices
+    return (
+      <EmbeddedDispatch
+        sessionId={control.sessionId}
+        agent={control.selectedAgent}
+        model={choices?.model}
+        effort={choices?.options?.effort}
+        entries={entries}
+        disabled={control.switching || live.some((row) => props.pendingIds.has(row.id))}
+        allowed={control.unavailable || !control.targetSelection ? control.activeAgent : undefined}
+        browse={props.onPaneChange}
+        close={props.onClose}
+        pick={async ({ agent, model, effort }) => {
+          const selected = { ...(model ? { model } : {}), ...(effort ? { effort } : {}) }
+          if (
+            agent === control.activeAgent &&
+            model &&
+            model !== choices?.model &&
+            !props.model.settable
+          ) {
+            return false
+          }
+          props.onNotePick()
+          const accepted = await control.switchTo(agent, selected, model)
+          if (accepted && agent === control.activeAgent) {
+            liveHarnessPick(selected, live).forEach(([row, next]) => props.onSetOption(row, next))
+          }
+          return accepted
+        }}
+      />
+    )
+  }
   return <HarnessSwitcherBody {...props} entries={entries} />
 }
 

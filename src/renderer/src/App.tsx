@@ -75,7 +75,7 @@ function PersistedUIWriter(): null {
   return null
 }
 
-function App(): React.JSX.Element {
+function App({ children }: React.PropsWithChildren): React.JSX.Element {
   const layout = useAppChromeLayout()
   const tilingWindowMode = useAppStore(
     (s) => supportsLinuxTilingWindowMode && s.settings?.linuxTilingWindowMode === true
@@ -158,6 +158,7 @@ function App(): React.JSX.Element {
               <AddToChatPointMenuHost />
               <LinkRoutingPreferenceDialogProvider>
                 <AppBackgroundServices />
+                {children}
                 {showsDockBadge && (
                   <UnreadDockBadgeSync floatingTerminalOpen={floatingWorkspace.open} />
                 )}

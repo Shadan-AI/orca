@@ -11,6 +11,7 @@ import type {
   WorkerThreadFactory
 } from '../../worker-threads/worker-thread-transport'
 import { BOT_ITEM_ERROR_CODES, type BotItemErrorCode } from '../../../shared/bots/bot-items'
+import { ManagedBindingStore } from '../managed/managed-binding-store'
 import { BotItemError } from '../bot-item-error'
 import { BOT_ITEMS_OPS, type BotItemsCallWrap, type BotItemsRemote } from '../bot-items-ops'
 import { BOT_WORK_OPS, type BotWorkRemote } from '../bot-work-ops'
@@ -112,6 +113,8 @@ export class BotsDbWorkerClient {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each op forwards its own arguments to the store method of that name, whose return value the worker answers unchanged.
     return remote as unknown as BotWorkRemote
   }
+
+  readonly openManagedBindings = (path: string) => ManagedBindingStore.open(this, path)
 
   dispose(): void {
     this.queue.dispose()

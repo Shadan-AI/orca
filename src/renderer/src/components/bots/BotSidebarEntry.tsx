@@ -1,3 +1,5 @@
+import { useBotTerminals } from '@/components/workbench-sessions/WorkbenchSessions'
+import { BotTerminalRows } from '@/components/workbench-sessions/BotTerminalRows'
 import React, { useEffect, useMemo } from 'react'
 import { ChevronDown, GitBranch } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -140,6 +142,7 @@ export function BotSidebarEntry({
   )
   const activeHostId = useAppStore((s) => s.activeWorkspaceExecutionHostId ?? null)
   const { childWorktrees, lineageChildrenByParentIdentity } = useBotWorkerWorkspaces(bot, home)
+  const terminals = useBotTerminals(bot)
   const ordered = useBotWorkspaceOrder(childWorktrees)
   // The open workspace's line, or the line it is nested under, so that line stays listed too.
   const activeLine = useMemo(() => {
@@ -229,6 +232,7 @@ export function BotSidebarEntry({
               : BOT_WORKSPACE_LINE_INDENT
           }}
         >
+          <BotTerminalRows rows={terminals} onOpen={onOpen} />
           <BotSidebarList
             bot={bot}
             workspaces={workspaces}

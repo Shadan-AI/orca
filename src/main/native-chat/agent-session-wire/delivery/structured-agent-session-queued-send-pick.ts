@@ -1,6 +1,8 @@
+import { QUEUED_MESSAGE_PAUSED_SEND_FAILED } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
+import { gatewayActive, gatewayCatalog } from '../../../bots/managed/model-gateway'
+import { isManagedSession } from '../../../../shared/bots/managed-session-identity'
 import { tuiAgentDisplayName } from '../../../../shared/agent-launch/catalog/tui-agent-display-names'
 import { isAgentSessionProviderSwitchReleased } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
-import { readAgentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { QueuedMessageRow } from '../../agent-session-journal/queued-messages/queued-message-table'
 import type { StructuredAgentSessionMutationContext } from '../operations/structured-agent-session-mutation-context'
@@ -62,32 +64,62 @@ export async function queuedSendWaits(
   )
 }
 
+function isFailedSend(row: QueuedMessageRow): boolean {
+  return row.state === 'returned' || row.holdReason === QUEUED_MESSAGE_PAUSED_SEND_FAILED
+}
+
 /** Why a manual Send of a pick can't go: a caller that can't use the picked agent, or a returned
  *  card the queue won't pick up after the running turn. */
 export function queuedSendPickRefusal(
   caller: Pick<StructuredAgentSessionCaller, 'readsAgent'>,
-  _record: AgentSessionRecord | null,
+  picksOtherAgent: boolean,
   row: QueuedMessageRow,
   work: Awaited<ReturnType<typeof contextStructuredAgentSessionCurrentWork>>
 ): string | null {
   const agent = row.targetSelection?.agent
-  if (agent && caller.readsAgent?.(agent) === false) {
+  if (picksOtherAgent && agent && caller.readsAgent?.(agent) === false) {
     const label = tuiAgentDisplayName(agent) ?? providerDisplayName(agent)
     return `This device can't use ${label}. Send this message from a device that can.`
   }
   const busy = work.activeTurnId() !== null || work.queueState().owedEnteredSubmissions.length > 0
-  return row.state === 'returned' && busy
-    ? 'Send this message again once the current turn ends.'
-    : null
+  return isFailedSend(row) && busy ? 'Send this message again once the current turn ends.' : null
 }
 
-/** A manual Send's options: a pick's own, filtered for its agent, when Send switches to it;
- *  otherwise the card's turn options, as the queue reads them. */
-export function queuedSendOptions(
+export async function queuedSendChoice(
   context: StructuredAgentSessionMutationContext,
   record: AgentSessionRecord | null,
   row: QueuedMessageRow,
   picksOtherAgent: boolean
+) {
+  const retry =
+    isFailedSend(row) && (!row.targetSelection || row.targetSelection.agent === record?.provider)
+  const options = queuedSendOptions(context, record, row, picksOtherAgent, retry)
+  const released =
+    context.deps.isProviderSwitchReleased?.() ?? isAgentSessionProviderSwitchReleased()
+  const target = released ? row.targetSelection : undefined
+  const targetSelection = retry && target ? { ...target, options } : target
+  const fields = { ...(options && { options }), ...(targetSelection && { targetSelection }) }
+  // Only the child alive at Retry can still have the previous gateway's credentials.
+  if (retry && record && !isManagedSession(record.sessionId)) {
+    const child = context.sessions.get(record.sessionId)?.child
+    if (
+      child &&
+      (gatewayActive(record.sessionId) || (await gatewayCatalog(record.provider)) !== null)
+    ) {
+      return { fields, child }
+    }
+  }
+  return { fields, child: null }
+}
+
+/** A manual Send's options: a pick's own, filtered for its agent, when Send switches to it;
+ *  otherwise the card's turn options, as the queue reads them. */
+function queuedSendOptions(
+  context: StructuredAgentSessionMutationContext,
+  record: AgentSessionRecord | null,
+  row: QueuedMessageRow,
+  picksOtherAgent: boolean,
+  retry: boolean
 ): Record<string, string> | undefined {
   if (picksOtherAgent && row.targetSelection) {
     return filterSupportedSwitchOptions(
@@ -102,17 +134,15 @@ export function queuedSendOptions(
     context.deps.isProviderSwitchReleased?.(),
     record ?? undefined
   )
-  if (
-    row.state !== 'returned' ||
-    readAgentSessionFailureFact(row.returnedRejection)?.kind !== 'modelUnavailable'
-  ) {
+  // Retry snapshots the current chat choice, regardless of how the previous send was refused.
+  if (!retry || !record) {
     return base
   }
   const { model: _model, effort: _effort, ...rest } = base ?? {}
   const next: Record<string, string> = {
     ...rest,
-    ...(record?.options?.model ? { model: record.options.model } : {}),
-    ...(record?.options?.effort ? { effort: record.options.effort } : {})
+    ...(record.options?.model ? { model: record.options.model } : {}),
+    ...(record.options?.effort ? { effort: record.options.effort } : {})
   }
   return Object.keys(next).length > 0 ? next : undefined
 }

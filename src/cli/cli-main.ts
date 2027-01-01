@@ -22,6 +22,7 @@ import { RuntimeClientError } from './runtime/connection/types'
 import { cliErrorExitCode } from './output/cli-exit-code'
 import { printHelp } from './discovery/help'
 import type { RuntimeClient } from './runtime/client'
+import { resolveScp } from './scp'
 import { COMMAND_SPECS } from './specs'
 import { resolveOrchestrationCliExecutable } from './orchestration/recovery/orchestration-recovery-command'
 import { refuseConflictingSessionCallerFlags } from './orchestration/identity/session-caller-flags'
@@ -52,6 +53,22 @@ export async function runCliMain(
   cwd: string,
   configureExecutable?: (commandPath: readonly string[]) => void
 ): Promise<void> {
+  let boundPath: string | undefined
+  if (argv[0] === 'read' || argv[0] === 'write') {
+    try {
+      const result = resolveScp(argv, COMMAND_SPECS)
+      if ('output' in result) {
+        process.stdout.write(`${JSON.stringify(result.output)}\n`)
+        return
+      }
+      boundPath = result.action.path
+      argv = result.argv
+    } catch (error) {
+      reportCliError(error, argv.includes('--json'), { commandPath: argv.slice(0, 1) })
+      process.exitCode = 1
+      return
+    }
+  }
   // Why: version audits use the bundled launcher; Electron intercepts direct binary version flags.
   if (argv.length === 1 && (argv[0] === '--version' || argv[0] === '-v')) {
     const version = readOrcaCliVersion()
@@ -112,6 +129,9 @@ export async function runCliMain(
   try {
     // Report invalid commands before runtime lookup can mask them with connection errors.
     validateCommandAndFlags(COMMAND_SPECS, parsed)
+    if (boundPath && boundPath !== `/orca/${parsed.commandPath.join('/')}`) {
+      throw new Error('SCP_TARGET_CHANGED')
+    }
     if (isInertAntigravityMcpConnect(parsed.commandPath, parsed.flags, process.env)) {
       const { serveNoTools } = await import('../main/mcp-servers/agent-files/mcp-connect-bridge.js')
       await serveNoTools(readOrcaCliVersion() ?? '0.0.0')

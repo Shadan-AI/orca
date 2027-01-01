@@ -12,6 +12,7 @@ import {
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-continue-params'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-rename-params'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
+import { managedReaderAllowed } from '../../../../../bots/managed/managed-session'
 import { structuredAgentSessionTurnCompletionSubscriptionId } from './structured-agent-session-subscription-id'
 import { bindStructuredAgentSessionStream } from './structured-agent-session-status-stream'
 import { clientReadsStructuredSessionAgent } from '../structured-agent-session-policy'
@@ -71,7 +72,8 @@ export const STRUCTURED_AGENT_SESSION_TURN_COMPLETION_METHODS = [
                 : undefined
           if (
             sessionId === undefined ||
-            clientReadsStructuredSessionAgent(ctx, host.sessionAgent(sessionId) ?? '')
+            (managedReaderAllowed(sessionId, ctx.pairedDeviceId) &&
+              clientReadsStructuredSessionAgent(ctx, host.sessionAgent(sessionId) ?? ''))
           ) {
             emit(event)
           }

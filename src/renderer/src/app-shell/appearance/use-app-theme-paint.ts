@@ -79,7 +79,9 @@ export function useAppThemePaint(): AppThemePaintState {
   // Why find by id: a disabled or removed plugin drops out of the list, which restores built-in colors.
   const pluginTheme =
     pluginThemes.find((entry) => entry.id === selected && (entry.base === 'dark') === dark) ?? null
-  const appTheme = matchTerminal ? terminalTheme : pluginTheme
+  // An embedded host can pin the opposite mode from the terminal's palette.
+  const appTheme =
+    matchTerminal && terminalTheme?.base === (dark ? 'dark' : 'light') ? terminalTheme : pluginTheme
   // Why Match Terminal needn't wait: it derives from settings alone, not the plugin list.
   const pluginThemesLoaded = usePluginThemeStore((s) => s.loaded)
   const ready = matchTerminal || pluginThemesLoaded

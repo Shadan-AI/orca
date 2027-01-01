@@ -6,6 +6,7 @@ import {
 // Store client chat attachments on this host under the structured-session gate, separate from session-host access.
 // Negotiate attachments.v1; older hosts return method_not_found.
 
+import { managedReaderAllowed } from '../../../../../bots/managed/managed-session'
 import { defineMethod, defineStreamingMethod, type RpcContext } from '../../../core'
 import {
   requireInstalledStructuredHost,
@@ -37,6 +38,15 @@ async function requireStore(
   return { store, callerKey: structuredCallerFor(ctx).callerKey }
 }
 
+async function readableFile(ctx: RpcContext, path: string) {
+  const { store } = await requireStore(ctx)
+  const chats = await store.claimingSessions(path)
+  if (chats.some((id) => !managedReaderAllowed(id, ctx.pairedDeviceId))) {
+    throw new Error('此工作需要有效授权。')
+  }
+  return store
+}
+
 export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
   defineMethod({
     name: 'agentSessionAttachment.readTextChunk',
@@ -44,7 +54,7 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     share: SHARE_BY_ATTACHMENT,
     params: AttachmentTextReadParams,
     handler: async (params, ctx) => {
-      const { store } = await requireStore(ctx)
+      const store = await readableFile(ctx, params.path)
       return store.readTextChunk(params, remoteFileContentBudget(ctx.clientKind, ctx.requestId))
     }
   }),
@@ -126,7 +136,7 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     share: SHARE_BY_ATTACHMENT,
     params: AttachmentReadParams,
     handler: async (params, ctx) => {
-      const { store } = await requireStore(ctx)
+      const store = await readableFile(ctx, params.path)
       // Bound remote replies or outbound-budget overflow closes the socket.
       return store.readPreview(params.path, remoteFileContentBudget(ctx.clientKind, ctx.requestId))
     }

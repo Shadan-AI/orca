@@ -208,6 +208,8 @@
     var(--tab-inactive, transparent)
   );
   --color-pill-active-bg: var(--tab-active);
+  --color-workbench-selection: var(--workbench-selection);
+  --color-workbench-selection-edge: var(--workbench-selection-edge);
   --color-pill-active-bg-unfocused-group: color-mix(
     in srgb,
     var(--tab-active) var(--pill-active-unfocused-mix),
@@ -288,6 +290,8 @@
 }
 
 :root {
+  --workbench-selection: var(--color-lime-200);
+  --workbench-selection-edge: var(--color-lime-700);
   --workspace-tab-row-height: 32px;
   --card-gutter: 6px;
   --pane-card-gap: 6px;
@@ -512,6 +516,8 @@
 }
 
 .dark {
+  --workbench-selection: var(--color-lime-800);
+  --workbench-selection-edge: var(--color-lime-300);
   --orca-security-background: #0a0a0a;
   --orca-security-foreground: #f0f0f0;
   --orca-security-card: #171717;
@@ -2636,17 +2642,10 @@ html.native-shell .app-layout {
   height: calc(var(--browser-page-viewport-height) / var(--ui-zoom-factor, 1));
 }
 
-/* Custom titlebars hide native app identity; invert the white SVG in light mode for contrast. */
 .titlebar-logo {
   height: 16px;
   flex-shrink: 0;
   margin: 0 4px 0 10px;
-  opacity: 0.75;
-}
-
-/* .dark lives on the root; descendant :not(.dark) would also match dark mode. */
-:root:not(.dark) .titlebar-logo {
-  filter: invert(1);
 }
 
 /* Fixed window controls replace hidden native chrome in every layout mode. */
@@ -2800,12 +2799,12 @@ html.native-shell .app-layout {
   -webkit-app-region: no-drag;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   height: 24px;
   max-width: min(280px, 32vw);
   margin-left: 2px;
   margin-right: 4px;
-  padding: 0 6px;
+  padding-right: 6px;
   border-radius: 4px;
   color: var(--muted-foreground);
   font-size: 12px;
@@ -6090,4 +6089,47 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 /* Holding Alt fades the browser annotate palette so the page under it can be picked; its own tooltips go too. */
 :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
   display: none;
+}
+
+/* The embedded workbench uses a lighter parent and a stronger current session.
+   Keep all row and tab measurements identical when the selection changes. */
+:root[data-cogniton-workbench] {
+  --workbench-row: color-mix(in srgb, var(--workbench-selection) 58%, var(--background));
+  --workbench-parent: color-mix(in srgb, var(--workbench-selection) 32%, var(--worktree-sidebar));
+}
+
+[data-cogniton-workbench] [data-bot-identity] [data-worktree-title-inline-rename=''] {
+  font-weight: var(--font-weight-semibold);
+  color: var(--worktree-sidebar-foreground);
+}
+
+[data-cogniton-workbench]
+  :is(
+    [data-current-project],
+    [data-worktree-card-surface][data-worktree-card-active='primary'],
+    [data-worktree-family-segment='primary']
+  ) {
+  --worktree-sidebar-active: var(--workbench-parent);
+  --worktree-sidebar-active-border: transparent;
+  background-color: var(--workbench-parent);
+  box-shadow: inset 3px 0 var(--workbench-selection-edge);
+}
+
+[data-cogniton-workbench]
+  :is(
+    [data-bot-sidebar-chat][aria-current='true'],
+    [data-terminal-session][aria-current='true'],
+    [data-workspace-agent-row][data-current='true'],
+    [data-project-chats] button[aria-current='true']:not([data-current-project] button),
+    [data-current-bot-chat]
+  ) {
+  background-color: var(--workbench-row);
+  color: var(--foreground);
+  box-shadow: inset 2px 0 var(--workbench-selection-edge);
+}
+
+[data-cogniton-workbench] [data-tab-id][data-active='true'] {
+  --tab-active: var(--workbench-row);
+  --tab-active-foreground: var(--foreground);
+  border-color: color-mix(in srgb, var(--workbench-selection-edge) 32%, transparent);
 }

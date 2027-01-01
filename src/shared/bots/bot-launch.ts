@@ -27,6 +27,13 @@ const ChoiceValue = lazyZodSchema(() =>
 export const BotLaunchSchema = lazyZodSchema(() =>
   z
     .object({
+      dispatchKey: z
+        .string()
+        .max(512)
+        .regex(
+          /^dispatch\/(codex|claude|codebuddy)\/(local|personal|organization)\/[a-f0-9]{64}\/[^\p{Cc}]*$/u
+        )
+        .optional(),
       model: ChoiceValue.optional(),
       options: z
         .record(OptionKey, ChoiceValue)

@@ -31,6 +31,7 @@ export type ClaudeStructuredLaunch = {
   pathToClaudeCodeExecutable: string
   prefixArgs?: readonly string[]
   /** The launch carries grants this run issued; it keeps today's launch and is never relayed. */
+  database?: true
   appBoundGrants?: true
   account?: ClaudeStructuredInvocation['account']
   options: ClaudeStructuredSdkOptions

@@ -3093,7 +3093,6 @@
       "df1d56bf87": "Le shell de l'espace de travail a rencontré une erreur.",
       "9e0b441a91": "Basculer la barre latérale droite",
       "e81217c1b7": "Masquer le nom de l'app",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Menu de l'application",
       "caea5b51b9": "Redémarrer maintenant",
       "0a9e810705": "Les modifications ne seront enregistrées qu'après redémarrage. Vos onglets précédents sont en sécurité sur le disque.",
@@ -4729,8 +4728,6 @@
       },
       "Landing": {
         "f9eaa9e12d": "Ajouter un projet",
-        "6ca6ff404e": "ORCA",
-        "520304a067": "Logo Orca",
         "c1cf168479": "Masquer",
         "00cee697c1": "Exécutez \"gh auth login\" dans un terminal pour connecter votre compte GitHub.",
         "9f96d018b7": "GitHub CLI n'est pas authentifiée",
@@ -23050,7 +23047,7 @@
         "copyImageFailed": "Impossible de copier l’image",
         "copyImageTooLarge": "L’image est trop volumineuse pour être copiée.",
         "imageCopied": "Image copiée",
-        "workspaceAttachmentMismatch": "Les fichiers ne peuvent être joints qu'à leur espace de travail source.",
+        "workspaceAttachmentMismatch": "Impossible d’ajouter cette référence. Faites glisser le fichier ou le dossier depuis le panneau Fichiers de cette conversation.",
         "attachmentOwnerChanged": "Cet espace de travail a changé d'hôte lors de la connexion : supprimez à nouveau les fichiers.",
         "attachmentUnreadable": "Impossible de lire les fichiers supprimés.",
         "tooManyAttachments": "Joignez {{value0}} fichiers maximum à la fois.",
@@ -30860,6 +30857,13 @@
     "openDiff": "Ouvrir le diff"
   },
   "bots": {
+    "companion": {
+      "database": "Bases de données",
+      "title": "Cogniton World · Connecteur de plateforme",
+      "description": "Synchronisation automatique des appareils, agents, bots et déploiements sans appel à un modèle.",
+      "open": "Voir mon modèle du monde",
+      "protected": "Impossible de supprimer les bots intégrés à Cogniton World."
+    },
     "deepLink": {
       "missing": "Cette conversation n'est pas ouverte sur cet ordinateur.",
       "unreachable": "Impossible de joindre {{hosts}}. Le bot s’y trouve peut-être ; rouvrez le lien une fois la connexion rétablie.",
@@ -35479,6 +35483,9 @@
     }
   },
   "web": {
+    "pairing": {
+      "hostManaged": "Déconnectez-vous dans l’espace de travail pour choisir un autre appareil."
+    },
     "runtime": {
       "pairServerFirst": "Appairez d'abord ce client web avec un serveur Orca."
     }

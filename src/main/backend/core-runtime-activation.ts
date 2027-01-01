@@ -317,8 +317,9 @@ export async function activateBackendRuntime(
 
   const readiness = await buildOrcadServeReadiness({
     options: host.options,
-    runtimeId: runtime.getRuntimeId(),
+    runtime,
     rpc,
+    registerCleanup,
     collectHealth
   })
 

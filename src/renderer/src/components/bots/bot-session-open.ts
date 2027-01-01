@@ -230,7 +230,7 @@ export function openWorkspaceChatRow(bot: Bot, chat: BotChatTreeChat, workspaceI
     return
   }
   const resolved = resolveWorkspaceAction(bot, workspaceId)
-  if (chat.closed) {
+  if (chat.closed && chat.origin === 'home') {
     openAgentSessionHistoryModal({
       workspace: { worktreeId: resolved.workspaceId },
       chatTabId: structuredAgentSessionTabId(chat.chatId),

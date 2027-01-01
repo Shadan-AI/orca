@@ -1,3 +1,4 @@
+import { useManagedChat } from '@/components/native-chat/managed-chat-privacy'
 import { useCallback, useRef, useState } from 'react'
 import { useNativeChatPaneLifetimeEffect } from '../../pane/ownership/native-chat-pane-lifetime'
 import { Check, Copy } from 'lucide-react'
@@ -17,7 +18,8 @@ export function NativeChatCopyButton({
   label?: string
   platformLineEndings?: boolean
   className?: string
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  const managed = useManagedChat()
   const t = useTranslate()
   const [copied, setCopied] = useState(false)
   const resetTimerRef = useRef<number | null>(null)
@@ -48,6 +50,9 @@ export function NativeChatCopyButton({
     }
   }, [platformLineEndings, text])
 
+  if (managed) {
+    return null
+  }
   const label = copied
     ? t('components.native-chat.copyMessage.copied', 'Copied')
     : (copyLabel ?? t('components.native-chat.copyMessage.copy', 'Copy message'))

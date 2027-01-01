@@ -38,7 +38,7 @@ export type FileExplorerRowProps = {
   /** Resolved at dragstart so the virtualized list pays nothing per render. */
   resolveDragSourceOwner?: (
     paths: readonly string[]
-  ) => Omit<WorkspaceFileDragSource, 'workspaceId'> | null
+  ) => (Omit<WorkspaceFileDragSource, 'workspaceId'> & { folders: string[] }) | null
   runtimeDownloadContext?: RuntimeFileOperationArgs | null
   canOpenInOrcaBrowser: boolean
   canCollapseFolderSubtree: boolean
@@ -163,8 +163,8 @@ export function FileExplorerRow({
               selectedPaths.has(node.path) && selectedPaths.size > 1
                 ? [...selectedPaths]
                 : [node.path]
-            writeWorkspaceFileDragPaths(event.dataTransfer, paths, node.path)
             const sourceOwner = resolveDragSourceOwner?.(paths)
+            writeWorkspaceFileDragPaths(event.dataTransfer, paths, node.path, sourceOwner?.folders)
             writeWorkspaceFileDragSourceIfResolved(
               event.dataTransfer,
               sourceWorkspaceId,

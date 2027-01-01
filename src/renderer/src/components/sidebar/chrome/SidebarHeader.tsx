@@ -23,6 +23,8 @@ const LazyAgentsSidebarIntroPopoverContent = lazyWithRetry(
 )
 
 type SidebarHeaderProps = {
+  projectViewSwitch?: React.ReactNode
+  showProjectChats?: boolean
   /** Rail on: Activity opens from the rail, so the header has no bell and is titled Activity while it shows. */
   activityInbox?: boolean
   activityBadgeTarget?: React.Ref<HTMLSpanElement>
@@ -38,6 +40,8 @@ type SidebarHeaderProps = {
 }
 
 const SidebarHeader = React.memo(function SidebarHeader({
+  projectViewSwitch,
+  showProjectChats,
   activityInbox = false,
   activityBadgeTarget,
   activityTooltipTarget,
@@ -75,7 +79,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const inboxShowing = activityInbox && agentsViewActive
   const sidebarTitle = inboxShowing
     ? t('appRail.activity', 'Activity')
-    : groupBy === 'repo'
+    : showProjectChats || groupBy === 'repo'
       ? t('dashboard.sidebar.projects', 'Projects')
       : t('dashboard.sidebar.workspaces', 'Workspaces')
   const activityLabel = t(
@@ -98,7 +102,13 @@ const SidebarHeader = React.memo(function SidebarHeader({
   return (
     <SidebarSectionHeader
       title={sidebarTitle}
-      sectionId={inboxShowing ? 'activity' : groupBy === 'repo' ? 'projects' : 'workspaces'}
+      sectionId={
+        inboxShowing
+          ? 'activity'
+          : showProjectChats || groupBy === 'repo'
+            ? 'projects'
+            : 'workspaces'
+      }
       reorderable={collapsible}
       fold={fold}
       tourTarget={groupBy === 'repo' && !inboxShowing ? 'projects-collapse-all' : undefined}
@@ -112,10 +122,13 @@ const SidebarHeader = React.memo(function SidebarHeader({
       summary={
         inboxShowing ? (
           <span ref={activityCountTarget} className="flex shrink-0 items-center empty:hidden" />
-        ) : undefined
+        ) : agentsViewActive ? undefined : (
+          projectViewSwitch
+        )
       }
       actions={
         <SidebarHeaderActions
+          showProjectChats={showProjectChats}
           onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
           agentsViewActive={agentsViewActive}
           inboxShowing={inboxShowing}

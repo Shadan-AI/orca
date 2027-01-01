@@ -1,3 +1,6 @@
+import { useProjectCollection } from '../../project-views/use-project-collection'
+import { ProjectActions } from '../../project-views/ProjectActions'
+import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { useTranslation } from 'react-i18next'
 import React, { useState } from 'react'
 import { useRepoSshGate } from '@/lib/workspace/catalog/use-repo-ssh-gate'
@@ -60,6 +63,16 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
   useTranslation()
   const [open, setOpen] = useState(false)
   const hasOpened = useLatchedOpen(open)
+  const collection = useProjectCollection(repo.id, getRepoExecutionHostId(repo), true)
+  if (collection) {
+    return (
+      <ProjectActions
+        project={collection.project}
+        repo={collection.anchor}
+        settings={() => actions.onOpenRepoSettings(collection.anchor.id)}
+      />
+    )
+  }
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <Tooltip>

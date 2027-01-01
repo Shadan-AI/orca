@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { deleteFolderWorkspaceUnlessUnsaved } from '@/components/sidebar/workspace-actions/deletion/folder-workspace-delete'
 import { useTranslate } from '@/i18n/use-translate'
+import { botCreationHostId, ownBotHost } from '@/lib/bot-hosts'
 import { deleteBot } from '@/lib/bot-catalog'
 import { useAppStore } from '@/store'
 import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-workspace-record-index'
@@ -14,6 +15,14 @@ export function useDeleteBot(bot: Bot): () => Promise<boolean> {
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   return async () => {
+    if (
+      bot.cognitonCompanion ||
+      (window.frameElement?.getAttribute('data-companion-id') === bot.id &&
+        bot.hostId === botCreationHostId(ownBotHost().hostId))
+    ) {
+      toast.info(t('bots.companion.protected', 'Built-in Cogniton World bots cannot be deleted.'))
+      return false
+    }
     const home = selectFolderWorkspaceOnHost(
       useAppStore.getState(),
       bot.folderWorkspaceId,

@@ -1,5 +1,6 @@
 import process from 'node:process'
 import { startBackendCore } from '../../backend/core-runtime'
+import { prependBundledNodePath } from '../../node-runtime/bundled-node-path'
 import { resolveUserDataPath } from './orcad-app-paths'
 import { prepareOrcadCliLauncher } from '../serve-startup/orcad-cli-launcher'
 import { installOrcadHostAdapters, runOrcadQuitHandlers } from './orcad-host-adapters'
@@ -11,6 +12,7 @@ import { trackManagedProviderRelayOwnership } from '../../provider-relay/provide
 
 /** Resolve after transport readiness publishes the desktop-compatible serve payload. */
 export async function startOrcad(options: OrcadOptions = {}): Promise<OrcadHandle> {
+  await prependBundledNodePath()
   installOrcadHostAdapters()
   trackManagedProviderRelayOwnership()
   // Worker-row writers read the boot id synchronously; prime it before any worker starts.

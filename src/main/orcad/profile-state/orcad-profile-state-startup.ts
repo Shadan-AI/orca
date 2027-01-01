@@ -8,6 +8,7 @@ import { initOrcadHeldFenceTokenFile } from '../../managed-server/activation/orc
 import { emitOrcadProfileStateAuthoritySelected } from './orcad-profile-state-telemetry'
 import { isWslHostOrcadProcess } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
 import { recordOrcadServedProfile } from '../orcad-served-profile'
+import { embeddedProfileDefaults } from '../../../shared/settings/embedded-profile-defaults'
 
 /** WSL hosts are held to a per-distro memory budget; the idle writer thread costs ~13-15 MB. */
 export const WSL_HOST_PROFILE_WRITER_IDLE_STOP_MS = 60_000
@@ -79,6 +80,9 @@ export async function createOrcadProfileStateStartup(
     migrated: result.migrated
   }
   try {
+    if (process.env.ORCA_LOCAL_WEB_IPC === '1' && result.classification === 'neither') {
+      result.store.updateSettings(embeddedProfileDefaults)
+    }
     // Before any scan, sweep or restore reads a project's drive: only a known WSL letter is gated.
     await classifyProjectDrives(result.store)
     await wsl?.afterDrives(result.store)

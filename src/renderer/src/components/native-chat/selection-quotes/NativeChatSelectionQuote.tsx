@@ -10,6 +10,9 @@ import { readNativeChatTranscriptSelection } from './native-chat-transcript-sele
 import { SelectionAddToChatPopover } from './SelectionAddToChatPopover'
 
 function copyTranscriptSelectionOnSelect(root: HTMLElement): void {
+  if (root.closest('[data-managed-chat="true"]')) {
+    return
+  }
   if (!useAppStore.getState().settings?.terminalClipboardOnSelect) {
     return
   }

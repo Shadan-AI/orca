@@ -47,6 +47,7 @@ export function BotChatRowEnd({
   text,
   fold,
   menu,
+  timeAtEdge = false,
   className
 }: {
   text: string | null
@@ -54,6 +55,7 @@ export function BotChatRowEnd({
   fold: { open: boolean; name: string; onToggle: () => void } | null
   /** Null for a row with no menu, whose text then stays on hover. */
   menu: React.ReactNode
+  timeAtEdge?: boolean
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -61,13 +63,18 @@ export function BotChatRowEnd({
     <span
       className={cn(
         'group/chat-end relative flex min-w-0 shrink-0 items-center justify-end gap-1',
+        timeAtEdge && 'flex-row-reverse',
         className
       )}
     >
-      <span className={cn(END_TEXT, 'min-w-6', menu && MENU_TAKES_PLACE)}>{text}</span>
+      <span
+        className={cn(END_TEXT, 'min-w-6', timeAtEdge && 'text-right', menu && MENU_TAKES_PLACE)}
+      >
+        {text}
+      </span>
       <span
         className="absolute top-1/2 right-0 -translate-y-1/2 data-[fold]:right-5"
-        data-fold={fold ? '' : undefined}
+        data-fold={fold && !timeAtEdge ? '' : undefined}
       >
         {menu}
       </span>

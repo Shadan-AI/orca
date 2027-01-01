@@ -13,6 +13,7 @@ export type NativeChatResolvedPathOperation = {
 }
 
 export type NativeChatResolvedPathOptions = NativeChatAttachmentFocusOptions & {
+  referenceOnly?: (path: string) => boolean
   operation?: NativeChatResolvedPathOperation
   /** Revalidates the destination without granting workspace-file provenance. */
   destinationIsCurrent?: () => boolean
@@ -23,7 +24,7 @@ export type NativeChatResolvedPathOptions = NativeChatAttachmentFocusOptions & {
 export function nativeChatWorkspaceAttachmentMismatchNotice(): string {
   return translate(
     'components.native-chat.composer.workspaceAttachmentMismatch',
-    'Files can only be attached to their source workspace.'
+    'Cannot add this reference. Drag the file or folder from the Files panel for this chat.'
   )
 }
 

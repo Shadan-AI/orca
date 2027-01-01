@@ -5,6 +5,8 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import ReactDOM from 'react-dom/client'
 import { useTranslation } from 'react-i18next'
 import WebConnect from './pairing/WebConnect'
+import { connectEmbeddedBrowser } from './pairing/embedded-browser'
+import { embeddedScope } from './pairing/embedded-scope'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 import {
   clearPairingInputFromAddressBar,
@@ -30,10 +32,13 @@ import.meta.hot?.dispose(disposeOsFileDropGuard)
 const disposeBodyOverlayAttributes = installBodyOverlayAttributes()
 import.meta.hot?.dispose(disposeBodyOverlayAttributes)
 installAppKeyboardRouter()
-const App = lazy(() => import('../App'))
+const App = lazy(() => (embeddedScope ? import('./EmbeddedApp') : import('../App')))
 
 function WebRoot(): React.JSX.Element {
-  const initialPairingInput = useMemo(() => readPairingInputFromLocation(window.location), [])
+  const initialPairingInput = useMemo(
+    () => (embeddedScope ? null : readPairingInputFromLocation(window.location)),
+    []
+  )
   // Why: current runtime links carry scope metadata. Runtime-scope offers keep
   // the instant save path; mobile/legacy-unknown offers must be shown/probed.
   const startupDecision = useMemo(() => {
@@ -111,7 +116,11 @@ function WebRootBoundary(): React.JSX.Element {
 // Why await: where a new pairing may be stored depends on what this browser can keep secret.
 void initWebDeviceKeySupport()
   .catch((error: unknown) => console.warn('[web] Device key probe failed', error))
-  .finally(() => {
+  .then(connectEmbeddedBrowser)
+  .then((ready) => {
+    if (!ready) {
+      return
+    }
     ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
       <I18nProvider>
         <WebRootBoundary />

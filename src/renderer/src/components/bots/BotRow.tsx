@@ -130,7 +130,6 @@ export function BotRow({
         }}
         age={age}
         line={
-          // Time by the name, Up next count under it; both end where the fold strip starts.
           line || description || fold || upNextNew > 0 || hostPill || offline ? (
             <BotRowLineView
               line={line}
@@ -274,15 +273,11 @@ function BotRowFoldToggle({
     ? t('bots.chats.unfold', 'Unfold {{name}}', { name: botName })
     : t('bots.chats.fold', 'Fold {{name}}', { name: botName })
   return (
-    // The row's whole right edge, top to bottom, so it is easy to hit; a folded summary widens it
-    // leftward.
     <button
       type="button"
       className={cn(
         FOLD_TOGGLE_CLASS,
-        // Negative margins cancel the row's padding so the strip spans its full height and right
-        // edge; the row's rounded overflow clips its corners.
-        '-mt-1.25 -mr-1.5 -mb-1.25 min-w-10 gap-0.5 self-stretch rounded-none px-1.5 text-xs tabular-nums',
+        '-mt-0.75 -mr-1.5 -mb-1.25 h-6 min-w-10 gap-0.5 rounded-none px-1.5 text-xs tabular-nums',
         'focus-visible:ring-2 focus-visible:ring-inset',
         // A narrow row keeps more width for the name and time where a pointer can hover: a compact
         // strip, still a 24px target, whose size never changes, so hover and focus never move the

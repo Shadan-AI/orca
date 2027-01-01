@@ -17,10 +17,10 @@ export function withViewerChatTabs(
   }))
 }
 
-/** The chats the sidebar lists: Home always, on any agent, owned or shared, made yet or not; the rest
- *  only with an open tab (an older host doesn't say, so its open chats all list). */
+/** The viewer's authorized conversations survive tab closure. Terminal runs stay in the activity panel. */
 export function botSidebarListedChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
-  return chats.filter((chat) => !chat.closed && (chat.origin === 'home' || chat.tab !== false))
+  // The host marks a retired tab closed for mail delivery. Its conversation remains readable.
+  return chats.filter((chat) => !chat.run && !(chat.closed && chat.origin === 'home'))
 }
 
 /** The viewer's own live lines: 0 while one waits on the owner, 1 while one works. */

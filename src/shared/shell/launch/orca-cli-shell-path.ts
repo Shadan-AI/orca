@@ -10,6 +10,9 @@ if [ -n "\${ORCA_MANAGED_AGENT_PATH:-}" ]; then
     *":$ORCA_MANAGED_AGENT_PATH:"*) ;;
     *) export PATH="\${PATH:+$PATH:}$ORCA_MANAGED_AGENT_PATH" ;;
   esac
+fi
+if [ -n "\${ORCA_TERMINAL_BIN:-}" ] && [ -n "\${ORCA_TERMINAL_ROUTE:-}" ]; then
+  export PATH="$ORCA_TERMINAL_BIN\${PATH:+:$PATH}"
 fi`
 
 // Fish equivalent of ORCA_CLI_POSIX_PATH_RESTORE; never uses bare fish_add_path (which mutates universal $fish_user_paths).
@@ -30,4 +33,7 @@ if set -q ORCA_MANAGED_AGENT_PATH
       set -gx PATH $PATH "$_orca_agent_dir"
     end
   end
+end
+if set -q ORCA_TERMINAL_BIN; and set -q ORCA_TERMINAL_ROUTE
+  set -gx PATH "$ORCA_TERMINAL_BIN" $PATH
 end`

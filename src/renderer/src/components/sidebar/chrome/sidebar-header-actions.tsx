@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { FolderPlus, Plus } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -14,9 +15,11 @@ import { SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS } from '../sidebar-header-reveal'
 import { appStoreActions } from '@/store/actions'
 
 function AddProjectButton({
+  primary,
   preserveWorkspaceBoardOpen,
   onMenuOpenChange
 }: {
+  primary?: boolean
   preserveWorkspaceBoardOpen: boolean
   onMenuOpenChange?: (open: boolean) => void
 }): React.JSX.Element {
@@ -48,7 +51,11 @@ function AddProjectButton({
         aria-label={label}
         data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
       >
-        <FolderPlus className="size-3.5" strokeWidth={2.25} />
+        {primary ? (
+          <Plus className="size-3.5" />
+        ) : (
+          <FolderPlus className="size-3.5" strokeWidth={2.25} />
+        )}
       </Button>
     </AddProjectMenu>
   )
@@ -94,6 +101,7 @@ function NewWorkspaceButton({
 }
 
 export function SidebarHeaderActions({
+  showProjectChats,
   onWorkspaceBoardMenuOpenChange,
   agentsViewActive = false,
   inboxShowing = false,
@@ -101,6 +109,7 @@ export function SidebarHeaderActions({
   activityBell
 }: {
   onWorkspaceBoardMenuOpenChange: (open: boolean) => void
+  showProjectChats?: boolean
   agentsViewActive?: boolean
   /** Rail on with Activity open: the header is Activity's alone, so the project controls leave. */
   inboxShowing?: boolean
@@ -137,7 +146,7 @@ export function SidebarHeaderActions({
             ? 'flex h-6 shrink-0 items-center gap-1'
             : cn(
                 'flex size-6 shrink-0 items-center',
-                SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,
+                !showProjectChats && SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,
                 // The kept-cards hint points at this button, so it stays shown while the hint is up.
                 (optionsOpen || keptHintOpen) && 'can-hover:opacity-100'
               )
@@ -157,18 +166,19 @@ export function SidebarHeaderActions({
             <div
               className={cn(
                 'flex shrink-0 items-center',
-                SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,
+                !isPairedWebClientWindow() && SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,
                 addProjectOpen && 'can-hover:opacity-100'
               )}
             >
               <AddProjectButton
+                primary={showProjectChats}
                 preserveWorkspaceBoardOpen
                 onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
               />
             </div>
           )}
           {activityBell}
-          <NewWorkspaceButton preserveWorkspaceBoardOpen />
+          {!showProjectChats && <NewWorkspaceButton preserveWorkspaceBoardOpen />}
         </>
       )}
     </div>

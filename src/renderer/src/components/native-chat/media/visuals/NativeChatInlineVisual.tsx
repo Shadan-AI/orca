@@ -1,7 +1,11 @@
+import { NativeChatVisualTimestamp } from './native-chat-visual-owner'
+import { legacyVideoSettingsFrame } from './legacy-video-settings-frame'
+import { parseFrame } from '../../../../../../shared/frame-runtime/frame.mjs'
+import { NativeChatFrame } from './NativeChatFrame'
 import { useAppStore } from '@/store/index'
 import { captureLinkOpenIntent } from '@/lib/links/placement/link-open-intent'
 import { beginLinkOpenRequest } from '@/lib/links/link-open-request'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useMemo, useEffect, useRef, useState } from 'react'
 import { SquareArrowOutUpRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishButton'
@@ -127,6 +131,21 @@ export function NativeChatInlineVisual({
     })
   }, [near])
 
+  const visual = state.status === 'ready' ? state.document : null
+  const timestamp = useContext(NativeChatVisualTimestamp)
+  const frame = useMemo(() => {
+    if (!visual) {
+      return null
+    }
+    if (!file.endsWith('.frame.html')) {
+      return legacyVideoSettingsFrame(file, visual, timestamp, t)
+    }
+    const document = parseFrame(visual.html)
+    if (!document || file !== `frame-${document.id}-${document.revision}.frame.html`) {
+      return null
+    }
+    return document
+  }, [file, visual, timestamp, t])
   if (retired || state.status === 'unavailable') {
     return <NativeChatVisualUnavailable />
   }
@@ -166,13 +185,27 @@ export function NativeChatInlineVisual({
               onOpenChange={setShareOpen}
             />
           </div>
-          <NativeChatVisualFrame
-            document={state.document}
-            title={label}
-            themeScope={boxRef}
-            onRetired={() => setRetired(true)}
-            onReaderGesture={forwardGesture ?? undefined}
-          />
+          {frame ? (
+            <NativeChatFrame
+              key={state.document.revision}
+              owner={owner}
+              frame={frame}
+              legacyFile={file.endsWith('.frame.html') ? undefined : file}
+              document={state.document}
+              title={title ?? frame.title}
+              themeScope={boxRef}
+              onRetired={() => setRetired(true)}
+              onReaderGesture={forwardGesture ?? undefined}
+            />
+          ) : (
+            <NativeChatVisualFrame
+              document={state.document}
+              title={label}
+              themeScope={boxRef}
+              onRetired={() => setRetired(true)}
+              onReaderGesture={forwardGesture ?? undefined}
+            />
+          )}
         </>
       ) : (
         <div

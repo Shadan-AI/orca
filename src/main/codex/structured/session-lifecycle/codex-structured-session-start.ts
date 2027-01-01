@@ -25,7 +25,7 @@ import { codexProviderHandleLink } from '../acquisition/codex-structured-owner-i
 import { codexOpenCatchUps } from '../threads/codex-structured-thread-catch-up'
 import * as codexBotTools from '../launch/codex-bot-tools-fit'
 import { withCodexReadOnlyMcpOff } from '../prompts/codex-structured-read-only'
-import { NATIVE_CHAT_SCRATCH_DIR_ENV } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
+import { codexThreadInput, openWorld } from './codex-thread-input'
 import {
   restoredCodexSessionOptions,
   reportedCodexSessionOptions
@@ -109,20 +109,18 @@ export async function openCodexStructuredSession(
     openInput.signal
   )
   current()
-  const commandEnv = {
-    ...launch.commandEnv,
-    ...(launch.visuals ? { [NATIVE_CHAT_SCRATCH_DIR_ENV]: launch.visuals.folder } : {})
-  }
+  const world = await openWorld(sessionId, input.fence, launch, attempt, current)
   const opened = await waitForPromiseWithSignal(
     codexBotTools.openCodexThreadFitted(
       connection,
-      { ...threadLaunch, commandEnv },
+      await codexThreadInput(sessionId, launch, threadLaunch, world?.config),
       { timeoutMs: deps.requestTimeoutMs ?? null, signal: openInput.signal },
       log
     ),
     openInput.signal
   )
   current()
+  world?.bind(opened.threadId)
   start.setPrimaryThreadId(opened.threadId)
   attempt.window.appliedSettings.observe(opened)
   const returnedTurns = Array.isArray(opened.thread?.turns) ? opened.thread.turns : []

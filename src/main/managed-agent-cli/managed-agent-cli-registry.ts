@@ -154,8 +154,12 @@ export function onManagedAgentUse(listener: (agent: ManagedAgentCliId) => void):
 /** Last on PATH, so sign-in commands and CLI tabs reach Orca's copies and never shadow the user's own. */
 export function appendManagedAgentDirsToChildPath(
   env: Record<string, string>,
-  platform: NodeJS.Platform = process.platform
+  platform: NodeJS.Platform = process.platform,
+  local = true
 ): void {
+  if (local) {
+    prependTerminalPath(env)
+  }
   delete env.ORCA_MANAGED_AGENT_PATH
   // Opening a terminal isn't use of an agent, so this reads the folders without the use hook.
   const folders = MANAGED_AGENT_CLI_IDS.flatMap((agent) => {
@@ -174,4 +178,13 @@ export function appendManagedAgentDirsToChildPath(
   }
   // Startup files re-add them after a login profile rebuilds PATH.
   env.ORCA_MANAGED_AGENT_PATH = folders.join(separator)
+}
+
+function prependTerminalPath(env: Record<string, string>) {
+  if (env.ORCA_TERMINAL_BIN && env.ORCA_TERMINAL_ROUTE) {
+    const key = resolvePathEnvKey(env, process.platform)
+    env[key] = [env.ORCA_TERMINAL_BIN, env[key]]
+      .filter(Boolean)
+      .join(process.platform === 'win32' ? ';' : ':')
+  }
 }

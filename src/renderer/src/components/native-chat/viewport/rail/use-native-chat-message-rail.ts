@@ -63,9 +63,6 @@ export function useNativeChatMessageRail({
   outline?: readonly NativeChatRailOutlineEntry[] | null
 }): NativeChatMessageRailState {
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [wideEnough, setWideEnough] = useState(true)
-  const [maxTicks, setMaxTicks] = useState(NATIVE_CHAT_RAIL_MAX_TICKS)
-
   const previousItemsRef = useRef<readonly NativeChatRailItem[]>([])
   // Rail rows are the user's prompts, which streamed reply text never changes.
   const laidOut = stageBesideStreamedText(slots)
@@ -159,27 +156,6 @@ export function useNativeChatMessageRail({
     }
   }, [items, readActiveId])
 
-  // CSS @container owns transcript horizontal padding; measure only sizes the rail overlay.
-  useLayoutEffect(() => {
-    const element = scrollRef.current
-    if (!element || typeof ResizeObserver === 'undefined') {
-      return
-    }
-    const measure = (): void => {
-      if (element.clientWidth <= 0 || element.clientHeight <= 0) {
-        return
-      }
-      setWideEnough(element.clientWidth >= NATIVE_CHAT_RAIL_MIN_WIDTH_PX)
-      setMaxTicks(nativeChatRailTickCapacity(element.clientHeight))
-    }
-    measure()
-    const observer = new ResizeObserver(() => flushSync(measure))
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [scrollRef])
-
-  const [previewId, setPreviewId] = useState<string | null>(null)
-  const [focusId, setFocusId] = useState<string | null>(null)
   // Jumps that do not move the view fire no scroll event; schedule their landing read here.
   const onActivate = useCallback(
     (id: string) => {
@@ -189,6 +165,60 @@ export function useNativeChatMessageRail({
     },
     [scheduleRead]
   )
+  const capacity = useNativeChatRailCapacity(scrollRef)
+  return useNativeChatRailPresentation({ capacity, items, turnRows, activeId, onActivate })
+}
+
+/** Zero hides the rail. A terminal can wait for the first measurement before opening a transcript. */
+export function useNativeChatRailCapacity(
+  scrollRef: React.RefObject<HTMLDivElement | null>,
+  initial = NATIVE_CHAT_RAIL_MAX_TICKS
+): number {
+  const [capacity, setCapacity] = useState(initial)
+  useLayoutEffect(() => {
+    const element = scrollRef.current
+    if (!element) {
+      return
+    }
+    const measure = (): void => {
+      if (element.clientWidth <= 0 || element.clientHeight <= 0) {
+        return
+      }
+      setCapacity(
+        element.clientWidth >= NATIVE_CHAT_RAIL_MIN_WIDTH_PX
+          ? nativeChatRailTickCapacity(element.clientHeight)
+          : 0
+      )
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') {
+      return
+    }
+    const observer = new ResizeObserver(() => flushSync(measure))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [scrollRef])
+  return capacity
+}
+
+/** Both views share keyboard focus, sampling and live reply previews. */
+export function useNativeChatRailPresentation({
+  capacity,
+  items,
+  turnRows,
+  activeId,
+  onActivate
+}: {
+  capacity: number
+  items: readonly NativeChatRailItem[]
+  turnRows: NativeChatRailTurnRows
+  activeId: string | null
+  onActivate: (id: string) => void
+}): NativeChatMessageRailState {
+  const wideEnough = capacity > 0
+  const maxTicks = capacity || NATIVE_CHAT_RAIL_MAX_TICKS
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const [focusId, setFocusId] = useState<string | null>(null)
   // The hovered turn is found on the saved rows, then its reply read from the newest rows within it.
   const savedRows = projectionBesideStreamedText(turnRows.messages)
   const { turnKeys } = turnRows

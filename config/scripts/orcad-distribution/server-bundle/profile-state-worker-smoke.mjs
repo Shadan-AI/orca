@@ -10,9 +10,13 @@ import { runProcessSync } from '@orca/process-host'
 import { describeProcessFailure } from '../../tool-invocation/process-failure-message.mjs'
 import {
   ORCAD_PROFILE_PREFLIGHT_FLAG,
+  ORCAD_STARTUP_PREFLIGHT_FLAG,
   parseOrcadProfilePreflight
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-profile-preflight.ts'
-import { ORCAD_SERVER_ENTRY_FILENAME } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import {
+  ORCAD_LAUNCHER_FILENAME,
+  ORCAD_SERVER_ENTRY_FILENAME
+} from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { NODE_RUNTIME_PIN } from '../../../../src/shared/node-runtime/node-runtime-pin.ts'
 
 async function initializeFixture(directory, databasePath, profileId) {
@@ -87,23 +91,30 @@ function runWorker(entry, workerData, steps, timeoutMs) {
 /** Exercise the shipped entries and copied state before publishing their content version. */
 export async function smokeProfileStateWorkers(outDir, { timeoutMs = 30_000, runtimePath } = {}) {
   if (runtimePath) {
-    const nonce = randomUUID()
-    const result = runProcessSync({
-      program: runtimePath,
-      args: [join(outDir, ORCAD_SERVER_ENTRY_FILENAME), ORCAD_PROFILE_PREFLIGHT_FLAG, nonce],
-      env: { ...process.env, ORCA_BACKGROUND_LAUNCH: '1' },
-      timeoutMs,
-      maxOutputBytes: 64 * 1024
-    })
-    if (result.code !== 0 || result.timedOut || result.outputTruncated) {
-      throw new Error(
-        `Packaged profile runtime preflight failed: ${describeProcessFailure(result)}`
+    function preflight(entry, flag, expectedVersion) {
+      const nonce = randomUUID()
+      const result = runProcessSync({
+        program: runtimePath,
+        args: [join(outDir, entry), flag, nonce],
+        env: { ...process.env, ORCA_BACKGROUND_LAUNCH: '1' },
+        timeoutMs,
+        maxOutputBytes: 64 * 1024
+      })
+      if (result.code !== 0 || result.timedOut || result.outputTruncated) {
+        throw new Error(`Packaged ${flag} failed: ${describeProcessFailure(result)}`)
+      }
+      return parseOrcadProfilePreflight(
+        result.stdout,
+        nonce,
+        {
+          runtime: 'node',
+          runtimeVersion: NODE_RUNTIME_PIN.version
+        },
+        expectedVersion
       )
     }
-    parseOrcadProfilePreflight(result.stdout, nonce, {
-      runtime: 'node',
-      runtimeVersion: NODE_RUNTIME_PIN.version
-    })
+    const full = preflight(ORCAD_SERVER_ENTRY_FILENAME, ORCAD_PROFILE_PREFLIGHT_FLAG)
+    preflight(ORCAD_LAUNCHER_FILENAME, ORCAD_STARTUP_PREFLIGHT_FLAG, full.artifactVersion)
     return
   }
   const directory = mkdtempSync(join(tmpdir(), 'orca-profile-worker-smoke-'))

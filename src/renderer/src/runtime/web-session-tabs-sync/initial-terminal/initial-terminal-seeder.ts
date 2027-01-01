@@ -1,3 +1,4 @@
+import { isBotPage } from '@/components/bots/bot-workspace'
 import { useAppStore } from '../../../store/index'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { isFrameDrawnServerWorkspace } from '../frame-drawn/frame-drawn-server-workspace-set'
@@ -71,6 +72,8 @@ export function createInitialTerminalSeeder(
   const seed = async (): Promise<void> => {
     const state = useAppStore.getState()
     if (
+      // Bot Home supplies the first chat. The host can report zero tabs before it arrives.
+      isBotPage(worktreeId) ||
       state.tabsByWorktree[worktreeId]?.length ||
       isEmptyWorkspaceDefaultSurfacePending(worktreeId) ||
       hasSplitLandingGroup(state, worktreeId) ||

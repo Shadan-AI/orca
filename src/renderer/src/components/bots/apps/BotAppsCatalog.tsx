@@ -1,5 +1,9 @@
 // Add apps' body: the header, the search, the chips and the list they filter, or the step an Add opened.
 import React, { useCallback, useRef, useState } from 'react'
+import { BotDatabaseApps, BotDatabaseForm } from './BotDatabaseApps'
+import type { DatabaseEngine } from '../../../../../shared/rpc-contract/bot-database-params'
+import { botCreationHostId, ownBotHost } from '@/lib/bot-hosts'
+import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -47,6 +51,7 @@ import { botMcpAppLine } from '../../../../../shared/bots/bot-app-lines'
 
 /** Where Add leads when it isn't Orca's own connector setup, which opens in its own dialog. */
 export type BotAppsStep =
+  | { kind: 'database'; engine: DatabaseEngine }
   | { kind: 'webhooks' }
   | { kind: 'mcp'; app: Extract<BotDirectApp, { route: 'mcp' }> }
   | { kind: 'custom' }
@@ -85,11 +90,18 @@ export function BotAppsCatalog({
   const startupErrorOf = (id: BotConnector['id']) =>
     localConnectorStartupError(id === 'lark' ? lark : id === 'telegram' ? telegram : null)
   const composio = useComposioBot(bot)
-  const [view, setView] = useState<BotAppsView>('all')
+  type View = BotAppsView | 'database'
+  const shared = useSharedBotHostOf(bot.hostId)
+  const databases =
+    window.frameElement?.hasAttribute('data-world-databases') &&
+    !shared &&
+    bot.hostId === botCreationHostId(ownBotHost().hostId) &&
+    ['codex', 'claude', 'codebuddy'].includes(bot.agent)
+  const [view, setView] = useState<View>('all')
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const switchView = (next: BotAppsView): void => {
+  const switchView = (next: View): void => {
     if (listRef.current) {
       listRef.current.scrollTop = 0
     }
@@ -182,6 +194,11 @@ export function BotAppsCatalog({
   }
   const back = (): void => setStep(null)
 
+  if (step?.kind === 'database' && databases) {
+    return (
+      <BotDatabaseForm key={bot.id} bot={bot} engine={step.engine} onBack={back} onClose={close} />
+    )
+  }
   if (step?.kind === 'webhooks') {
     return (
       <WebhooksStep
@@ -304,7 +321,7 @@ export function BotAppsCatalog({
       onAddByUrl={addByUrl}
     />
   )
-  const pickView = (next: BotAppsView): void => {
+  const pickView = (next: View): void => {
     switchView(next)
     setQuery('')
   }
@@ -336,30 +353,45 @@ export function BotAppsCatalog({
         </Button>
       }
       chips={
-        <BotAppsChips
+        <BotAppsChips<BotAppCategory | 'database'>
           view={view}
           onView={pickView}
-          categories={categories}
-          categoryName={botAppCategoryName}
+          categories={databases ? ['database', ...categories] : categories}
+          categoryName={(category) =>
+            category === 'database'
+              ? t('bots.companion.database', 'Databases')
+              : botAppCategoryName(category)
+          }
         />
       }
       listRef={listRef}
     >
-      <BotAppsList
-        bot={bot}
-        view={view}
-        query={query}
-        direct={direct}
-        renderDirect={directRow}
-        custom={custom}
-        onCustom={(id) => setStep({ kind: id === 'url' ? 'custom' : 'webhooks' })}
-        added={added}
-        onManage={manage}
-        composio={composio}
-        composioActions={composioActions}
-        onBrowseAll={browseAll}
-        noMatch={noMatch}
-      />
+      {view === 'database' ? (
+        databases && (
+          <BotDatabaseApps
+            key={bot.id}
+            bot={bot}
+            query={query}
+            onAdd={(engine) => setStep({ kind: 'database', engine })}
+          />
+        )
+      ) : (
+        <BotAppsList
+          bot={bot}
+          view={view}
+          query={query}
+          direct={direct}
+          renderDirect={directRow}
+          custom={custom}
+          onCustom={(id) => setStep({ kind: id === 'url' ? 'custom' : 'webhooks' })}
+          added={added}
+          onManage={manage}
+          composio={composio}
+          composioActions={composioActions}
+          onBrowseAll={browseAll}
+          noMatch={noMatch}
+        />
+      )}
     </AppsCatalogFrame>
   )
 }

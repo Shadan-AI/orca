@@ -1,3 +1,4 @@
+import { managedDeliveryRefusal } from './structured-agent-session-delivery-input'
 import type {
   StructuredAgentSessionProviderChild,
   StructuredAgentSessionHostSession
@@ -103,6 +104,11 @@ export async function assertStructuredAgentSessionInputReady(input: {
       ...words,
       rejection: { ...words.rejection, neverReachedAgent: true }
     })
+  }
+  if (binding.gatewayRetries?.delete(next.clientMessageId)) {
+    throw new StructuredAgentSessionInputNotAdmitted(
+      managedDeliveryRefusal('旧会话仍有工作未完成，暂时无法切换模型网关。请等待完成后重试。')
+    )
   }
   if (waits) {
     throw new StructuredAgentSessionInputNotAdmitted({

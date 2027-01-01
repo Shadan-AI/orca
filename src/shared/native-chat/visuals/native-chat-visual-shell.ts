@@ -220,13 +220,14 @@ export function buildNativeChatVisualDocument(args: {
   theme: NativeChatVisualTheme
   /** Only true when no local host images were resolved for this page; defaults false (fail-closed). */
   allowExternalOrigins?: boolean
+  /** Host-built controls only. The visual's own markup never receives the bootstrap nonce. */
+  frameBootstrap?: (channel: string) => string
 }): string {
   const scheme = args.theme.colorScheme === 'dark' ? 'dark' : 'light'
   const allowExternal = args.allowExternalOrigins === true
-  const scriptNonce = allowExternal ? null : newNativeChatVisualChannel()
-  const csp = allowExternal
-    ? NATIVE_CHAT_VISUAL_CSP
-    : nativeChatVisualIsolatedCsp(scriptNonce ?? undefined)
+  const scriptNonce = allowExternal ? undefined : newNativeChatVisualChannel()
+  const csp = allowExternal ? NATIVE_CHAT_VISUAL_CSP : nativeChatVisualIsolatedCsp(scriptNonce)
+  const controls = args.frameBootstrap ? `;\n${args.frameBootstrap(args.channel)}` : ''
   const scriptOpen = scriptNonce ? `<script nonce="${scriptNonce}">` : '<script>'
   return `<!doctype html>
 <html class="${scheme}">
@@ -237,7 +238,7 @@ ${INERT_BASE}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="orca-visual-theme">${nativeChatVisualThemeCss(args.theme)}</style>
 <style>${BASE_CSS}</style>
-${scriptOpen}${bootstrapScript(args.channel)}</script>
+${scriptOpen}${bootstrapScript(args.channel)}${controls}</script>
 </head>
 ${args.html}`
 }

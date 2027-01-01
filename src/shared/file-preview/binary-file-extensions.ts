@@ -1,3 +1,4 @@
+import { OFFICE_EXTENSIONS } from './office-file'
 import { IMAGE_FILE_EXTENSIONS } from './image-mime-types'
 
 // Keep SVG out of binary extensions because editors open it as source text.
@@ -29,13 +30,8 @@ const NON_IMAGE_BINARY_EXTENSIONS = [
   '.wav',
   '.webm',
   // Documents
-  '.doc',
-  '.docx',
+  ...OFFICE_EXTENSIONS,
   '.pdf',
-  '.ppt',
-  '.pptx',
-  '.xls',
-  '.xlsx',
   // Fonts
   '.eot',
   '.otf',

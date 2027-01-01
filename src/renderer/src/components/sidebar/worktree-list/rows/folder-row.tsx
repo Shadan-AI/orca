@@ -1,3 +1,4 @@
+import { WorkspaceHistoryRows } from '../../project-views/ConversationRows'
 import React from 'react'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import type { AppState } from '@/store/types'
@@ -188,6 +189,7 @@ export function renderFolderWorkspaceOption(args: {
           <FolderPathStatusIndicator status={pathStatus} />
         </div>
       </div>
+      <WorkspaceHistoryRows tree={folderWorktree} />
     </div>
   )
 }

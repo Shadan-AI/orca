@@ -1,3 +1,4 @@
+import { isManagedSession } from '../../shared/bots/managed-session-identity'
 // The model and options a bot's new conversation starts on.
 import type { Bot } from '../../shared/bot-types'
 import { botLaunchSeedOptions } from '../../shared/bots/bot-launch'
@@ -30,6 +31,26 @@ export function botStartOptions(
     ...explicitStructuredLaunchSeedOptions(settings(), bot.agent),
     ...own
   }
+}
+
+export function checkedBotStartOptions(
+  settings: () => LaunchSettings,
+  bot: Pick<Bot, 'agent' | 'launch'>,
+  background: boolean,
+  sessionId: string
+) {
+  const saved = botStartOptions(settings, bot, background)
+  const launch = supportedStructuredSeedOptions(bot.agent, saved)
+  const dropped = Object.keys(saved).filter((key) => !(key in launch))
+  if (dropped.length && isManagedSession(sessionId)) {
+    throw new Error('MODEL_CHANGED')
+  }
+  if (dropped.length) {
+    console.warn(
+      `[bots] ${bot.agent} no longer offers ${dropped.join(', ')}; starting without them`
+    )
+  }
+  return launch
 }
 
 export function botEffectiveLaunchOptions(

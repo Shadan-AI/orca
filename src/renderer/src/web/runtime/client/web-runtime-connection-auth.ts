@@ -126,7 +126,7 @@ export class WebRuntimeConnectionAuth {
     handshake: PairedE2EEClientHandshake
     beginMigration: () => void
     call: (method: string, params?: unknown) => Promise<RuntimeRpcResponse<unknown>>
-    reconnect: () => void
+    reconnect: (result: 'migrated' | 'unavailable') => void
   }): boolean {
     const plan = this.plan
     if (plan?.kind !== 'migrate') {

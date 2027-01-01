@@ -1,3 +1,4 @@
+import { useProjectTabRequest } from './create-menu/project-tab-request'
 import React, { useCallback, useMemo } from 'react'
 import { useTabStripOverflowNavigation } from './strip/tab-strip-overflow-navigation'
 import { useTabStripDragScrollHandlers } from './strip/tab-strip-drag-scroll'
@@ -65,6 +66,7 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
   const botGroup = useBotGroupForWorkspace(worktreeId)
   useSharedBotHosts()
   const createMenu = useTabBarCreateMenuShell()
+  useProjectTabRequest(worktreeId, runtime.resolvedGroupId, createMenu.setNewTabMenuOpen)
   const projectedItems = useTabBarItemProjection({
     props,
     resolvedGroupId: runtime.resolvedGroupId,

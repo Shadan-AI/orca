@@ -1,3 +1,5 @@
+import * as botTools from './claude-managed-tools'
+import { managedSupervisor, ownerNative } from '../../../bots/managed/managed-session'
 import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
 import {
@@ -113,6 +115,8 @@ export function claudeStructuredLaunchPart(
 ): StructuredAgentLaunchPartResolver<ClaudeStructuredLaunch> {
   return async (basis, identity) => {
     const { record } = basis
+    const managed = botTools.supervisedClaudeSession(record.sessionId, basis.readOnly)
+    const restricted = managed && !ownerNative(record.sessionId)
     const keptAccountHome = keptClaudeAgentAccountHome(record)
     const accountHome = keptAccountHome ?? requireLegacyAgentSessionAccountHome(record.accountHome)
     const router = getClaudeProfileRouter()
@@ -172,6 +176,9 @@ export function claudeStructuredLaunchPart(
     noteClaudeMcpConfigRefused(refused.mcpConfig)
     // Refused, Orca's servers go nowhere this launch, so no list edit is this chat's.
     noteSessionIgnoresHostMcp(basis.record.sessionId, refused.mcpConfig)
+    if (managed && refused.mcpConfig && managedSupervisor().tools(record.sessionId).length) {
+      throw new Error('TOOL_FORBIDDEN')
+    }
     const linked = await basis.linkedSkills()
     const discovery = claudeDiscoveryOptions({
       configuredArgs: launchArgs,
@@ -189,6 +196,9 @@ export function claudeStructuredLaunchPart(
     const resumeCheck = {
       router,
       recordHome: accountHome.path,
+      ...(managed && head
+        ? { supervised: { sessionId: record.sessionId, previous: head.nativeId } }
+        : {}),
       cwd,
       hasTranscript,
       followDesktopSelection
@@ -200,7 +210,7 @@ export function claudeStructuredLaunchPart(
         leafUuid,
         providerSessionId,
         claudeConfigDir,
-        ephemeral: basis.toolFree
+        ephemeral: basis.toolFree && !managed
       }))
     // Fixed homes can be checked before the final account-routing recheck.
     const resumedWithoutRouter =
@@ -252,6 +262,7 @@ export function claudeStructuredLaunchPart(
     const delivered = await deliverHostMcpServers(record.sessionId, 'Claude Code', offered, () =>
       claudeOwnServerNames(launchEnv.CLAUDE_CONFIG_DIR?.trim() || null, cwd)
     )
+    const database = await botTools.offerDatabase(record.sessionId, basis, flags)
     void forgetClaudeNeedsAuth(launchHome, delivered.hostNames)
     return {
       launch: {
@@ -261,17 +272,25 @@ export function claudeStructuredLaunchPart(
         accountRecipe,
         options: {
           ...CLAUDE_STRUCTURED_BASE_OPTIONS,
-          ...permission,
-          ...discovery,
-          ...(await claudeBotSessionOptions(basis, linked.projects, delivered, flags)),
-          ...(promptSuggestions ? { promptSuggestions } : {}),
-          extraArgs: {
-            ...discovery.extraArgs,
-            ...CLAUDE_STRUCTURED_BASE_OPTIONS.extraArgs,
-            ...permission.extraArgs,
-            ...thinkingDisplayArgs,
-            ...chromeArgs
-          },
+          ...(restricted
+            ? botTools.supervisedClaudeOptions(
+                record.sessionId,
+                await basis.instructions(null),
+                CLAUDE_STRUCTURED_BASE_OPTIONS.extraArgs
+              )
+            : {
+                ...permission,
+                ...discovery,
+                ...(await claudeBotSessionOptions(basis, linked.projects, delivered, flags)),
+                ...(promptSuggestions ? { promptSuggestions } : {}),
+                extraArgs: {
+                  ...discovery.extraArgs,
+                  ...CLAUDE_STRUCTURED_BASE_OPTIONS.extraArgs,
+                  ...permission.extraArgs,
+                  ...thinkingDisplayArgs,
+                  ...chromeArgs
+                }
+              }),
           // Claude owns where a resumed conversation continues; the stored leaf is Orca's bookkeeping.
           ...(resumesTranscript
             ? { resume: providerSessionId }
@@ -286,13 +305,16 @@ export function claudeStructuredLaunchPart(
         continuesChain,
         readOnly: basis.readOnly,
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
-        ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
+        ...(database ? { database: true as const } : {}),
+        ...(delivered.appBound || managed || database ? { appBoundGrants: true as const } : {}),
         ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),
         ...(fork && head && !continuesChain
           ? { forkedFromKey: agentSessionProviderHandleKey(head) }
           : {})
       },
-      env: withSessionMcpToolsEnv(baseEnv, delivered),
+      env: restricted
+        ? { ...baseEnv, ...botTools.restrictedClaudeEnv }
+        : withSessionMcpToolsEnv(baseEnv, delivered),
       inheritedEnvToDelete: refused.envToDelete,
       // The agent runtime follows Orca's CLI directory on PATH so another orca cannot shadow it.
       cliRuntimeCommand: command

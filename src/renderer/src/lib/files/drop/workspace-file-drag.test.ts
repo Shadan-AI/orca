@@ -1,3 +1,8 @@
+import {
+  hasChatFileDragType,
+  readChatFileDragPaths,
+  writeProjectFolderDrag
+} from './chat-file-drag'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   clearActiveWorkspaceFileDragForTest,
@@ -27,6 +32,23 @@ function createFakeDataTransfer(): Pick<DataTransfer, 'getData' | 'setData' | 't
 describe('workspace file drag authentication boundary', () => {
   afterEach(() => {
     clearActiveWorkspaceFileDragForTest()
+  })
+
+  it('keeps a project root out of move payloads and invalidates its reference on drag end', () => {
+    const transfer = Object.assign(createFakeDataTransfer(), { effectAllowed: 'all' as const })
+    writeProjectFolderDrag(transfer, '/example/root', {
+      executionHostId: 'local',
+      workspaceId: 'main'
+    })
+    expect(hasChatFileDragType(transfer)).toBe(true)
+    expect(readChatFileDragPaths(transfer)).toMatchObject({
+      status: 'accepted',
+      paths: ['/example/root']
+    })
+    expect(hasWorkspaceFileDragType(transfer)).toBe(false)
+    expect(readWorkspaceFileDragPaths(transfer)).toMatchObject({ status: 'accepted', paths: [] })
+    clearActiveWorkspaceFileDragForTest()
+    expect(readChatFileDragPaths(transfer)).toMatchObject({ status: 'accepted', paths: [] })
   })
 
   it('rejects forged MIME payloads that did not originate from an active internal drag', () => {

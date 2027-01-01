@@ -1,37 +1,16 @@
+import type { AutomaticPaneMoveDeps } from './automatic-pane-move-deps'
+import { gatewayPane } from '../../../bots/managed/model-gateway'
 import { NATIVE_CHAT_USAGE_LIMIT_CONTINUE_MESSAGE } from '../../../../shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import { withTimeout } from '../../../../shared/concurrency/promise-timeout-fallback'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import type { AgentProviderSessionMetadata } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { AgentPhase } from '../../../../shared/agent-status/lifecycle/agent-transitions'
 import type {
   AutomaticSwitchProvider,
   AutomaticSwitchTerminalAdapter,
   AutomaticSwitchTerminalPane
 } from '../../../providers/accounts/automatic-switch-adapter'
-import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
-import type { AgentPaneRestartResult } from './restart-agent-pane-in-place'
 import { AutomaticPaneHolderStore } from './automatic-pane-holders'
 
-export type AutomaticPaneMoveDeps = {
-  isSwitchingEnabled: () => boolean
-  continuesAfterUsageLimit?: () => boolean
-  beforeIdleMove?: (paneKey: string) => Promise<void>
-  phaseOf: (paneKey: string) => AgentPhase
-  restartRefusalBeforeStop: (pty: RuntimePtyWorktreeRecord) => string | null
-  restartAgentPaneInPlace: (
-    ptyId: string,
-    session: {
-      agent: TuiAgent
-      providerSession: AgentProviderSessionMetadata | null
-      followupPrompt?: string
-      followupBeforePaste?: (ptyId: string) => Promise<string | undefined>
-      alreadyAtRest?: boolean
-      useSelectedAccount?: true
-    },
-    stillCurrent: () => boolean | Promise<boolean>,
-    beforeStop: (current: RuntimePtyWorktreeRecord) => boolean
-  ) => Promise<AgentPaneRestartResult>
-}
+export type { AutomaticPaneMoveDeps } from './automatic-pane-move-deps'
 
 export function isAgentPaneIdlePhase(phase: AgentPhase): boolean {
   return phase === 'rest' || phase === 'done'
@@ -145,6 +124,9 @@ export class AutomaticPaneMover {
           return false
         }
         const account = terminal.paneAccount(pane)
+        if (gatewayPane(pane.paneKey)) {
+          return false
+        }
         // Check cheap refusals BEFORE enumerating the provider's panes for shared-session detection.
         if (
           account === undefined ||
@@ -195,6 +177,9 @@ export class AutomaticPaneMover {
     const { holders } = snapshot
     let superseded = false
     for (const pane of panes) {
+      if (gatewayPane(pane.paneKey)) {
+        continue
+      }
       if (!this.deps.isSwitchingEnabled()) {
         this.holders.clear(provider)
         clear()

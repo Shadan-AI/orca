@@ -28,8 +28,11 @@ function chat(chatId: string, tab: boolean, workers: string[]): BotChatTreeChat 
   }
 }
 
-// 'greeting' has a tab here; 'elsewhere' has none (the other person's chat), yet its workers run.
-const CHATS = [chat('greeting', true, ['mine']), chat('elsewhere', false, ['theirs-1', 'theirs-2'])]
+// 'greeting' has a tab here; 'elsewhere' has ended, yet its workers run.
+const CHATS = [
+  chat('greeting', true, ['mine']),
+  { ...chat('elsewhere', false, ['theirs-1', 'theirs-2']), origin: 'home' as const, closed: true }
+]
 const WORKSPACE_CHATS = { mine: 'greeting', 'theirs-1': 'elsewhere', 'theirs-2': 'elsewhere' }
 const WORKSPACES = [{ id: 'theirs-1' }, { id: 'mine' }, { id: 'theirs-2' }]
 
@@ -62,7 +65,11 @@ describe('buildBotSidebarTree', () => {
 // A kept-open worker: its Dispatch settled in a side chat with no tab here, while its agent works again.
 describe('buildBotSidebarTree with the viewer’s live lines', () => {
   const home = (chatId = 'home'): BotChatTreeChat => ({ ...chat(chatId, true, []), origin: 'home' })
-  const source = (tab = false) => chat('source', tab, [])
+  const source = (tab = false) => ({
+    ...chat('source', tab, []),
+    origin: 'home' as const,
+    closed: !tab
+  })
 
   function view(opts: {
     lineLive?: ReadonlyMap<string, 0 | 1>
@@ -93,7 +100,7 @@ describe('buildBotSidebarTree with the viewer’s live lines', () => {
     ...tree.stray.map((l) => l.id)
   ]
 
-  it('lists a live line whose chat has no tab under Home Chat, noted as from a closed chat', () => {
+  it('lists a live line whose chat ended under Home Chat, noted as from a closed chat', () => {
     const tree = view({ lineLive: new Map([['kept', 1]]), homeOpen: true })
     expect(linesOf(tree)).toEqual([['home', ['kept']]])
     expect(tree.notes.get('kept')).toBe('from-closed-chat')
@@ -148,7 +155,7 @@ describe('buildBotSidebarTree with the viewer’s live lines', () => {
     expect(tree.chats[0]?.trailing).toEqual({ kind: 'summary', counts: { waiting: 0, running: 1 } })
   })
 
-  it('keeps an idle line whose chat has no tab hidden, unless it is open', () => {
+  it('keeps an idle line whose chat ended hidden, unless it is open', () => {
     const idle = view({ homeOpen: true })
     expect(linesOf(idle)).toEqual([['home', []]])
     expect(idle.stray).toEqual([])
@@ -157,8 +164,16 @@ describe('buildBotSidebarTree with the viewer’s live lines', () => {
     expect(open.stray.map((l) => l.id)).toEqual(['kept'])
   })
 
-  it('leaves a live line under its own chat while that chat has a tab', () => {
-    const tree = view({ lineLive: new Map([['kept', 1]]), tab: true, homeOpen: true })
+  it.each([
+    [false, true],
+    [false, false],
+    [true, false]
+  ])('preserves the original chat and worker with tab=%s, closed=%s', (tab, closed) => {
+    const tree = view({
+      chats: [home(), { ...chat('source', tab, []), closed }],
+      lineLive: new Map([['kept', 1]]),
+      homeOpen: true
+    })
     expect(linesOf(tree)).toEqual([
       ['home', []],
       ['source', ['kept']]
@@ -173,7 +188,10 @@ describe('buildBotSidebarTree with the viewer’s live lines', () => {
       workspaceChats: { 'their-line': 'theirs' },
       homeOpen: true
     })
-    expect(linesOf(tree)).toEqual([['home', []]])
+    expect(linesOf(tree)).toEqual([
+      ['home', []],
+      ['theirs', ['their-line']]
+    ])
     expect(tree.chats[0]?.trailing).not.toMatchObject({ kind: 'summary' })
   })
 

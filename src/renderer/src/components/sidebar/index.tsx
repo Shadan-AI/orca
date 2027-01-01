@@ -11,6 +11,7 @@ import {
 import { useAppStore } from '@/store/index'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
+import { ProjectViewSwitch, useProjectView } from './project-views/ProjectViewSwitch'
 import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
@@ -236,9 +237,15 @@ function Sidebar({
       </React.Suspense>
     </SidebarBotsSplit>
   ) : null
+  const projectView = useProjectView()
+  const showProjectChats = isPairedWebClientWindow() && projectView.view === 'chats'
   const projectsSection = (
     <React.Fragment key="projects">
       <SidebarHeader
+        projectViewSwitch={
+          isPairedWebClientWindow() ? <ProjectViewSwitch {...projectView} /> : undefined
+        }
+        showProjectChats={showProjectChats}
         activityInbox={activityInbox}
         activityBadgeTarget={setAgentBadgeTarget}
         activityTooltipTarget={setAgentBadgeTooltipTarget}
@@ -281,12 +288,13 @@ function Sidebar({
             <>
               <LocalGitToolchainScanBanner />
               <WslSidebarAskSlot />
-              <StartupWorktreeRefreshStatus />
+              {!showProjectChats && <StartupWorktreeRefreshStatus />}
               <WorktreeCardsIntroNotice />
             </>
           )}
           <SidebarProjectsListSlot botsShown={botsShown} collapsed={projectsCollapsed}>
             <WorktreeList
+              showProjectChats={showProjectChats}
               scrollOffsetRef={worktreeScrollOffsetRef}
               scrollAnchorRef={worktreeScrollAnchorRef}
               workspaceBoardOpen={workspaceBoardOpen}

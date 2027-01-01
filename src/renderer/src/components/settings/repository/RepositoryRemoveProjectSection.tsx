@@ -1,7 +1,10 @@
+import { useProjectCollection } from '@/components/sidebar/project-views/use-project-collection'
+import { RemoveCollectionDialog } from '@/components/sidebar/project-views/RemoveCollectionDialog'
 import { useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
 import {
+  getRepoExecutionHostId,
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
@@ -130,6 +133,7 @@ export function RepositoryRemoveProjectSection({
   onClose?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const collection = useProjectCollection(repo.id, getRepoExecutionHostId(repo))
   const [dialogOpen, setDialogOpen] = useState(!searchEntry)
   const closeDialog = () => {
     setDialogOpen(false)
@@ -165,7 +169,11 @@ export function RepositoryRemoveProjectSection({
   )
   const groups = useMemo(() => groupSetupsByHost(setups, hostLabels), [setups, hostLabels])
   const hostCount = new Set(setups.map((setup) => setup.hostId)).size
-  const description = getRemoveProjectDescription(removalScope, t)
+  const description = collection
+    ? t('sidebar.projectView.review', 'Review which folders will be removed with {{name}}.', {
+        name: collection.project.displayName
+      })
+    : getRemoveProjectDescription(removalScope, t)
 
   const filesNote = removesRecipeVm
     ? t(
@@ -225,7 +233,7 @@ export function RepositoryRemoveProjectSection({
             {t('auto.components.settings.RepositoryRemoveProjectSection.removeButton', 'Remove…')}
           </Button>
         </div>
-        {groups.length > 0 ? (
+        {!collection && groups.length > 0 ? (
           <Collapsible>
             <CollapsibleTrigger asChild>
               <Button type="button" variant="ghost" size="xs" className="-ml-2">
@@ -244,6 +252,14 @@ export function RepositoryRemoveProjectSection({
     </SettingsGroup>
   ) : null
 
+  if (collection) {
+    return (
+      <>
+        {card}
+        {dialogOpen && <RemoveCollectionDialog plan={collection} close={closeDialog} />}
+      </>
+    )
+  }
   return (
     <>
       {card}

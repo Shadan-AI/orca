@@ -1,3 +1,4 @@
+import { registerManagedInput } from '../../../bots/managed/managed-session'
 import { SHARE_BY_ENVELOPE_SESSION } from '../../../../shared/bots/bot-share-rpc-methods'
 import { defineMethod } from '../core'
 import { assertBotGroupSessionAccess } from '../../../bots/bot-group-session-access'
@@ -15,6 +16,7 @@ export const STRUCTURED_AGENT_SESSION_CANCEL_METHOD = defineMethod({
   params: CancelParams,
   handler: async (params, ctx) => {
     assertBotGroupSessionAccess(ctx.runtime, params.envelope.sessionId)
+    await registerManagedInput(params.envelope, ctx.caller, 'cancel', params)
     return requireStructuredCleanupHost(ctx).cancel(callerFor(ctx), params)
   }
 })

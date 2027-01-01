@@ -179,6 +179,7 @@ import {
   BotSlackIconUpload,
   BotSlackIconWanted
 } from './bot-avatar-params'
+import { BotDatabaseManage } from './bot-database-params'
 import {
   BotOfferKey,
   BotRemoteOfferReceipt,
@@ -1501,6 +1502,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.connectors': BotConnectors,
   'bots.create': BotCreate,
   'bots.createOffer': BotCreateOfferRequest,
+  'bots.database.manage': BotDatabaseManage,
   'bots.delete': BotDelete,
   'bots.discord.disconnect': BotDiscordGuild,
   'bots.discord.guilds': null,

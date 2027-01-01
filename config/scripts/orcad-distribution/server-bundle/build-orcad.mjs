@@ -2,6 +2,7 @@
 // Package the server separately from its compatibility launcher.
 import { fork, spawnSync } from 'node:child_process'
 import { build } from 'esbuild'
+import { orcadSourceDigest } from './orcad-source-digest.mjs'
 import {
   buildOrcadEntry,
   buildOrcadCli,
@@ -79,6 +80,7 @@ import { resolveBuildSourceCommit } from '../../build-identity/build-source-comm
 const { darkBuildMarkers } = createRequire(import.meta.url)('../../../dark-build-switches.cjs')
 
 const ROOT = join(import.meta.dirname, '../../..', '..')
+const managedSource = existsSync(join(ROOT, '.git')) ? orcadSourceDigest(ROOT) : undefined
 const OUT_DIR = process.env.ORCAD_OUT_DIR
   ? resolve(process.env.ORCAD_OUT_DIR)
   : join(ROOT, 'out', 'orcad')
@@ -285,7 +287,8 @@ const cliPackage = {
   type: 'commonjs',
   private: true,
   version: cliVersion,
-  commit: resolveBuildSourceCommit()
+  commit: resolveBuildSourceCommit(),
+  managedSource
 }
 writeFileSync(join(OUT_DIR, ORCAD_CLI_PACKAGE_FILENAME), `${JSON.stringify(cliPackage)}\n`)
 const launcherResult = await buildOrcadLauncher(OUT_FILE)
@@ -314,6 +317,17 @@ const metafiles = [
   cliResult.metafile,
   ...childResults.map((child) => child.metafile)
 ]
+if (managedSource && managedSource !== orcadSourceDigest(ROOT)) {
+  throw new Error('Orca sources changed during bundling')
+}
+const serverInputs = Object.keys(result.metafile.inputs).map((file) => file.replaceAll('\\', '/'))
+if (serverInputs.some((file) => file.endsWith('/orcad-workbench-session.ts'))) {
+  throw new Error('Retired workbench transport in Orca server')
+}
+if (!serverInputs.some((file) => file.endsWith('/orcad-local-bots.ts'))) {
+  throw new Error('Orca server is missing managed Bot IPC')
+}
+
 const electronImporters = collectImporters(
   metafiles,
   (specifier) => specifier === 'electron' || specifier.startsWith('electron/')

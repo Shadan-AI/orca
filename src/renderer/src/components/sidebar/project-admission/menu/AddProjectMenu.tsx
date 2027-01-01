@@ -9,6 +9,9 @@ import {
 } from '../../host-admission/ssh/AddRemoteHostDialog'
 import type { AddRepoDialogEntryRequest } from '../dialog/add-repo-dialog-types'
 
+const WorkspaceFileDialog = lazyWithRetry(() => import('../../project-views/WorkspaceFileDialog'), {
+  reloadKey: 'workspace-file-dialog'
+})
 const LazyAddProjectMenuOpenContent = lazyWithRetry(
   () =>
     import('./AddProjectMenuOpenContent').then((module) => ({
@@ -58,6 +61,9 @@ export function AddProjectMenu({
   preserveWorkspaceBoardOpen = false,
   rowVariant = 'default'
 }: AddProjectMenuProps): React.JSX.Element {
+  const [fileHost, setFileHost] = useState<{ environmentId: string; hostLabel: string } | null>(
+    null
+  )
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const open = controlledOpen ?? uncontrolledOpen
   const [addRemoteHostMode, setAddRemoteHostMode] = useState<AddRemoteHostMode | null>(null)
@@ -98,6 +104,7 @@ export function AddProjectMenu({
         {open ? (
           <React.Suspense fallback={null}>
             <LazyAddProjectMenuOpenContent
+              onOpenFile={setFileHost}
               defaultHostId={defaultHostId}
               onOpenEntryRequest={onOpenEntryRequest}
               onBeforeLaunchAction={onBeforeLaunchAction}
@@ -115,6 +122,11 @@ export function AddProjectMenu({
           </React.Suspense>
         ) : null}
       </DropdownMenu>
+      {fileHost && (
+        <React.Suspense fallback={null}>
+          <WorkspaceFileDialog {...fileHost} onClose={() => setFileHost(null)} />
+        </React.Suspense>
+      )}
       {!onOpenRemoteHostDialog ? (
         <AddRemoteHostDialog mode={addRemoteHostMode} onOpenChange={handleRemoteHostModeChange} />
       ) : null}

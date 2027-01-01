@@ -96,14 +96,17 @@ export function useNativeChatResolvedPathAttachments({
   )
 
   const resolvedBatchIsCurrent = useCallback(
-    (resolvedPaths: ResolvedAttachmentPath[], quiet = false): boolean => {
-      if (resolvedPaths.some(({ destinationIsCurrent }) => destinationIsCurrent?.() === false)) {
+    (
+      { destinationIsCurrent, targetOwnerIsCurrent }: NativeChatResolvedPathOptions,
+      quiet = false
+    ): boolean => {
+      if (destinationIsCurrent?.() === false) {
         if (!quiet) {
           setNotice(nativeChatAttachmentOwnerChangedNotice())
         }
         return false
       }
-      if (resolvedPaths.some(({ targetOwnerIsCurrent }) => targetOwnerIsCurrent?.() === false)) {
+      if (targetOwnerIsCurrent?.() === false) {
         if (!quiet) {
           setNotice(nativeChatWorkspaceAttachmentMismatchNotice())
         }
@@ -123,7 +126,7 @@ export function useNativeChatResolvedPathAttachments({
     ) => {
       try {
         const current = batches.filter(({ paths }) => {
-          if (resolvedBatchIsCurrent(paths, intoScope)) {
+          if (resolvedBatchIsCurrent(paths[0], intoScope)) {
             return true
           }
           preserveNotice = true
@@ -151,7 +154,8 @@ export function useNativeChatResolvedPathAttachments({
               attached
           } else {
             const images = attachable.filter(
-              ({ path }) => acceptsImages && isAgentInlineImagePath(path)
+              ({ path, referenceOnly }) =>
+                !referenceOnly?.(path) && acceptsImages && isAgentInlineImagePath(path)
             )
             appendImageAttachments(images.map(({ path, connectionId }) => ({ path, connectionId })))
             filePaths.push(
@@ -220,12 +224,7 @@ export function useNativeChatResolvedPathAttachments({
         if (paths.length === 0 || disabledRef.current) {
           return
         }
-        if (
-          !resolvedBatchIsCurrent(
-            paths.map((path) => ({ path, ...pathOptions })),
-            !mountedRef.current
-          )
-        ) {
+        if (!resolvedBatchIsCurrent(pathOptions, !mountedRef.current)) {
           return
         }
         if (attachmentTargetBlocked(options.targetOwnerIsCurrent?.() === true)) {

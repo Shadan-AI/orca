@@ -179,6 +179,11 @@ export function claudeProviderFrameActivity(
 ): ProviderFrameActivityUpdate {
   const source = record(payload)
   if (kind === 'message:system:api_retry') {
+    if (source?.error_status === 401 || source?.error_status === 403) {
+      return textActivity(
+        source.error_status === 401 ? '认证失败（HTTP 401）' : '访问被拒绝（HTTP 403）'
+      )
+    }
     return mapProviderRetryTurnActivity({
       status: source?.error_status,
       error: source?.error,

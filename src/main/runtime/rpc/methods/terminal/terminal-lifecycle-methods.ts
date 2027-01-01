@@ -98,6 +98,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
         (canonicalWorktreeSelector, preAllocatedHandle) =>
           runtime.createTerminal(canonicalWorktreeSelector, {
             // A CLI command (typed or an agent's) or a window's create is the user's act.
+            terminalCaller: context.plugin ? undefined : context.caller,
             wslUserAct: true,
             command: params.command,
             terminalImageViewerSupported: terminalImageViewerSupported(context),

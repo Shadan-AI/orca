@@ -177,11 +177,15 @@ describe('fold: chats that claim a workspace id two physical workspaces share', 
     }
   )
 
-  // Chat B has no tab, so it lists no row; its shown worker is still evidence of a second host.
+  // Chat B is a retired Home, so it lists no row; its shown worker is still evidence of a second host.
   const withHiddenB = (bRuns: Run[]): BotChatTreeRead =>
     read(
       [{ id: 'a', chatId: 'chat-a', worktreeId: 'w', at: DAYS_AGO_3 }, ...bRuns],
-      CHATS.map((chat) => (chat.chatId === 'chat-b' ? { ...chat, tab: false } : chat))
+      CHATS.map((chat) =>
+        chat.chatId === 'chat-b'
+          ? { ...chat, origin: 'home' as const, closed: true, tab: false }
+          : chat
+      )
     )
 
   it('takes host evidence from a chat the sidebar does not list', () => {

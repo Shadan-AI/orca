@@ -10,7 +10,6 @@ import {
 } from '../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { installSiblingDir } from '../../shared/runtime/install-sibling-require'
 import { main } from './serve-startup/orcad-command-startup'
-import { resolveOrcadExitCode } from './serve-startup/orcad-exit-code'
 import { reserveServeStdoutForReadiness } from '../server/serve-stdout-boundary'
 import {
   evaluateOrcadNativePreflightReport,
@@ -25,8 +24,7 @@ import {
   confirmBundledOrcadStartupQualified,
   discardBundledOrcadStartupQualification,
   forgetBundledOrcadStartupQualification,
-  preflightBundledOrcadStartup,
-  runOrcadProfilePreflight
+  preflightBundledOrcadStartup
 } from './runtime-launch/orcad-profile-preflight'
 import { assertOrcadServerRuntime } from './runtime-launch/orcad-bundled-runtime'
 import {
@@ -44,18 +42,8 @@ import {
 import { runWindowsBreakawayLaunchIfRequested } from './runtime-launch/windows-breakaway-launcher'
 import { parseArgs } from './serve-startup/orcad-command-arguments'
 import { ORCAD_RECLAIM_STALE_LOCK_FLAG } from '../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
-import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal-listener-guard'
 import { probeRustPtyHostReadiness } from '../pty/rust-pty-host/rust-pty-binary-path'
-import { ORCAD_STARTUP_FAILURE_PREFIX } from '../../shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
-
-// A fatal V8 trap must crash, never spin on a JS fault-signal listener.
-installFatalSignalListenerGuard()
-
-function failStartup(error: unknown): void {
-  console.error(ORCAD_STARTUP_FAILURE_PREFIX, error)
-  // Distinguish configuration refusals so supervisors cannot restart-spin on them.
-  process.exit(resolveOrcadExitCode(error))
-}
+import { failStartup, runOrcadPreflightCommand } from './runtime-launch/orcad-process-entry'
 
 // A resolved plain-Node module graph proves the build guard; skip probes, ports and data-root locks.
 if (process.argv.includes('--orcad-smoke-load-check')) {
@@ -128,13 +116,7 @@ function startOrcadProcess(): void {
       (flag === ORCAD_PROFILE_PREFLIGHT_FLAG &&
         (process.argv.length === 4 || process.argv.length === 5))
     ) {
-      void runOrcadProfilePreflight(process.argv[3], {
-        nativeFeatures: flag === ORCAD_PROFILE_PREFLIGHT_FLAG,
-        servedUserDataPath: process.argv[4]
-      })
-        // The owner reads EOF; lingering native handles must not keep this probe alive.
-        .then(() => process.stdout.write('', () => process.exit(0)))
-        .catch(failStartup)
+      runOrcadPreflightCommand()
     } else {
       // Stdout is the readiness API; send incidental diagnostics to stderr.
       reserveServeStdoutForReadiness()

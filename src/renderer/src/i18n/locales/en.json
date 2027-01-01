@@ -1,4 +1,33 @@
 {
+  "frame": {
+    "video": {
+      "format": "Format",
+      "duration": "Duration",
+      "seconds": "Seconds",
+      "template": "Template",
+      "narration": "Narration",
+      "voice": "Voice",
+      "rate": "Speech rate",
+      "title": "Video settings",
+      "none": "No narration"
+    },
+    "checking": "Checking this session…",
+    "returned": "Not sent. Wait for this chat to be ready, then confirm again.",
+    "sending": "Sending…",
+    "recorded": "Recorded in this chat. Check the conversation for the result.",
+    "cancelled": "Cancelled on this device",
+    "offline": "Cannot verify this session. Your selections are preserved.",
+    "storage": "Cannot save this request on this device.",
+    "unknown": "Receipt pending. Check this conversation before continuing.",
+    "expired": "This version is closed or superseded.",
+    "required": "Complete the required fields.",
+    "review": "Review message",
+    "export": "Save for 2D editor",
+    "verify": "Check receipt",
+    "cancel": "Cancel",
+    "submit": "Confirm and send",
+    "exportError": "Could not save Frame. The editor accepts up to 2 Mi characters."
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",
@@ -94,6 +123,46 @@
   "sidebar": {
     "botsSplit": {
       "resize": "Resize bots and projects"
+    },
+    "projectView": {
+      "remove": "Remove project…",
+      "openFiles": "Open project files",
+      "changed": "Folder ownership changed or could not be verified. Refresh and review the project before removing it.",
+      "stopped": "Removal stopped. Check the remaining folders and device permissions before retrying.",
+      "removeInfo": "Remove this project and its listed workspaces from Orca on this device. Files stay on disk.",
+      "removing": "Remove from Orca",
+      "keeping": "Keep existing or shared folders",
+      "review": "Review which folders will be removed with {{name}}.",
+      "rename": "Rename project",
+      "refreshFailed": "Project saved, but the sidebar could not verify its name and folders. Refresh the page before importing again.",
+      "located": "Detected folder",
+      "change": "Change",
+      "browse": "Browse…",
+      "multiple": "Multiple folders contain this filename. Choose one.",
+      "manual": "Could not verify the location. Choose the folder containing the file on this device.",
+      "locating": "Finding the project file and checking its folders…",
+      "missing": "Folder not found on this device. Check the location of the project file or correct the folder path. {{path}}",
+      "denied": "This device cannot read {{path}}. Check folder permissions.",
+      "history": "Chat history",
+      "size": "Choose a .code-workspace file smaller than 1 MB.",
+      "refused": "The host could not save project membership. Check project permissions. Already registered folders are retained.",
+      "imported": "Project added",
+      "import": "Open project file…",
+      "help": "Open these folders as one project. Files and branches stay in place.",
+      "name": "Project name",
+      "base": "Project file location",
+      "confirm": "Confirm project and folders",
+      "unavailable": "This workspace or chat is unavailable. Check the connection and try again.",
+      "start": "New chat",
+      "settings": "Project settings",
+      "empty": "No chats yet",
+      "retryHistory": "Retry loading history",
+      "relative": "Choose the folder containing the project file on this device.",
+      "invalid": "Choose a .code-workspace file with 1–128 folder paths. Remote URIs and variables are not supported.",
+      "chats": "Chats",
+      "label": "Project view",
+      "readError": "Folder unavailable. Check the host and permissions.",
+      "folders": "Project folders"
     },
     "projectsSection": {
       "collapse": "Collapse {{title}}",
@@ -3417,7 +3486,6 @@
       "df1d56bf87": "The workspace shell hit an error.",
       "9e0b441a91": "Toggle right sidebar",
       "e81217c1b7": "Hide App Name",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Application menu",
       "caea5b51b9": "Restart now",
       "0a9e810705": "Changes won't be saved until restart. Your previous tabs are safe on disk.",
@@ -5027,8 +5095,6 @@
       },
       "Landing": {
         "f9eaa9e12d": "Add project",
-        "6ca6ff404e": "ORCA",
-        "520304a067": "Orca logo",
         "c1cf168479": "Hide",
         "00cee697c1": "Run \"gh auth login\" in a terminal to connect your GitHub account.",
         "9f96d018b7": "GitHub CLI is not authenticated",
@@ -23305,7 +23371,7 @@
         "copyImageFailed": "Couldn't copy image",
         "copyImageTooLarge": "The image is too large to copy.",
         "imageCopied": "Image copied",
-        "workspaceAttachmentMismatch": "Files can only be attached to their source workspace.",
+        "workspaceAttachmentMismatch": "Cannot add this reference. Drag the file or folder from the Files panel for this chat.",
         "attachmentOwnerChanged": "This workspace changed hosts while attaching — drop the files again.",
         "attachmentUnreadable": "Couldn't read the dropped files.",
         "tooManyAttachments": "Attach {{value0}} or fewer files at a time.",
@@ -26360,6 +26426,19 @@
       "runsOn": "Runs on WSL: {{distro}} (Linux)"
     },
     "editor": {
+      "office": {
+        "timeout": "ONLYOFFICE took too long to respond.",
+        "readError": "Could not read the file. Check access and try again.",
+        "large": "Office preview supports files up to 50 MB.",
+        "uploadError": "Could not upload the document for preview.",
+        "downloadError": "ONLYOFFICE could not download the document.",
+        "failed": "ONLYOFFICE could not open this document.",
+        "reading": "Reading file…",
+        "uploading": "Uploading for preview…",
+        "loading": "Opening in ONLYOFFICE…",
+        "preview": "Preview in ONLYOFFICE",
+        "restricted": "This chat does not allow online document preview."
+      },
       "formatOnSave": {
         "failed": "Could not format {{file}}. Saving without formatting: {{reason}}"
       }
@@ -30251,6 +30330,51 @@
     }
   },
   "bots": {
+    "db": {
+      "fileExample": "/data/inventory.db",
+      "hostExample": "db.example.com",
+      "tableExample": "inventory",
+      "unavailable": "Check your connection and Client version, then refresh to confirm the saved connections.",
+      "retry": "Refresh",
+      "saved": "Saved on your computer",
+      "cancel": "Cancel",
+      "confirm": "Confirm removal",
+      "remove": "Remove",
+      "choose": "Choose a database",
+      "local": "File on the Client computer",
+      "network": "Read-only account · {{driver}}",
+      "invalid": "Check the address and names. Enter 1–24 distinct columns, separated by commas.",
+      "pathError": "Use an absolute path on this Client.",
+      "duplicate": "Choose a unique name or remove an unused connection. Limit 64.",
+      "failed": "Read failed. Check the address, permissions, columns and Python driver ({{driver}}) on the Client.",
+      "storage": "The Client could not open its private credential store. Check local storage and key access.",
+      "managedOnly": "Saved encrypted on your computer for new personal chats. WorkBuddy automations cannot read this connection.",
+      "help": "Save encrypted on your computer. Allow {{bot}} to read the selected fields in new chats and automations.",
+      "title": "Connection name",
+      "path": "Absolute file path on the Client",
+      "host": "Host",
+      "port": "Port",
+      "database": "Database name",
+      "user": "Read-only user",
+      "password": "Password",
+      "tls": "Verify the server certificate (TLS)",
+      "insecure": "The database connection may expose credentials and data. Use only on a trusted private network.",
+      "collection": "Collection",
+      "table": "Table or view",
+      "fields": "Allowed columns, unique key first",
+      "scope": "Use commas. Test and save both read up to 40 rows locally. Query results can be sent to the model.",
+      "success": "Read succeeded. Connection not saved yet.",
+      "test": "Test connection",
+      "checking": "Checking…",
+      "save": "Save to Client"
+    },
+    "companion": {
+      "database": "Databases",
+      "title": "Cogniton World · Platform connector",
+      "description": "Automatically sync devices, agents, bots and deployments without calling a model.",
+      "open": "View personal world model",
+      "protected": "Built-in Cogniton World bots cannot be deleted."
+    },
     "sharedAgents": {
       "ownerOffline": "{{ownerName}}’s computer is offline",
       "unshared": "This agent is no longer shared."
@@ -34887,6 +35011,9 @@
     }
   },
   "web": {
+    "pairing": {
+      "hostManaged": "Disconnect in the workbench to choose a different device."
+    },
     "runtime": {
       "pairServerFirst": "Pair this web client with an Orca server first."
     }

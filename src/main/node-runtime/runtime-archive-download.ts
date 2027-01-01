@@ -2,21 +2,32 @@ import { createHash } from 'node:crypto'
 import { open, rm } from 'node:fs/promises'
 import { runProcess } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
-import { writeAll } from '../../shared/archives/archive-file-write'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
 import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 import { getTarProgram, getZipExtractorCommand } from '../../shared/archives/zip-extractor-command'
 import type { MainHttpClient } from '../network/http-client'
 import { isRetryableDownloadError, type HttpStatusError } from '../network/transient-download-error'
 import type { PinnedRuntimeArchive, PinnedRuntimeExecutable } from './pinned-runtime-materializer'
+import { downloadVerifiedArchiveParallel } from './runtime-archive-parallel'
+import {
+  partialBytes,
+  writeAt,
+  hashFilePrefix,
+  RangeUnsupportedError,
+  ReleaseMismatchError,
+  DOWNLOAD_STALL_MS
+} from './runtime-archive-file'
+export { ReleaseMismatchError } from './runtime-archive-file'
 
 /** Hex digest of a download; npm publishes only a sha512 (its `dist.integrity`). */
 export type ArchiveDigest = { archiveSha256: string } | { archiveSha512: string }
 
-export type VerifiedArchive = Omit<PinnedRuntimeArchive, 'archiveSha256'> & ArchiveDigest
+export type VerifiedArchive = Omit<PinnedRuntimeArchive, 'archiveSha256'> &
+  ArchiveDigest & { archiveBytes?: number }
 
 const MAX_RUNTIME_ARCHIVE_BYTES = 200 * 1024 * 1024
 export const RUNTIME_ARCHIVE_RETRY_DELAYS_MS = [1_000, 3_000, 9_000]
+const PARALLEL_MIN_BYTES = 1 * 1024 * 1024
 
 /** Missing/misconfigured extractors need actionable errors; unset cwd means ENOENT/ENOTDIR identifies the program. */
 /** Without `member`, a tar.gz extracts whole. */
@@ -57,7 +68,6 @@ export async function extractRuntimeArchive(
 }
 
 /** Proven asset mismatch cannot recover through network retries. */
-export class ReleaseMismatchError extends Error {}
 
 /** Blame the release only for proven mismatch; transport failures remain network errors. */
 export function downloadFailureMessage(label: string, error: unknown): string {
@@ -72,7 +82,6 @@ export async function downloadVerifiedArchive(
   fetcher: MainHttpClient['fetch'],
   signal?: AbortSignal,
   retryDelaysMs: readonly number[] = RUNTIME_ARCHIVE_RETRY_DELAYS_MS,
-  /** Restart from zero on each attempt. */
   onBytes?: (bytes: number) => void,
   connectTimeoutMs?: number
 ): Promise<void> {
@@ -88,7 +97,9 @@ export async function downloadVerifiedArchive(
       )
       return
     } catch (error) {
-      const delay = retryDelaysMs[attempt]
+      const delay =
+        retryDelaysMs[attempt] ??
+        (signal && retryDelaysMs.length > 0 ? retryDelaysMs.at(-1) : undefined)
       if (delay === undefined || signal?.aborted || !isRetryableDownloadError(error)) {
         throw error
       }
@@ -96,14 +107,53 @@ export async function downloadVerifiedArchive(
         `[ssh] ${archive.label} download failed; retrying in ${delay}ms (attempt ${attempt + 2}):`,
         error instanceof Error ? error.message : error
       )
-      // Each attempt opens exclusively, so remove partial bytes before retrying.
-      await rm(destination, { force: true })
       await waitForPromiseWithSignal(new Promise((resolve) => setTimeout(resolve, delay)), signal)
     }
   }
 }
 
 async function downloadVerifiedArchiveOnce(
+  archive: VerifiedArchive,
+  destination: string,
+  fetcher: MainHttpClient['fetch'],
+  signal?: AbortSignal,
+  onBytes?: (bytes: number) => void,
+  connectTimeoutMs?: number
+): Promise<void> {
+  const maxBytes = archive.maxArchiveBytes ?? MAX_RUNTIME_ARCHIVE_BYTES
+  const existing = await partialBytes(destination, maxBytes)
+  if (
+    existing === 0 &&
+    archive.archiveBytes !== undefined &&
+    archive.archiveBytes >= PARALLEL_MIN_BYTES
+  ) {
+    try {
+      await downloadVerifiedArchiveParallel(
+        archive,
+        destination,
+        fetcher,
+        signal,
+        onBytes,
+        connectTimeoutMs
+      )
+      return
+    } catch (error) {
+      if (!(error instanceof RangeUnsupportedError)) {
+        throw error
+      }
+    }
+  }
+  await downloadVerifiedArchiveSequential(
+    archive,
+    destination,
+    fetcher,
+    signal,
+    onBytes,
+    connectTimeoutMs
+  )
+}
+
+async function downloadVerifiedArchiveSequential(
   archive: VerifiedArchive,
   destination: string,
   fetcher: MainHttpClient['fetch'],
@@ -122,7 +172,7 @@ async function downloadVerifiedArchiveOnce(
   const stalled: HttpStatusError = Object.assign(new Error(`${label} download stalled`), {
     retryable: true
   })
-  const stallTimer = setTimeout(() => stall.abort(stalled), 120_000)
+  const stallTimer = setTimeout(() => stall.abort(stalled), DOWNLOAD_STALL_MS)
   // A dropped connection never answers; retrying it would only repeat the wait.
   const unanswered: HttpStatusError = Object.assign(
     new Error(`${label} download got no response within ${(connectTimeoutMs ?? 0) / 1000} s`),
@@ -133,12 +183,33 @@ async function downloadVerifiedArchiveOnce(
       ? undefined
       : setTimeout(() => stall.abort(unanswered), connectTimeoutMs)
   try {
+    let existing = await partialBytes(destination, maxBytes)
     // Verified files own the cache; no-store lets Remove free space and retries refetch.
-    const response = await fetcher(url, {
-      redirect: 'follow',
-      cache: 'no-store',
-      signal: downloadSignal
-    }).finally(() => clearTimeout(connectTimer))
+    const response = await waitForPromiseWithSignal(
+      fetcher(url, {
+        redirect: 'follow',
+        cache: 'no-store',
+        signal: downloadSignal,
+        ...(existing > 0 ? { headers: { Range: `bytes=${existing}-` } } : {})
+      }),
+      downloadSignal
+    ).finally(() => clearTimeout(connectTimer))
+    if (existing > 0 && response.status === 416) {
+      await response.body?.cancel().catch(() => undefined)
+      await rm(destination, { force: true })
+      throw Object.assign(new Error(`${label} download range was rejected`), {
+        httpStatusCode: 416,
+        retryable: true
+      })
+    }
+    if (existing > 0 && response.status === 200) {
+      await rm(destination, { force: true })
+      existing = 0
+    } else if (existing > 0 && response.status !== 206) {
+      await response.body?.cancel().catch(() => undefined)
+      const text = `${label} download failed: ${response.status} ${response.statusText}`
+      throw Object.assign(new Error(text), { httpStatusCode: response.status })
+    }
     if (!response.ok || !response.body) {
       await response.body?.cancel().catch(() => undefined)
       const text = `${label} download failed: ${response.status} ${response.statusText}`
@@ -150,18 +221,36 @@ async function downloadVerifiedArchiveOnce(
     // Content-Length may describe compressed bytes; cap/hash the decoded body separately.
     const encoding = response.headers.get('content-encoding')?.trim().toLowerCase() || 'identity'
     const declaredLength = Number(response.headers.get('content-length'))
-    if (encoding === 'identity' && Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    if (
+      encoding === 'identity' &&
+      Number.isFinite(declaredLength) &&
+      existing + declaredLength > maxBytes
+    ) {
       await response.body.cancel().catch(() => undefined)
       throw new ReleaseMismatchError(`${label} download exceeded the archive size limit`)
     }
-    const handle = await open(destination, 'wx', 0o600).catch(async (error) => {
-      await response.body?.cancel().catch(() => undefined)
-      throw error
-    })
+    if (existing === 0) {
+      await rm(destination, { force: true })
+    }
+    const handle = await open(destination, existing > 0 ? 'r+' : 'wx', 0o600).catch(
+      async (error) => {
+        await response.body?.cancel().catch(() => undefined)
+        throw error
+      }
+    )
     const reader = response.body.getReader()
     const hash = createHash(algorithm)
-    let total = 0
+    let total = existing
     try {
+      if (existing > 0) {
+        await hashFilePrefix(handle, hash, existing)
+        await handle.truncate(existing)
+        onBytes?.(total)
+      }
+      const cancelOnAbort = () => {
+        void reader.cancel().catch(() => undefined)
+      }
+      downloadSignal.addEventListener('abort', cancelOnAbort, { once: true })
       for (;;) {
         downloadSignal.throwIfAborted()
         const chunk = await waitForPromiseWithSignal(reader.read(), downloadSignal)
@@ -177,7 +266,7 @@ async function downloadVerifiedArchiveOnce(
           throw new ReleaseMismatchError(`${label} download exceeded the archive size limit`)
         }
         hash.update(chunk.value)
-        await writeAll(handle, chunk.value)
+        await writeAt(handle, chunk.value, total - chunk.value.byteLength)
       }
     } catch (error) {
       await reader.cancel().catch(() => undefined)

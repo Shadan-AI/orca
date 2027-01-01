@@ -16,6 +16,7 @@ import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-gu
 import { nextAppRailFocusIndex } from './app-rail-roving-focus'
 import { WORKSPACE_LIST_REGION_ID, selectAppRailAutoHide } from './app-rail-layout'
 import { AppRailFrame } from './AppRailFrame'
+import { EmbeddedRailApp, EmbeddedRailButton } from './EmbeddedRailButton'
 import { trackAppRailAutoHideToggled } from './app-rail-telemetry'
 import { activateListRailItem, navigateFromRail } from './app-rail-navigation'
 import {
@@ -63,6 +64,7 @@ export function AppRail({
   style?: React.CSSProperties
 }): React.JSX.Element {
   const t = useTranslate()
+  const embeddedApp = React.useContext(EmbeddedRailApp)
   const railListState = useAppStore(selectRailListState)
   const { workspacesActive, activityActive, listShowsWorkspaces, activityInbox } =
     decodeRailListState(railListState)
@@ -129,12 +131,9 @@ export function AppRail({
   const revealCurrentShown = workspacesActive && listVisible
   // The board is a drawer off the Workspaces list, so its toggle shows under the same condition.
   const workspaceBoardShown = revealCurrentShown && workspaceBoardAvailable
-  const fixedExtraSlots =
-    (activityInbox ? 1 : 0) + (revealCurrentShown ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
-  const partition = partitionAppRail(
-    shownDestinations.length,
-    Math.max(0, capacity - fixedExtraSlots)
-  )
+  const fixed = [activityInbox, embeddedApp, revealCurrentShown, workspaceBoardShown]
+  const available = Math.max(0, capacity - fixed.filter(Boolean).length)
+  const partition = partitionAppRail(shownDestinations.length, available)
   const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
   const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
   const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
@@ -143,6 +142,7 @@ export function AppRail({
     'workspaces',
     ...(activityInbox ? (['activity'] as const) : []),
     ...railDestinations,
+    ...(embeddedApp ? (['embeddedApp'] as const) : []),
     partition.more ? 'more' : 'customize',
     ...(revealCurrentShown ? (['revealCurrent'] as const) : []),
     ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
@@ -394,6 +394,9 @@ export function AppRail({
               />
             </RailItem>
           ))}
+          {embeddedApp && (
+            <EmbeddedRailButton app={embeddedApp} tabStop={tabStopItem === 'embeddedApp'} />
+          )}
           {partition.more ? (
             <AppRailMoreMenu
               tabStop={tabStopItem === 'more'}

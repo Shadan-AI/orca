@@ -1,3 +1,4 @@
+import { useManagedChat } from '@/components/native-chat/managed-chat-privacy'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
@@ -89,8 +90,9 @@ export function NativeChatImageGalleryDialog({
   const failed = !decoded || (!readable && read.status === 'failed')
   // Copy waits for this entry's image to load: a loading or failed image offers none.
   const [loaded, setLoaded] = useState<{ key: string; src: string } | null>(null)
+  const managed = useManagedChat()
   const copySrc =
-    src && loaded?.key === entry.key && loaded.src === src
+    !managed && src && loaded?.key === entry.key && loaded.src === src
       ? copyableNativeChatImageSrc(src)
       : undefined
 
@@ -289,7 +291,7 @@ export function NativeChatImageGalleryDialog({
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {image.actions ? (
+          {!managed && image.actions ? (
             <NativeChatImageActionsMenu
               href={image.actions.href}
               isFile={image.actions.isFile}

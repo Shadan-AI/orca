@@ -74,7 +74,9 @@ export function mergeUpdatedProjectCompatibilityProject(
   reposById: ReadonlyMap<string, readonly Repo[]>
 ): Project {
   const project = mergeProjectCompatibilityProject(base, updated)
-  project.displayName = getLocalHostRepoDisplayName(project, reposById) ?? base.displayName
+  if (!project.members?.length) {
+    project.displayName = getLocalHostRepoDisplayName(project, reposById) ?? base.displayName
+  }
   if ('localWindowsRuntimePreference' in updates) {
     const localWindowsRuntimePreference =
       'localWindowsRuntimePreference' in updated
@@ -187,6 +189,9 @@ export function projectWithLocalHostRepoDisplayName(
   project: Project,
   reposById: ReadonlyMap<string, readonly Repo[]>
 ): Project {
+  if (project.members?.length) {
+    return project
+  }
   const displayName = getLocalHostRepoDisplayName(project, reposById)
   return displayName === null || displayName === project.displayName
     ? project
@@ -220,10 +225,13 @@ export function mergePreviousProjectMetadata(
   const sourceRepoIds = getMergedSourceRepoIdsForHostRefresh(previous, current, reposById, hostId)
   const mergedSources = { ...project, sourceRepoIds }
   const localRepo = getLocalHostRepo(mergedSources, reposById)
-  // Why: name and color are per-host repo metadata; the local checkout wins, else the refreshing host's repo carries its renames.
-  project.displayName =
-    (localRepo ?? getHostRepo(mergedSources, reposById, hostId))?.displayName ??
-    previous.displayName
+  // Only ordinary checkouts inherit per-host repo names. A project with
+  // explicit members already has its saved name from the catalog merge.
+  if (!project.members?.length) {
+    project.displayName =
+      (localRepo ?? getHostRepo(mergedSources, reposById, hostId))?.displayName ??
+      previous.displayName
+  }
   if (localRepo) {
     project.badgeColor = localRepo.badgeColor
   }

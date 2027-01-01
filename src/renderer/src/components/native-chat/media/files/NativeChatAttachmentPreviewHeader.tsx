@@ -1,3 +1,4 @@
+import { useManagedChat } from '@/components/native-chat/managed-chat-privacy'
 import { useId, useState, type ReactNode } from 'react'
 import {
   Check,
@@ -125,6 +126,7 @@ export function NativeChatAttachmentPreviewHeader({
   menu?: NativeChatAttachmentPreviewMenu
 }): React.JSX.Element {
   const t = useTranslate()
+  const managed = useManagedChat()
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuActions, setMenuActions] = useState<NativeChatAttachmentPreviewMenuAction[]>([])
   const [moreTooltipOpen, setMoreTooltipOpen] = useState(false)
@@ -155,7 +157,7 @@ export function NativeChatAttachmentPreviewHeader({
         </DialogTitle>
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
-        {copy ? (
+        {!managed && copy ? (
           <HeaderIconButton
             label={copyName}
             tooltip={copyTooltip}
@@ -171,10 +173,12 @@ export function NativeChatAttachmentPreviewHeader({
             )}
           </HeaderIconButton>
         ) : null}
-        <HeaderIconButton label={saveLabel} disabled={save.disabled} onClick={save.onSave}>
-          {save.saving ? <LoadingSpinner className="size-4" /> : <Download className="size-4" />}
-        </HeaderIconButton>
-        {menu?.hasMenu ? (
+        {!managed && (
+          <HeaderIconButton label={saveLabel} disabled={save.disabled} onClick={save.onSave}>
+            {save.saving ? <LoadingSpinner className="size-4" /> : <Download className="size-4" />}
+          </HeaderIconButton>
+        )}
+        {!managed && menu?.hasMenu ? (
           <DropdownMenu
             open={menuOpen}
             onOpenChange={(open) => {

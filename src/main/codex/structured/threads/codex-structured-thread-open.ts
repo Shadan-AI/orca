@@ -1,3 +1,5 @@
+import { scopedReadProfile } from './codex-scoped-read-profile'
+import type { ManagedTool } from '../../../bots/managed/managed-session'
 import '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AgentSessionAcquisitionRefusal } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import {
@@ -101,6 +103,9 @@ export async function openCodexThread(
     threadConfig?: Record<string, unknown>
     commandEnv?: Record<string, string>
     developerInstructions?: string
+    botDatabaseTool?: ManagedTool
+    ownerNative?: boolean
+    dynamicTools?: ManagedTool[]
     ephemeral?: boolean
     resumeEvidence?: CodexResumeEvidence
   },
@@ -109,10 +114,28 @@ export async function openCodexThread(
   signal?: AbortSignal
 ): Promise<CodexOpenedThread> {
   const resumeThreadId = launch.resumeThreadId
-  const config = { ...launch.threadConfig, ...shellEnvironmentSetConfig(launch.commandEnv) }
+  const profile = scopedReadProfile(launch)
+  const config = {
+    ...launch.threadConfig,
+    ...profile?.config,
+    ...shellEnvironmentSetConfig(launch.commandEnv),
+    ...(launch.dynamicTools !== undefined && !launch.ownerNative
+      ? {
+          'features.goals': false,
+          'features.in_app_local_automation': false,
+          'features.shell_snapshot': false,
+          project_doc_max_bytes: 0
+        }
+      : {})
+  }
   const threadSettings = {
     cwd: launch.cwd,
     ...launch.permissionPolicy,
+    // A restricted thread uses explicit host-mediated tools. Never inherit
+    // project, account or Bot defaults for command or file permissions.
+    ...(launch.dynamicTools !== undefined && !launch.ownerNative
+      ? { approvalPolicy: 'never', sandbox: 'read-only' }
+      : {}),
     ...(Object.keys(config).length > 0 ? { config } : {})
   }
   const startThread = (): Promise<unknown> => {
@@ -123,6 +146,12 @@ export async function openCodexThread(
         ...threadSettings,
         // Codex shows a server's form in Full Access only on a user thread.
         threadSource: 'user',
+        ...profile?.instructions,
+        ...(launch.dynamicTools?.length
+          ? { dynamicTools: launch.dynamicTools }
+          : launch.botDatabaseTool
+            ? { dynamicTools: [launch.botDatabaseTool] }
+            : {}),
         ...(launch.ephemeral ? { ephemeral: true } : {}),
         ...(launch.model ? { model: launch.model } : {}),
         // A resumed thread keeps the instructions it started with; Codex ignores new ones.
@@ -239,6 +268,15 @@ export async function openCodexThread(
   const serviceTierKnown = Object.hasOwn(result, 'serviceTier')
   const serviceTier = nonEmptyString(result.serviceTier)
   const sandbox = readCodexSandboxPolicy(result.sandbox)
+  if (
+    launch.dynamicTools !== undefined &&
+    !launch.ownerNative &&
+    (sandbox?.type !== 'readOnly' ||
+      sandbox.networkAccess !== false ||
+      result.approvalPolicy !== 'never')
+  ) {
+    throw new Error('MANAGED_SANDBOX_UNVERIFIED')
+  }
   const ephemeral =
     thread.ephemeral === true ||
     (launch.ephemeral === true && (!resumeThreadId || supersededThreadId !== undefined))

@@ -12,6 +12,10 @@ const require = createRequire(import.meta.url)
 const {
   ORCAD_SERVER_ENTRY_FILENAME
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
+// Keep the schema and its dependencies out of the Node 18 handoff path.
+const {
+  ORCAD_STARTUP_PREFLIGHT_FLAG
+} = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-profile-preflight.ts')
 const { darkBuildDefines } = require('../../../dark-build-switches.cjs')
 
 export const ORCAD_ENTRY_POINT = 'src/main/orcad/main.ts'
@@ -278,11 +282,11 @@ export function buildOrcadCli(outfile) {
   })
 }
 
-export function buildOrcadLauncher(outfile) {
+export async function buildOrcadLauncher(outfile) {
   const serverSha256 = createHash('sha256')
     .update(readFileSync(join(dirname(outfile), ORCAD_SERVER_ENTRY_FILENAME)))
     .digest('hex')
-  return build({
+  const result = await build({
     ...ORCAD_COMMONJS_MODULE_OPTIONS,
     entryPoints: [join(root, ORCAD_LAUNCHER_ENTRY_POINT)],
     bundle: true,
@@ -290,13 +294,21 @@ export function buildOrcadLauncher(outfile) {
     target: ORCAD_COMPAT_BUILD_TARGET,
     format: 'cjs',
     outfile,
+    external: ORCAD_EXTERNAL_MODULES,
+    plugins: ORCAD_BUNDLE_PLUGINS,
     metafile: true,
     minify: true,
     sourcemap: false,
     define: {
       ...ORCAD_COMMONJS_MODULE_OPTIONS.define,
+      'process.env.NODE_ENV': '"production"',
+      ORCAD_STARTUP_PREFLIGHT_FLAG: JSON.stringify(ORCAD_STARTUP_PREFLIGHT_FLAG),
       ORCAD_SERVER_SHA256: JSON.stringify(serverSha256)
     },
     logLevel: 'error'
   })
+  if (ORCAD_BUILD_MODE === 'production') {
+    verifyProductionTestSeamsInTarget(outfile, 'orcad launcher')
+  }
+  return result
 }

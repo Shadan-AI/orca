@@ -1,6 +1,6 @@
 // Best-effort visual setup must never prevent chat startup.
 
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { StructuredAgentSessionLogger } from '../agent-session-wire/host/structured-agent-session-logger'
 import { nativeChatScratchFolderFor } from './native-chat-scratch-folder'
@@ -63,6 +63,11 @@ export function createNativeChatVisualsDelivery(
       }
       const folder = nativeChatScratchFolderFor(deps.stateDirectory, sessionId)
       await mkdir(folder, { recursive: true, mode: 0o700 })
+      // Optional capability discovery for standalone skills. Never overwrite an agent-owned file.
+      await writeFile(join(folder, '.thinkgs-frame-v1'), 'frame.v1\n', {
+        flag: 'wx',
+        mode: 0o600
+      }).catch(() => undefined)
       return { folder, skill }
     } catch (error) {
       deps.logger.warn('native-chat scratch folder could not be prepared', {

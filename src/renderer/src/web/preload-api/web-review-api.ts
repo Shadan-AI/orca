@@ -1,5 +1,6 @@
 import type { PreloadApi } from '../../../../preload/api-types'
 import { createFallbackProxy } from './web-fallback-api'
+import { noopUnsubscribe } from './web-storage'
 import { callRuntimeResult } from '../runtime/client/web-runtime-calls'
 import { mapRepoPathArg } from '@/runtime/source-control/forge/runtime-repo-selector-params'
 import { repoHooksCheckWakeParams } from '../../../../shared/workspace-setup/hooks/repo-hooks-check-wake'
@@ -7,8 +8,12 @@ import { repoHooksCheckWakeParams } from '../../../../shared/workspace-setup/hoo
 export function createRuntimeNamespaceApi(prefix: string): never {
   return createFallbackProxy([prefix], (path, args) => {
     const method = `${prefix}.${path.at(-1) ?? ''}`
+    // Local IPC subscriptions have no RPC method. Web receives updates as runtime events.
+    if (method === 'linear.onLinkedIssueUpdated') {
+      return noopUnsubscribe
+    }
     return callRuntimeResult(method, mapRuntimeNamespaceArg(prefix, args[0]))
-  }) as never
+  })
 }
 
 export function createHooksApi(): NonNullable<Partial<PreloadApi>['hooks']> {

@@ -1,5 +1,6 @@
 // A teammate's chats on a shared agent: they reach every one of its chats (teammate-rules.ts, rule 1);
 // whose a chat is (whom it acts for) decides only how it lists, never whether they may read it.
+import { isManagedSession } from '../managed/managed-session'
 import type { BotRequestPerson } from '../../../shared/bots/bot-acts-for'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import {
@@ -186,7 +187,7 @@ export function botShareReachesSession(
   scope: BotShareCallerScope,
   sessionId: string
 ): boolean {
-  return botOfSession(sources.bots, sessionId)?.id === scope.botId
+  return !isManagedSession(sessionId) && botOfSession(sources.bots, sessionId)?.id === scope.botId
 }
 
 /** Whose empty chat New chat may open again: one that acts for its opener alone, since reopening
@@ -199,6 +200,9 @@ export function emptyChatReusableBy(
 ): (chatId: string) => boolean {
   const teammate = scope && !scope.viewsOwnerList ? scope.accountId : null
   return (chatId) => {
+    if (isManagedSession(chatId)) {
+      return false
+    }
     const recorded = readBotConversationActsFor(sources, chatId)
     // One started in another person's list stays there: New chat in their own never reopens it.
     if (recorded?.listHolder !== undefined) {

@@ -1,3 +1,9 @@
+import {
+  isManagedSession,
+  ManagedChatContext,
+  protectTranscript,
+  useManagedSelection
+} from '@/components/native-chat/managed-chat-privacy'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
@@ -43,6 +49,8 @@ export function NativeChatSurface({
     linkActionRequest,
     closeLinkActions
   } = surface
+  const managed = isManagedSession(surface.sessionId)
+  useManagedSelection(managed)
   const syntaxColorScheme = normalizeSyntaxColorScheme(appearance.colorScheme)
   return (
     <div
@@ -52,6 +60,15 @@ export function NativeChatSurface({
       tabIndex={-1}
       {...dataAttributes}
       {...rootProps}
+      data-managed-chat={managed || undefined}
+      {...(managed
+        ? {
+            onCopyCapture: protectTranscript,
+            onCutCapture: protectTranscript,
+            onDragStartCapture: protectTranscript,
+            onContextMenuCapture: protectTranscript
+          }
+        : {})}
       className={cn(
         NATIVE_CHAT_APPEARANCE_ROOT_CLASS,
         appearance.colorScheme === 'dark'
@@ -67,19 +84,23 @@ export function NativeChatSurface({
       style={appearance}
       data-native-chat-scheme={appearance.colorScheme}
     >
-      <SyntaxColorSchemeContext.Provider value={syntaxColorScheme}>
-        <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
-          <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
-            <NativeChatFindQueryContext value={find.isOpen ? nativeChatFindQuery(find.query) : ''}>
-              {children}
-            </NativeChatFindQueryContext>
-          </NativeChatSessionHistoryScopeContext.Provider>
-        </NativeChatLinkProviders>
-      </SyntaxColorSchemeContext.Provider>
+      <ManagedChatContext.Provider value={managed}>
+        <SyntaxColorSchemeContext.Provider value={syntaxColorScheme}>
+          <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
+            <NativeChatSessionHistoryScopeContext.Provider value={sessionHistory}>
+              <NativeChatFindQueryContext
+                value={find.isOpen ? nativeChatFindQuery(find.query) : ''}
+              >
+                {children}
+              </NativeChatFindQueryContext>
+            </NativeChatSessionHistoryScopeContext.Provider>
+          </NativeChatLinkProviders>
+        </SyntaxColorSchemeContext.Provider>
 
-      {menu}
-      <LinkActionPopover request={linkActionRequest} onClose={closeLinkActions} />
-      <NativeChatVideoNotesHost root={rootRef} />
+        {!managed && menu}
+        {!managed && <LinkActionPopover request={linkActionRequest} onClose={closeLinkActions} />}
+        {!managed && <NativeChatVideoNotesHost root={rootRef} />}
+      </ManagedChatContext.Provider>
     </div>
   )
 }

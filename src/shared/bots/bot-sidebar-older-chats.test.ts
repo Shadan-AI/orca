@@ -35,7 +35,7 @@ function chat(chatId: string, extra: Partial<BotChatTreeChat> = {}): BotChatTree
     origin: 'side',
     live: 'idle',
     lastActiveAt: DAYS_AGO_4,
-    unread: true,
+    unread: false,
     closed: false,
     tab: true,
     running,
@@ -188,7 +188,9 @@ const CHATS = [
   chat('undated-behind-dated', {
     finished: [worker('w-dated', 'done', DAYS_AGO_4), worker('w-lost-later', 'failed')]
   }),
-  chat('failed-2', { unseen: true })
+  chat('unseen', { unseen: true }),
+  chat('unread', { unread: true }),
+  chat('failed-2', { tab: false })
 ]
 
 const OLDER = ['failed-1', 'focused-long-ago', 'focus-time-nan', 'dated-failure', 'failed-2']

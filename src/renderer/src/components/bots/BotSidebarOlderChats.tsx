@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronRight } from 'lucide-react'
 // "Show N older" under a bot's chats in the sidebar: the settled chats a day untouched, folded. The
 // toggle stays where it is when opened, with the older rows listed after it as its siblings, so "Hide
 // older" never moves under the pointer; hiding them with focus on one of them moves focus to the toggle.
@@ -20,7 +21,6 @@ export function BotSidebarOlderToggle({
   /** Focus is in one of this list's older rows or a menu one of them opened. */
   olderFocused: () => boolean
 }): React.JSX.Element {
-  const t = useTranslate()
   const toggleRef = useRef<HTMLButtonElement>(null)
   // Runs before its button leaves the page, while focus is still on it.
   useLayoutEffect(() => {
@@ -38,16 +38,33 @@ export function BotSidebarOlderToggle({
     }
     onToggle()
   }
+  return <OlderChatsButton buttonRef={toggleRef} open={open} count={count} onToggle={toggle} />
+}
+
+export function OlderChatsButton({
+  buttonRef,
+  open,
+  count,
+  onToggle
+}: {
+  buttonRef?: React.Ref<HTMLButtonElement>
+  open: boolean
+  count: number
+  onToggle: () => void
+}) {
+  const t = useTranslate()
+  const Icon = open ? ChevronDown : ChevronRight
   return (
     <div className="flex min-w-0 items-center pr-2 pl-1 text-2xs text-muted-foreground">
       <button
-        ref={toggleRef}
+        ref={buttonRef}
         type="button"
         data-bot-sidebar-older-toggle=""
         aria-expanded={open}
-        className="cursor-pointer rounded-sm whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        onClick={toggle}
+        className="flex h-7 items-center gap-1 cursor-pointer rounded-sm whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        onClick={onToggle}
       >
+        <Icon className="size-3.5" />
         {open
           ? t('bots.chats.hideOlder', 'Hide older')
           : t('bots.chats.older', 'Show {{count}} older', { count })}

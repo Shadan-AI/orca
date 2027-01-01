@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { FolderOpen, Globe, Plus, type LucideIcon } from 'lucide-react'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { FileJson, FolderOpen, Globe, Plus, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   DropdownMenuContent,
@@ -47,6 +48,7 @@ const ACTION_ITEMS: readonly {
 
 export function AddProjectMenuOpenContent({
   defaultHostId,
+  onOpenFile,
   onOpenEntryRequest,
   onBeforeLaunchAction,
   onOpenRemoteHostDialog,
@@ -60,6 +62,7 @@ export function AddProjectMenuOpenContent({
   preserveWorkspaceBoardOpen,
   rowVariant = 'default'
 }: {
+  onOpenFile?: (host: { environmentId: string; hostLabel: string }) => void
   defaultHostId: ExecutionHostId | null
   onOpenEntryRequest: (request: AddRepoDialogEntryRequest) => void
   onBeforeLaunchAction?: () => void
@@ -178,6 +181,25 @@ export function AddProjectMenuOpenContent({
           {showShortcut ? <DropdownMenuShortcut>↵</DropdownMenuShortcut> : null}
         </DropdownMenuItem>
       ))}
+      {isPairedWebClientWindow() && onOpenFile && (
+        <DropdownMenuItem
+          disabled={hostSelection.selectedParsedHost?.kind !== 'runtime'}
+          onSelect={() => {
+            const host = hostSelection.selectedParsedHost
+            if (host?.kind !== 'runtime') {
+              return
+            }
+            onCloseMenu()
+            onOpenFile({
+              environmentId: host.environmentId,
+              hostLabel: hostSelection.selectedHostLabel ?? host.environmentId
+            })
+          }}
+        >
+          <FileJson />
+          {t('sidebar.projectView.import', 'Open project file…')}
+        </DropdownMenuItem>
+      )}
     </DropdownMenuContent>
   )
 }

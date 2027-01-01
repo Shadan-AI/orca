@@ -1,3 +1,4 @@
+import { NativeChatVisualTimestamp } from '../../media/visuals/native-chat-visual-owner'
 import { memo, useRef } from 'react'
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
@@ -127,7 +128,9 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps): Reac
     <NativeChatGalleryMessageContext
       value={nativeChatGalleryMessageId(props.message, props.activeTurnIsWorking)}
     >
-      <MessageRowContent {...props} />
+      <NativeChatVisualTimestamp value={props.message.timestamp}>
+        <MessageRowContent {...props} />
+      </NativeChatVisualTimestamp>
     </NativeChatGalleryMessageContext>
   )
 }, sameMessageRowProps)

@@ -1873,9 +1873,9 @@
       "fileChangedOnDisk": "{{file}} 已在磁碟上變更。",
       "pictureCurrent": "目前的圖片",
       "agent": "代理程式",
-      "agentModelDescription": "用於機器人對話與自動化。模型與選項變更會在現有 Home Chat 的下一則訊息時生效。",
+      "agentModelDescription": "用於機器人對話與自動化。模型與選項變更會在現有主聊天的下一則訊息時生效。",
       "permissions": "權限",
-      "permissionsDescription": "適用於新聊天與現有的 Home Chat。",
+      "permissionsDescription": "適用於新聊天與現有的主聊天。",
       "active": "使用中",
       "memoryFact": "記憶",
       "cancel": "取消",
@@ -3403,7 +3403,6 @@
       "df1d56bf87": "工作區介面遇到錯誤。",
       "9e0b441a91": "切換右側邊欄",
       "e81217c1b7": "隱藏應用程式名稱",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "應用程式選單",
       "caea5b51b9": "立即重新啟動",
       "0a9e810705": "重新啟動前不會儲存變更。先前的分頁已安全儲存在磁碟上。",
@@ -5013,8 +5012,6 @@
       },
       "Landing": {
         "f9eaa9e12d": "新增專案",
-        "6ca6ff404e": "ORCA",
-        "520304a067": "Orca 標誌",
         "c1cf168479": "隱藏",
         "00cee697c1": "在終端機中執行「gh auth login」以連結你的 GitHub 帳戶。",
         "9f96d018b7": "GitHub CLI 未經過身分驗證",
@@ -23284,7 +23281,7 @@
         "copyImageFailed": "無法複製圖片",
         "copyImageTooLarge": "圖片太大，無法複製。",
         "imageCopied": "已複製圖片",
-        "workspaceAttachmentMismatch": "檔案只能附加至其來源工作區。",
+        "workspaceAttachmentMismatch": "無法加入參照。請從目前對話的檔案面板拖入檔案或資料夾。",
         "attachmentOwnerChanged": "附加檔案時，此工作區的主機已變更。請重新拖放檔案。",
         "attachmentUnreadable": "無法讀取拖放的檔案。",
         "tooManyAttachments": "每次最多附加 {{value0}} 個檔案。",
@@ -30180,6 +30177,13 @@
     }
   },
   "bots": {
+    "companion": {
+      "database": "資料庫",
+      "title": "智元世界 · 平台連接器",
+      "description": "自動同步工作節點、Agent、夥伴與部署關係，不呼叫模型。",
+      "open": "查看個人世界模型",
+      "protected": "無法刪除智元世界內建夥伴"
+    },
     "sharedAgents": {
       "ownerOffline": "{{ownerName}} 的電腦已離線",
       "unshared": "此代理程式已不再分享。"
@@ -30339,7 +30343,7 @@
     "newChatWithAgent": "與 {{name}} 的新聊天 · {{agent}}",
     "agentSwitch": {
       "title": "要將 {{name}} 切換到 {{agent}} 嗎？",
-      "description": "{{name}} 的 Home Chat 將在 {{agent}} 上重新開始。目前的對話會保留在歷史記錄中。",
+      "description": "{{name}} 的主聊天將在 {{agent}} 上重新開始。目前的對話會保留在歷史記錄中。",
       "kept": "保留：靈魂、記憶、自動化、連接器",
       "notKept": "不保留：目前的對話",
       "threads": "已有 Orca 聊天的 Slack 討論串會繼續使用該聊天的代理程式",
@@ -31628,7 +31632,7 @@
         "stale": "已停滯",
         "snoozed": "已推遲"
       },
-      "homeChat": "Home Chat",
+      "homeChat": "主聊天",
       "link": {
         "fileIsFolder": "{{path}} 是資料夾",
         "fileOutside": "{{path}} 不在這個機器人的資料夾內",
@@ -31752,7 +31756,7 @@
         "keep": "取消",
         "confirm": "設為等待中"
       },
-      "chatDeletedFallback": "原始聊天已刪除。將開啟 Home Chat。",
+      "chatDeletedFallback": "原始聊天已刪除。將開啟主聊天。",
       "assignee": {
         "you": "你",
         "pick": "負責人：{{name}}",
@@ -31803,7 +31807,7 @@
       "waiting": "等待你處理",
       "closedOn": "{{date}} 已關閉",
       "sayHi": "向 {{name}} 打招呼",
-      "home": "Home Chat",
+      "home": "主聊天",
       "handedOverInline": "已移交",
       "fromClosedChatInline": "來自已關閉的聊天",
       "newTag": "新",
@@ -34548,7 +34552,7 @@
       "action": "刪除",
       "groupRoom": "無法刪除群組聊天室的聊天",
       "workerOwed": "仍有編排工作在等待此聊天",
-      "home": "無法刪除受管理代理程式的 Home Chat"
+      "home": "無法刪除受管理代理程式的主聊天"
     }
   },
   "perfNotices": {
@@ -34879,6 +34883,9 @@
     }
   },
   "web": {
+    "pairing": {
+      "hostManaged": "請先在工作台中斷連線，再選擇其他裝置。"
+    },
     "runtime": {
       "pairServerFirst": "請先將此網頁用戶端與 Orca 伺服器配對。"
     }

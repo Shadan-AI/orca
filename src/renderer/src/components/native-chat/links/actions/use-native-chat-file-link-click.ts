@@ -12,6 +12,7 @@ import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-
 import type { AppState } from '@/store/types'
 import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { useAppStore } from '../../../../store/index'
+import { officeExtension } from '../../../../../../shared/file-preview/office-file'
 import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { resolveNativeChatFileLink } from './native-chat-file-link'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
@@ -146,6 +147,15 @@ export function useNativeChatFileLinkClick(
       const openInEditor = (): void =>
         openNativeChatFileHref(href, context, { openWithSystemDefault: event.shiftKey })
       const resolved = resolveNativeChatFileLink(href, context)
+      if (resolved && officeExtension(resolved.absolutePath)) {
+        if (anchor.closest('[data-managed-chat="true"]')) {
+          return
+        }
+        if (isTerminalLinkActionActivation(event)) {
+          openNativeChatFileHref(href, context, { explicitDestination: 'editor' })
+          return
+        }
+      }
       // The path on this computer, as the editor route maps it (a WSL worktree's POSIX path).
       const videoPath = !resolved
         ? null

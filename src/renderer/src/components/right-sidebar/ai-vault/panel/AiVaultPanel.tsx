@@ -53,7 +53,11 @@ import {
   aiVaultPanelKeyboardRootProps,
   type AiVaultSessionListKeyboard
 } from '../session-list/use-ai-vault-session-keyboard-navigation'
-import { useAiVaultPanelHandle, type AiVaultPanelProps } from '../scope/ai-vault-panel-handle'
+import {
+  useExactHistory,
+  useAiVaultPanelHandle,
+  type AiVaultPanelProps
+} from '../scope/ai-vault-panel-handle'
 import { aiVaultSearchHitHostLabels } from '../search/ai-vault-search-hit-hosts'
 import {
   selectFolderWorkspaces,
@@ -65,6 +69,7 @@ export default function AiVaultPanel({
   workspace,
   initialQuery = '',
   initialAgents,
+  exactSession,
   headerAction,
   onSessionOpened,
   resumeHere
@@ -100,7 +105,7 @@ export default function AiVaultPanel({
     searchSort,
     group,
     hideEmptySessions,
-    sessionLimit,
+    sessionLimit: preferredLimit,
     setSort,
     setSearchSort,
     setGroup,
@@ -110,8 +115,14 @@ export default function AiVaultPanel({
     setAllAgentsEnabled,
     resetViewOptions
   } = usePersistedAiVaultViewOptions(initialAgents)
-  const { executionHostScope, onExecutionHostScopeChange, hostScopeOptions } =
-    useAiVaultPanelHostScope(activeWorktreeId ?? null, resumeTargetState)
+  const {
+    executionHostScope: preferredHost,
+    onExecutionHostScopeChange,
+    hostScopeOptions
+  } = useAiVaultPanelHostScope(activeWorktreeId ?? null, resumeTargetState)
+  const sessionLimit = exactSession ? 'unlimited' : preferredLimit
+  const executionHostScope =
+    exactSession && workspace?.executionHostId ? workspace.executionHostId : preferredHost
   useAiVaultResumeCatalogs(executionHostScope)
   const activeWorktreePath = activeWorktree?.path ?? null
   // Why: AI Vault ownership is cwd-based, so we must consider live worktrees across all repos.
@@ -233,7 +244,8 @@ export default function AiVaultPanel({
     sessionLimit
   })
 
-  const { filteredSessions, groups } = useAiVaultPanelSessions(sessions, listMode, group, {
+  const exact = useExactHistory(sessions, exactSession)
+  const { filteredSessions, groups } = useAiVaultPanelSessions(exact, listMode, group, {
     query,
     agents,
     scope,

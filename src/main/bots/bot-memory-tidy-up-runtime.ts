@@ -14,6 +14,7 @@ import { requireStructuredHost } from './bot-chat-session'
 import { botChatReads } from './bot-chat-reads'
 import { withoutExpiredAttachmentReferencesInText } from './bot-chat-attachment-references'
 import { agentSessionAttachmentStoreRoot } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
+import { isManagedSession } from './managed/managed-session'
 import { tidyUpNoteBody } from '../../shared/bots/bot-tidy-up'
 import { writeInChat } from './bot-chat-status-line'
 import { tidyUpOffNoteBody } from '../../shared/bots/bot-look-around-off-note'
@@ -43,7 +44,9 @@ function botSessions(bot: Bot) {
   }
   const home = folderWorkspaceKey(bot.folderWorkspaceId)
   return (reader.listRecordsInWorkspace?.(home) ?? reader.listRecords()).filter(
-    (record) => botOfHomeWorkspace([bot], record.location.workspaceId) !== null
+    (record) =>
+      !isManagedSession(record.sessionId) &&
+      botOfHomeWorkspace([bot], record.location.workspaceId) !== null
   )
 }
 

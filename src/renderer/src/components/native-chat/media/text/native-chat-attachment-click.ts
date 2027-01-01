@@ -2,6 +2,7 @@ import type { MouseEvent } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { useAppStore } from '@/store/index'
+import { officeExtension } from '../../../../../../shared/file-preview/office-file'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { isChatAttachmentStorePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { isHtmlFilePath } from '../../../terminal-pane/links/files/local-html-file-destinations'
@@ -51,7 +52,11 @@ export function handleChatAttachmentClick(
 ): void {
   const stored = text !== undefined || isChatAttachmentStorePath(path)
   if (stored) {
-    // Stored files open like any chat file link (editor tab); the preview is only for unsaved pastes and surfaces without links.
+    if (openPreview && officeExtension(path) && isTerminalLinkActionActivation(event)) {
+      openPreview()
+      return
+    }
+    // Keep other stored files and modifier clicks on the configured link route.
     if (text === undefined && linkHandlerHandlesEvent(event, onLinkClick)) {
       onLinkClick(event, createNativeChatFileHref(path, 'literal'))
       return

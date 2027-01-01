@@ -1,4 +1,5 @@
 import { homedir } from 'node:os'
+import { join } from 'node:path'
 import {
   AGENT_TRUST_WRITE_DEADLINE_MS,
   SHORT_AGENT_TRUST_WRITE_DEADLINE_MS
@@ -28,6 +29,8 @@ export type AgentTrustLaunchContext = {
   connectionId: string | null
   /** CODEX_HOME Orca injects after this step; the env does not carry it yet. */
   codexHome?: string | null
+  /** Restrict pre-trust to this folder and the account that will open it. */
+  exactFolderOnly?: boolean
 }
 
 export type AgentTrustSpawnFields = {
@@ -112,7 +115,13 @@ export async function applyAgentWorkspaceTrust(
           claudeAuth: context.claudeAuth,
           wslDistro: context.wslDistro
         }),
-      codexConfigFiles: () => getLocalCodexTrustConfigFiles(agentHome, context.codexHome),
+      codexConfigFiles: () => {
+        if (context.exactFolderOnly) {
+          return context.codexHome ? [join(context.codexHome, 'config.toml')] : []
+        }
+        return getLocalCodexTrustConfigFiles(agentHome, context.codexHome)
+      },
+      exactFolderOnly: context.exactFolderOnly,
       kimiHome: readEnvironmentVariable(effectiveEnv, 'KIMI_CODE_HOME', process.platform),
       agentEnv: effectiveEnv,
       // Codex shares its config lock queue with hook installs.

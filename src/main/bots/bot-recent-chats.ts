@@ -1,6 +1,7 @@
 // What a bot's other chats did lately, for each turn of one of its chats: so a chat knows what was
 // already settled elsewhere, whoever asked there.
 
+import { isManagedSession, restrictedSession } from './managed/managed-session'
 import { quietBotResultText } from '../../shared/bot-quiet-result'
 import type { BotAgent } from '../../shared/bot-types'
 import { BOT_CHAT_ID_PREFIX } from '../../shared/bots/bot-chat-row'
@@ -36,7 +37,12 @@ export function visibleBotRecentChats(
   now: number
 ): BotRecentChat[] {
   return chats
-    .filter((chat) => !chat.self && now - chat.lastActivityAt <= BOT_RECENT_CHATS.windowMs)
+    .filter(
+      (chat) =>
+        !chat.self &&
+        !isManagedSession(chat.id) &&
+        now - chat.lastActivityAt <= BOT_RECENT_CHATS.windowMs
+    )
     .toSorted((a, b) => b.lastActivityAt - a.lastActivityAt)
     .slice(0, BOT_RECENT_CHATS.max)
 }
@@ -93,7 +99,7 @@ export async function readBotRecentChats(
   now = Date.now()
 ): Promise<BotRecentChatsSection | null> {
   const bot = runtime.bots.list().find((entry) => entry.id === botId)
-  if (!bot) {
+  if (!bot || restrictedSession(sessionId)) {
     return null
   }
   const rows = await readBotChats(runtime, bot, sessionId)

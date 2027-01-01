@@ -1,11 +1,15 @@
+import {
+  hasChatFileDragType,
+  isProjectFolderDrag,
+  readChatFileDragPaths
+} from '@/lib/files/drop/chat-file-drag'
+import { getDraggedFolders } from '@/lib/files/drop/workspace-file-drag-session'
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import type { DragEventHandler } from 'react'
 import { useAppStore } from '@/store/index'
 import {
   getWorkspaceFileDragRejectionMessage,
-  hasWorkspaceFileDragType,
   isResolvedWorkspaceFileDragExecutionHost,
-  readWorkspaceFileDragPaths,
   readWorkspaceFileDragSource
 } from '@/lib/files/drop/workspace-file-drag'
 import {
@@ -19,6 +23,8 @@ import {
   nativeChatAttachmentOwnerUnchanged,
   nativeChatWorkspaceAttachmentMismatchNotice
 } from '../uploads/native-chat-resolved-path-ownership'
+import { projectFileReferenceScope } from './project-file-reference'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import type { NativeChatResolvedPathOptions } from '../uploads/native-chat-resolved-path-ownership'
 
 export type NativeChatResolvedPathSink = (
@@ -81,7 +87,7 @@ export function useNativeChatWorkspaceFileDrop({
 
   const onDragOverCapture = useCallback<DragEventHandler<HTMLDivElement>>(
     (event) => {
-      if (!hasWorkspaceFileDragType(event.dataTransfer)) {
+      if (!hasChatFileDragType(event.dataTransfer)) {
         return
       }
       claimWorkspaceFileDrag(event)
@@ -93,7 +99,7 @@ export function useNativeChatWorkspaceFileDrop({
 
   const onDropCapture = useCallback<WorkspaceFileDropHandlers['onDropCapture']>(
     (event, attachTo) => {
-      if (!hasWorkspaceFileDragType(event.dataTransfer)) {
+      if (!hasChatFileDragType(event.dataTransfer)) {
         return
       }
       claimWorkspaceFileDrag(event)
@@ -103,7 +109,7 @@ export function useNativeChatWorkspaceFileDrop({
       }
       setDropEffect(event.dataTransfer, 'copy')
 
-      const dragPaths = readWorkspaceFileDragPaths(event.dataTransfer)
+      const dragPaths = readChatFileDragPaths(event.dataTransfer)
       if (dragPaths.status === 'rejected') {
         setNotice(getWorkspaceFileDragRejectionMessage(dragPaths.reason))
         return
@@ -116,7 +122,7 @@ export function useNativeChatWorkspaceFileDrop({
       const workspaceId =
         structuredWorktreeId ?? findTerminalTabWorktreeId(state.tabsByWorktree, terminalTabId)
       const source = readWorkspaceFileDragSource(event.dataTransfer)
-      if (!workspaceId || !source || source.workspaceId !== workspaceId) {
+      if (!workspaceId || !source) {
         setNotice(nativeChatWorkspaceAttachmentMismatchNotice())
         return
       }
@@ -135,12 +141,27 @@ export function useNativeChatWorkspaceFileDrop({
         return
       }
 
+      const projectReference =
+        source.workspaceId !== workspaceId || isProjectFolderDrag(event.dataTransfer)
+      const scope =
+        projectReference && isWebClientLocation()
+          ? projectFileReferenceScope(state, source, workspaceId, dragPaths.paths)
+          : null
+      if (projectReference && !scope) {
+        setNotice(nativeChatWorkspaceAttachmentMismatchNotice())
+        return
+      }
+
       const targetOwnerIsCurrent = (): boolean => {
         const currentState = useAppStore.getState()
         const currentWorkspaceId =
           structuredWorktreeIdRef.current ??
           findTerminalTabWorktreeId(currentState.tabsByWorktree, terminalTabId)
-        if (currentWorkspaceId !== source.workspaceId) {
+        if (
+          currentWorkspaceId !== workspaceId ||
+          (scope &&
+            projectFileReferenceScope(currentState, source, workspaceId, dragPaths.paths) !== scope)
+        ) {
           return false
         }
         const currentHostId = resolveNativeChatAttachmentHost(currentState, currentWorkspaceId)
@@ -158,8 +179,10 @@ export function useNativeChatWorkspaceFileDrop({
 
       const targetHost = parseExecutionHostId(targetExecutionHostId)
       const attach = attachTo ?? attachResolvedPaths
+      const folders = getDraggedFolders()
       attach(dragPaths.paths, targetHost?.kind === 'ssh' ? targetHost.targetId : undefined, {
-        targetOwnerIsCurrent
+        targetOwnerIsCurrent,
+        referenceOnly: (path) => projectReference || folders?.has(path) === true
       })
     },
     [attachResolvedPaths, disabled, setNotice, structuredWorktreeId, terminalTabId]

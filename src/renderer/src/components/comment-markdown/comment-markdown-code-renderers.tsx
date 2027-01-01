@@ -1,3 +1,5 @@
+import { fenceFormat } from '../../../../shared/frame-runtime/formats.mjs'
+import { SourceDiagram } from './SourceDiagram'
 import React, { createContext, useContext } from 'react'
 import type { Element } from 'hast'
 import { isMermaidFence, isMermaidPre, renderMermaidFence } from './comment-mermaid-fence'
@@ -134,6 +136,19 @@ export function CommentMarkdownDocumentPre({
       {children}
     </pre>
   )
+  const format = keepSource && renderMermaid && fenceFormat(language)
+  if (format && React.isValidElement<{ children?: React.ReactNode }>(child)) {
+    const text = String(child.props.children ?? '').trimEnd()
+    return (
+      <SourceDiagram
+        key={`${format}-${text}`}
+        format={format}
+        text={text}
+        fallback={code}
+        className={diagramClassName}
+      />
+    )
+  }
   return keepSource &&
     isMermaidPre(children) &&
     React.isValidElement<{ children?: React.ReactNode }>(child)

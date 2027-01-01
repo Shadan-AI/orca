@@ -1,6 +1,10 @@
 // A tool-free ACP run (see `toolFreeSession`): ACP has no way to turn an agent's tools off, so the
 // run starts in an empty folder, asks for every tool, has every request refused, and is stopped at
 // its first tool call.
+import { isManagedSession } from '../../bots/managed/managed-session'
+import { workBuddyEmptyFolder } from '../launch/managed-workbuddy-launch'
+import type { WorkBuddyTools } from '../../codebuddy/managed-workbuddy'
+import { isAcpReadySession } from './children/acp-structured-child'
 import { join } from 'node:path'
 import { realpath } from 'node:fs/promises'
 import { AcpRpcError } from '../transport/acp-errors'
@@ -18,7 +22,11 @@ import type { StructuredAgentLaunchPartResolver } from '../../runtime/agent-sess
 import type { AgentChatPermissionChoice } from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { StructuredAgentSessionLogger } from '../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 
-type ToolFreeLaunch = { spec: AcpLaunchSpec; toolFree?: { cwd: string } }
+type ToolFreeLaunch = {
+  supervised?: WorkBuddyTools
+  spec: AcpLaunchSpec
+  toolFree?: { cwd: string }
+}
 type RunRequests = Required<Pick<AcpSessionRuntimeOptions, 'onPermission' | 'onRequest'>>
 
 /** The agent started tool work: a tool call, or an update to one. */
@@ -36,7 +44,9 @@ export function withAcpToolFreeFolder(
     if (!basis.toolFree) {
       return part(basis, identity)
     }
-    const folder = await acpRunFolder(join(deps.dataDirectory, 'acp-tool-free'), deps.logger)
+    const folder = isManagedSession(identity.sessionId)
+      ? await workBuddyEmptyFolder(deps.dataDirectory, identity.sessionId)
+      : await acpRunFolder(join(deps.dataDirectory, 'acp-tool-free'), deps.logger)
     try {
       // Agents compare the session folder with their own resolved cwd (macOS /var is /private/var).
       const cwd = await realpath(folder.path)
@@ -80,13 +90,37 @@ export function acpRunRequests(
 ): RunRequests {
   return launch.toolFree
     ? {
-        onPermission: (request) => denyAcpTextTaskPermission(request),
+        onPermission: (request) => {
+          const child = session()
+          if (
+            launch.supervised &&
+            isAcpReadySession(child) &&
+            child.turns.acceptsRequests &&
+            !child.ended &&
+            !child.closeRequested
+          ) {
+            return launch.supervised.permission(request, child.fence)
+          }
+          return denyAcpTextTaskPermission(request)
+        },
         onRequest: (method) => {
           throw new AcpRpcError(-32601, `${method} is unavailable in a run without tools`)
         }
       }
     : {
-        onPermission: acpStructuredPermissionHandler(session, launch.spec, prompts),
+        onPermission: (request, context) => {
+          const child = session()
+          if (
+            launch.supervised?.accepts(request.toolCall) &&
+            isAcpReadySession(child) &&
+            child.turns.acceptsRequests &&
+            !child.ended &&
+            !child.closeRequested
+          ) {
+            return launch.supervised.permission(request, child.fence)
+          }
+          return acpStructuredPermissionHandler(session, launch.spec, prompts)(request, context)
+        },
         onRequest: (method, params, context) => prompts.handle(method, params, context)
       }
 }
@@ -102,7 +136,14 @@ export function stopAtToolWork(
   }
   const reason = `Orca stopped ${acpAgentName(launch.spec.agent)}: it tried to use a tool in a run that needs none`
   connection.subscribe((event) => {
-    if (isAcpToolWork(event.kind === 'known' ? event.notification.update : event.raw.update)) {
+    const update = event.kind === 'known' ? event.notification.update : event.raw.update
+    if (
+      launch.supervised &&
+      (update.sessionUpdate === 'tool_call_update' || launch.supervised.accepts(update))
+    ) {
+      return
+    }
+    if (isAcpToolWork(update)) {
       stop(reason)
     }
   })

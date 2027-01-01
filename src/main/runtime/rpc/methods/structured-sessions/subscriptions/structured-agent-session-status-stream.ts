@@ -11,6 +11,7 @@ import { structuredAgentSessionStatusSubscriptionId } from './structured-agent-s
 import { clientReadsStructuredSessionAgent } from '../structured-agent-session-policy'
 import type { AgentSessionStatusSummary } from '../../../../../../shared/agent-session/agent-session-wire'
 import { openTeammateChatFilter } from '../../../../../bots/team-share/teammate-workspace-view'
+import { managedReaderAllowed } from '../../../../../bots/managed/managed-session'
 import { botShareScopedView } from '../../../../../bots/team-share/bot-share-scoped-view'
 
 /** Ties a stream to both ends that can close it — the runtime's subscription registry and the
@@ -79,10 +80,12 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
       // A workspace teammate's stream carries the agent's workspaces' chats; any other teammate's,
       // only their own chats on the shared bot.
       const teammate = await openTeammateChatFilter(ctx)
-      const listed =
+      const inScope =
         teammate?.listed ??
         botShareScopedView(ctx)?.['agentSession.subscribeStatus'] ??
         (() => true)
+      const listed = (sessionId: string) =>
+        managedReaderAllowed(sessionId, ctx.pairedDeviceId) && inScope(sessionId)
       const mobile = ctx.clientKind === 'mobile'
       const stopStatus = host.subscribeStatus({
         id: subscriptionId,
@@ -121,6 +124,11 @@ export const STRUCTURED_AGENT_SESSION_STATUS_METHODS = [
                 : {}),
               sessions: mobile ? visible.map(projectMobileStatusSummary) : visible
             })
+          } else if (event.type === 'removed') {
+            const sessionIds = event.sessionIds.filter(listed)
+            if (sessionIds.length) {
+              emit({ ...event, sessionIds })
+            }
           } else if (
             event.type !== 'status' ||
             (clientReadsStructuredSessionAgent(ctx, event.session.agent) &&

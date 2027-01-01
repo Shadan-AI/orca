@@ -7,11 +7,13 @@ export const WORKSPACE_FILE_DRAG_TOKEN_MIME = 'application/x-orca-workspace-file
 // Per-drag in-memory token prevents untrusted webviews or external browsers from forging
 // internal workspace-file MIME payloads across Chromium's custom-data drag clipboard.
 let activeWorkspaceFileDragToken: string | null = null
+let draggedFolders: ReadonlySet<string> | undefined
 let dragLifecycleCleanupRegistered = false
 
 function clearWorkspaceFileDragToken(expected?: string): void {
   if (expected === undefined || activeWorkspaceFileDragToken === expected) {
     activeWorkspaceFileDragToken = null
+    draggedFolders = undefined
   }
 }
 
@@ -38,6 +40,7 @@ function ensureDragLifecycleCleanupRegistered(): void {
 export function issueWorkspaceFileDragToken(): string {
   ensureDragLifecycleCleanupRegistered()
   const token = createNonSecureContextUuid()
+  draggedFolders = undefined
   activeWorkspaceFileDragToken = token
   return token
 }
@@ -72,12 +75,16 @@ export function encodeWorkspaceFilePaths(paths: readonly string[]): string {
 export function writeWorkspaceFileDragPaths(
   dataTransfer: Pick<DataTransfer, 'setData'>,
   paths: readonly string[],
-  leadPath: string = paths[0]
+  leadPath: string = paths[0],
+  folders?: readonly string[]
 ): void {
   if (paths.length === 0) {
     return
   }
   const token = issueWorkspaceFileDragToken()
+  if (folders?.length) {
+    draggedFolders = new Set(folders)
+  }
   dataTransfer.setData(WORKSPACE_FILE_DRAG_TOKEN_MIME, token)
   dataTransfer.setData(WORKSPACE_FILE_PATH_MIME, leadPath)
   if (paths.length > 1) {
@@ -85,6 +92,10 @@ export function writeWorkspaceFileDragPaths(
   }
 }
 
+export function getDraggedFolders(): ReadonlySet<string> | undefined {
+  return draggedFolders
+}
+
 export function clearActiveWorkspaceFileDragForTest(): void {
-  activeWorkspaceFileDragToken = null
+  clearWorkspaceFileDragToken()
 }

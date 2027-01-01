@@ -1,5 +1,6 @@
 // Install on the agent's chat host without a workspace; negotiate install.v1/remove.v1 and stream a snapshot followed by state revisions.
 
+import { syncTerminalCommand } from '../../../../managed-agent-cli/terminal-commands'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import {
   ManagedRuntimeAgentParams,
@@ -79,7 +80,7 @@ function revisionClockFor(agent: string): RevisionClock {
 }
 
 /** The installation `program` names, or the one Install, its status and removal act on. */
-function selectedInstallation(
+export function selectedInstallation(
   agent: string,
   runtime: OrcaRuntimeService,
   program?: ManagedRuntimeProgram
@@ -190,7 +191,14 @@ function agentCliInstallation(
     program: 'cli',
     findExternal,
     hostHasBuild: () => managedAgentCli(agent).available(),
-    onRelease: (folder) => rememberManagedAgentRelease(agent, folder),
+    onRelease: (folder) => {
+      rememberManagedAgentRelease(agent, folder)
+      return syncTerminalCommand(
+        dataDirectory,
+        agent,
+        folder ? managedAgentCli(agent).executable(folder) : null
+      )
+    },
     // No launch gate tracks these processes; stopping the agent's chats first is the closest fence.
     fence: (work) => stopStructuredAgentChats(agent, managedRuntime.label).then(work),
     revisions

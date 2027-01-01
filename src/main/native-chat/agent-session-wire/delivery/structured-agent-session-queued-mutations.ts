@@ -1,7 +1,6 @@
 // Commit action receipts with effects so lost replies replay without ledger admission.
 // Published cards own rendered text; mutation answers carry none.
 
-import { isAgentSessionProviderSwitchReleased } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { contextStructuredAgentSessionCurrentWork } from '../observations/structured-agent-session-current-work'
 import { isSystemMailWithdrawalCaller } from '../../agent-session-journal/writing/mail-withdrawal-receipts'
 import type { AgentJournalSubmission } from '../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -144,9 +143,7 @@ export async function sendQueuedStructuredAgentMessage(
         return invalid("A command can't be sent while the agent is working.")
       }
       const picksOtherAgent = queuedPick.queuedCardPicksOtherAgent(context, record, row)
-      const pickRefusal = picksOtherAgent
-        ? queuedPick.queuedSendPickRefusal(caller, record, row, work)
-        : null
+      const pickRefusal = queuedPick.queuedSendPickRefusal(caller, picksOtherAgent, row, work)
       if (pickRefusal) {
         return invalid(pickRefusal)
       }
@@ -159,25 +156,26 @@ export async function sendQueuedStructuredAgentMessage(
         return { ok: true, value: { clientMessageId: operationId, queued: queuedReceipt(card) } }
       }
       const submissionId = operationId
-      const released =
-        context.deps.isProviderSwitchReleased?.() ?? isAgentSessionProviderSwitchReleased()
       try {
         const owed = admitQueuedMessage(context.deps, ctx.sessionId, messageId, row.body)
-        const effectiveOptions = queuedPick.queuedSendOptions(context, record, row, picksOtherAgent)
+        const pick = await queuedPick.queuedSendChoice(context, record, row, picksOtherAgent)
         await ctx.journal.appendSubmission(
           {
             clientMessageId: submissionId,
             origin: 'client',
             payloadFingerprint: row.fingerprint,
             body: row.body,
-            ...(effectiveOptions ? { options: effectiveOptions } : {}),
-            ...(released && row.targetSelection ? { targetSelection: row.targetSelection } : {}),
+            ...pick.fields,
             fence: ctx.fence,
             handoverRecorded: true
           },
           { messageId, expect: row.state, ...(owed && { owed }) },
           ctx.operationReceipt
         )
+        if (pick.child) {
+          pick.child.gatewayRetries ??= new Set()
+          pick.child.gatewayRetries.add(submissionId)
+        }
       } catch (error) {
         if (error instanceof QueuedMessageNotConsumableError) {
           return invalid('The queued message changed underneath this Send; try again.')

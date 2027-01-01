@@ -1,3 +1,4 @@
+import { gatewayActive } from '../../../bots/managed/model-gateway'
 import type {
   AccountSwitchVerdict,
   UsageLimitSweepDeps
@@ -110,7 +111,7 @@ export class StructuredAgentSessionUsageLimitContinue {
   private switchingOn = (): boolean =>
     this.deps.host.usageLimitAutoContinue?.isAutomaticAccountSwitchingOn?.() === true
   private activeCut = (id: string, read: HostUsageLimitCut | null) =>
-    activeUsageLimitCut(this.deps.host.store.getRecord(id), read)
+    gatewayActive(id) ? null : activeUsageLimitCut(this.deps.host.store.getRecord(id), read)
 
   private publishScheduled = (): Promise<void> =>
     publishScheduledUsageLimits(this.deps, this.cold, this.activeCut)

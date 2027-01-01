@@ -305,12 +305,6 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
   abstract refreshStructuredConversationTabTitle(
     ...args: Parameters<TabGroupLayout['refreshStructuredConversationTabTitle']>
   ): ReturnType<TabGroupLayout['refreshStructuredConversationTabTitle']>
-  abstract resolveStructuredAgentAccountHome(
-    ...args: Parameters<CreateSupport['resolveStructuredAgentAccountHome']>
-  ): ReturnType<CreateSupport['resolveStructuredAgentAccountHome']>
-  abstract resolveStructuredAgentLaunchAccountHome(
-    ...args: Parameters<CreateSupport['resolveStructuredAgentLaunchAccountHome']>
-  ): ReturnType<CreateSupport['resolveStructuredAgentLaunchAccountHome']>
   abstract prepareStructuredAgentLaunchAccountHome(
     ...args: Parameters<CreateSupport['prepareStructuredAgentLaunchAccountHome']>
   ): ReturnType<CreateSupport['prepareStructuredAgentLaunchAccountHome']>

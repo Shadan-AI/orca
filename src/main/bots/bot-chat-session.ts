@@ -42,14 +42,14 @@ import {
 } from './bot-chat-replacement'
 export { botOnAgent, botWorkspaceSelector, closeBotSession } from './bot-chat-replacement'
 import type { QueuedCarryHost } from './bot-chat-queued-carry'
-import { botStartOptions } from './bot-start-options'
+import { gatewaySupervised, bindGatewaySetup } from './managed/model-gateway'
+import { checkedBotStartOptions } from './bot-start-options'
 import { BotSessionRefusedError } from './bot-session-refused-error'
 import {
   showBotSessionTab,
   syncBotSessionTabSnapshot,
   type BotSessionTabHost
 } from './bot-session-tab-show'
-import { supportedStructuredSeedOptions } from '../runtime/agent-session/installation/structured-agent-runtime-metadata'
 
 export type BotChatHost = StructuredAgentTurnHost &
   BotHomeHost &
@@ -261,20 +261,17 @@ export async function startBotSession(
   input: BotSessionStart
 ): Promise<string> {
   const sessionId = input.sessionId ?? randomUUID()
+  if (bot.launch?.dispatchKey) {
+    await bindGatewaySetup(bot.agent, sessionId, bot.launch.dispatchKey, bot.launch.model)
+  }
   if (input.actsFor) {
     runtime.getOrchestrationDb().recordBotConversationActsFor(sessionId, input.actsFor)
   }
   const permissionMode = bot.permissionMode && newChatPermissionMode(bot.agent, bot.permissionMode)
   // A model the agent no longer lists still goes through: the agent's own failure names it, as for any chat.
   const settings = () => runtime.requireStore().getSettings()
-  const saved = botStartOptions(settings, bot, input.background === true)
-  const launch = supportedStructuredSeedOptions(bot.agent, saved)
-  const dropped = Object.keys(saved).filter((key) => !(key in launch))
-  if (dropped.length) {
-    console.warn(
-      `[bots] ${bot.agent} no longer offers ${dropped.join(', ')}; starting without them`
-    )
-  }
+  const freshDefaults = input.background === true || gatewaySupervised()
+  const launch = checkedBotStartOptions(settings, bot, freshDefaults, sessionId)
   const options = {
     ...launch,
     ...(permissionMode ? { [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: permissionMode } : {})
@@ -303,10 +300,8 @@ export async function startBotSession(
     person: input.background ? 'no-one' : actsForTabPerson(bot, input.actsFor.actsFor),
     // A picked model replaces the default selection, so a default effort for another model never rides along.
     // Background work always replaces it: the chat defaults hold the owner's last pick in any chat.
-    ...(launch.model || input.background
-      ? { optionsMode: 'replace-model-selection' as const }
-      : {}),
-    ...(Object.keys(options).length || input.background ? { options } : {}),
+    ...(launch.model || freshDefaults ? { optionsMode: 'replace-model-selection' as const } : {}),
+    ...(Object.keys(options).length || freshDefaults ? { options } : {}),
     ...(input.message
       ? {
           firstMessage: {

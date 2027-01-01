@@ -32,6 +32,7 @@ import {
   reconcileSupersededSshRepos
 } from './repo-catalog-merge'
 import { getRuntimeTargetHostId } from '../../runtime/rpc/targets/runtime-client-target'
+import { fetchProjectHostSetupCompatibility } from '../projects/project-host-routing'
 import { mergeFetchedHostProjectCatalog } from '../../../../shared/project/catalog/project-compatibility-host-merge'
 import { scheduleSafeAutoForkSync } from './safe-auto-fork-sync'
 import { noteLiveRepoCatalogApplied } from './saved-host-catalog-rows'
@@ -162,19 +163,54 @@ export function createAllHostRepoCatalogActions(
       // Local first so local repos are present even if a remote fetch stalls.
       let failed = false
       let localCatalogOutcome: LocalRepoCatalogFetchOutcome = { status: 'fulfilled' }
+      const paired = options?.pairedStartup
+      const target = paired && { kind: 'environment' as const, environmentId: paired.environmentId }
+      const projectFence = target && claimHostCatalogFence(get, 'repos', target)
+      const projects = target && fetchProjectHostSetupCompatibility(target)
       const localFence = claimHostCatalogFence(get, 'repos', { kind: 'local' })
       try {
-        if (
-          !applyCatalog(
-            await fetchRepoCatalogForTarget(
-              { kind: 'local' },
-              get().repos,
-              get().githubSourceCollections
-            ),
-            localFence
-          )
-        ) {
+        const localCatalog = await fetchRepoCatalogForTarget(
+          { kind: 'local' },
+          get().repos,
+          get().githubSourceCollections
+        )
+        if (paired && !(await paired.beforeMerge())) {
+          settleLocalCatalog(localCatalogOutcome)
+          return
+        }
+        if (!applyCatalog(localCatalog, localFence)) {
           failed = true
+        } else if (paired && target && projectFence && projects) {
+          // Never hold the repo list or session restore behind optional project metadata.
+          const repos = get().repos
+          const hostId = getRuntimeTargetHostId(target)
+          void projects
+            .then((fetched) => {
+              if (
+                !fetched ||
+                paired.isCancelled() ||
+                !isCurrent(localFence) ||
+                !isCurrent(projectFence)
+              ) {
+                return
+              }
+              const state = get()
+              if (
+                state.repos !== repos ||
+                !repos.some((repo) => getRepoExecutionHostId(repo) === hostId)
+              ) {
+                return
+              }
+              set(
+                mergeFetchedHostProjectCatalog({
+                  previous: state,
+                  fetched,
+                  repos,
+                  hostId
+                })
+              )
+            })
+            .catch((error) => console.warn('Failed to merge paired startup projects:', error))
         }
       } catch (err) {
         failed = true

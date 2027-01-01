@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { lstat, mkdir } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { applyEdits, modify, parse as parseJsonc, type ParseError } from 'jsonc-parser'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
@@ -17,18 +18,26 @@ export type AgentTrustPreset = NonNullable<TuiAgentConfig['preflightTrust']>
 // Prewrite workspace trust so first-launch menus cannot consume a drafted URL as input.
 // Trust artifacts preserve the agent’s approval and sandbox policy.
 
-export function markCursorWorkspaceTrusted(workspacePath: string, home: string): void {
+export async function markCursorWorkspaceTrusted(
+  workspacePath: string,
+  home: string,
+  dataDir = join(home, '.cursor')
+): Promise<void> {
+  // Cursor stores project trust under CURSOR_DATA_DIR, separately from CURSOR_CONFIG_DIR.
+  if (!isAbsolute(dataDir)) {
+    return
+  }
   const absPath = canonicalize(workspacePath)
   const slug = cursorWorkspaceSlug(absPath)
   if (!slug) {
     return
   }
-  const trustDir = join(home, '.cursor', 'projects', slug)
+  const trustDir = join(dataDir, 'projects', slug)
   const trustFile = join(trustDir, '.workspace-trusted')
-  if (existsSync(trustFile)) {
+  await mkdir(trustDir, { recursive: true })
+  if (!(await lstat(trustDir)).isDirectory() || existsSync(trustFile)) {
     return
   }
-  mkdirSync(trustDir, { recursive: true })
   const payload = JSON.stringify(
     { trustedAt: new Date().toISOString(), workspacePath: absPath },
     null,

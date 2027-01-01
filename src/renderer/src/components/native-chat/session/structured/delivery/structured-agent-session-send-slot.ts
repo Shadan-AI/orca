@@ -49,6 +49,8 @@ export type StructuredAgentSessionSendInput = {
   optionsAgent?: string
   targetSelection?: StructuredAgentSessionTargetSelection
   /** The caller keeps the text if it comes back, instead of the chat's composer. */
+  /** Stable across hosts opening the same interactive document in one session. */
+  frameOperationId?: string
   callerKeepsText?: true
   usageLimitContinuationOfTurnItemId?: string
   /** Skills picked from the menu, by file; only to a host that takes them. */
@@ -67,6 +69,7 @@ export type StructuredAgentSessionSendInput = {
 
 export type StructuredAgentSessionSendRequest = Pick<
   StructuredAgentSessionSendInput,
+  | 'frameOperationId'
   | 'callerKeepsText'
   | 'usageLimitContinuationOfTurnItemId'
   | 'skills'
@@ -116,9 +119,18 @@ export function takeStructuredAgentSessionSendSlot(
   if (structuredAgentSessionSendsHeld(input.sessionId)) {
     return null
   }
+  if (
+    input.frameOperationId &&
+    getStructuredAgentSessionPendingSends(input.sessionId).some(
+      (send) => send.clientMessageId === input.frameOperationId
+    )
+  ) {
+    return null
+  }
   const attachments = input.attachments ?? []
   const entry: StructuredAgentSessionPendingSend = {
-    clientMessageId: createStructuredAgentSessionOperationId(createBrowserUuid),
+    clientMessageId:
+      input.frameOperationId ?? createStructuredAgentSessionOperationId(createBrowserUuid),
     sessionId: input.sessionId,
     body: structuredAgentSessionSendBody(input.text, attachments, input.skills),
     previewUris: attachments.map((attachment) => attachment.previewUri),

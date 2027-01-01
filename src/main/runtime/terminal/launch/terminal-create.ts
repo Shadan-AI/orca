@@ -1,3 +1,4 @@
+import { terminalRegistration } from '../../../managed-agent-cli/terminal-scope'
 import { tabListOfPty } from '../../session-tabs/person/person-workspace-target'
 import { heldTerminalCreate } from '../../session-tabs/person/teammate-workspace-surfaces'
 import type { TerminalWorkspaceCreationEvidence } from './terminal-workspace-scope'
@@ -23,8 +24,7 @@ import {
 } from '../identity/runtime-terminal-pane-identity'
 import { randomUUID } from 'node:crypto'
 import type { RuntimePtyController } from '../lifecycle/runtime-pty-controller-contract'
-import { SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV } from '../../../../shared/agent-launch/startup/setup-agent-sequencing'
-import { mergeTerminalEnvDeletionKeys } from './runtime-agent-launch-resolution'
+import { terminalChildInputs } from './terminal-child-inputs'
 import { terminalSpawnOptions } from './terminal-spawn-options'
 import { createDesktopTerminal } from './orca-runtime-create-terminal-desktop'
 import { terminalCreateTeamAllocation } from './terminal-create-team-allocation'
@@ -102,6 +102,8 @@ export abstract class OrcaRuntimeWithCreateTerminal extends OrcaRuntimeWithTermi
       const teamAllocation = terminalCreateTeamAllocation(this.claudeAgentTeams)
       let effectiveLaunchConfig = launchOpts.launchConfig
       let result!: Awaited<ReturnType<NonNullable<RuntimePtyController['spawn']>>>
+      let viaGateway = false
+      const registration = terminalRegistration(launchOpts, !!workspace.connectionId)
       const spawnFresh = async (operation: PaneSpawnOperation) => {
         const baseEnv = withAgentLaunchToken(launchOpts.env, launchToken)
         const agentTeams = await teamAllocation
@@ -120,15 +122,16 @@ export abstract class OrcaRuntimeWithCreateTerminal extends OrcaRuntimeWithTermi
             releaseStablePaneCreate()
             throw error
           })
-        const { plan: agentTeamsPlan, sequencedStartupCommand } = agentTeams
         effectiveLaunchConfig = agentTeams.effectiveLaunchConfig
-        const env = this.buildTerminalWorkspaceEnv(
-          workspace,
-          sequencedStartupCommand
-            ? { ...baseEnv, [SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV]: sequencedStartupCommand }
-            : baseEnv,
-          agentTeamsPlan?.env
+        const env = this.buildTerminalWorkspaceEnv(workspace, baseEnv, agentTeams.plan?.env)
+        const prepared = await terminalChildInputs(
+          launchOpts,
+          !!workspace.connectionId,
+          agentTeams,
+          env,
+          registration.start(paneKey)
         )
+        viaGateway = prepared.viaGateway
         if (launchOpts.signal?.aborted) {
           throw new Error('client_disconnected')
         }
@@ -140,20 +143,13 @@ export abstract class OrcaRuntimeWithCreateTerminal extends OrcaRuntimeWithTermi
           result = await spawnInAdmittedPane(this.store, ptyController, {
             ...initialSize,
             cwd,
-            command: sequencedStartupCommand
-              ? launchOpts.command
-              : (agentTeamsPlan?.command ?? launchOpts.command),
+            ...prepared.inputs,
             launchAgent: launchOpts.launchAgent,
             ...(launchOpts.trustWorktreeId ? { trustWorktreeId: launchOpts.trustWorktreeId } : {}),
             launchConfig: effectiveLaunchConfig,
             ...(launchToken ? { launchToken } : {}),
             commandDelivery: 'provider',
             startupCommandDelivery: launchOpts.startupCommandDelivery,
-            env,
-            envToDelete: mergeTerminalEnvDeletionKeys(
-              launchOpts.envToDelete,
-              agentTeamsPlan?.envToDelete
-            ),
             resumeProviderSession: launchOpts.resumeProviderSession,
             ...(launchOpts.resumeOrigin ? { resumeOrigin: launchOpts.resumeOrigin } : {}),
             telemetry: launchOpts.telemetry,
@@ -238,6 +234,8 @@ export abstract class OrcaRuntimeWithCreateTerminal extends OrcaRuntimeWithTermi
             ...(result.incarnationId ? { incarnationId: result.incarnationId } : {})
           })
         }
+        const onExit = (close: () => void) => this.subscribeToPtyExit(result.id, close)
+        registration.attach(result.id, launch.adoptedStablePane, onExit, viaGateway, paneKey)
         const pty = this.getOrCreatePtyWorktreeRecord(result.id)
         if (pty) {
           pty.runtimeSessionOwned = true
@@ -301,6 +299,7 @@ export abstract class OrcaRuntimeWithCreateTerminal extends OrcaRuntimeWithTermi
         }
         return this.deliverTerminalStartupFollowup(terminal, launchOpts, launch.adoptedStablePane)
       } finally {
+        registration.dispose()
         teamAllocation.release()
         releaseStablePaneCreate()
       }

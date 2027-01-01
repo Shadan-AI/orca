@@ -1,5 +1,6 @@
-import { useImperativeHandle, type ReactNode, type Ref, type RefObject } from 'react'
+import { useMemo, useImperativeHandle, type ReactNode, type Ref, type RefObject } from 'react'
 import type {
+  AiVaultSession,
   AiVaultAgent,
   AiVaultScope
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
@@ -19,6 +20,7 @@ export type AiVaultPanelProps = {
   workspace?: AiVaultPanelWorkspace
   /** Read once, at mount. */
   initialQuery?: string
+  exactSession?: { host: string; agent?: string; id?: string }
   /** Read once, at mount; set, the panel filters agents on its own and never saves the filter. */
   initialAgents?: readonly AiVaultAgent[]
   headerAction?: ReactNode
@@ -54,5 +56,25 @@ export function useAiVaultPanelHandle(
       }
     }),
     [changeScope, query, searchInputRef, setQuery]
+  )
+}
+
+export function useExactHistory(
+  sessions: readonly AiVaultSession[],
+  target: AiVaultPanelProps['exactSession']
+) {
+  return useMemo(
+    () =>
+      target
+        ? sessions.filter(
+            (item) =>
+              item.executionHostId === target.host &&
+              item.agent === target.agent &&
+              item.sessionId === target.id &&
+              !item.subagent &&
+              !item.structuredSession
+          )
+        : sessions,
+    [sessions, target]
   )
 }

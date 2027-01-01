@@ -36,6 +36,8 @@ export type StructuredSessionTurn = {
   /** Refuses fresh admission if the conversation's public epoch changed before this write ran. */
   expectedEpoch?: string
   delivery: AgentTurnDelivery
+  /** Frozen per-work model choices enter the same operation fingerprint as typed sends. */
+  options?: Readonly<Record<string, string>>
   /** Host-local admission for an automated send. */
   beforeRun?: () => void
   /** A pure check asked again inside the admission write, right before it commits; throws to refuse. */
@@ -155,6 +157,7 @@ async function sendStructuredSessionTurn(
     clientOperationId: turn.operationId,
     expectedRuntimeFence: turn.expectedRuntimeFence,
     body: turn.body,
+    ...(turn.options ? { options: turn.options } : {}),
     delivery: turn.delivery === 'queue' ? 'queue-if-active' : undefined
   })
   const result = await send.host.send(

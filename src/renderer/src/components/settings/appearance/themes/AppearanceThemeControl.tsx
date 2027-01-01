@@ -1,4 +1,5 @@
 import type React from 'react'
+import { useContext } from 'react'
 import { Loader2, Store, Zap } from 'lucide-react'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { PluginThemeRegistration } from '../../../../../../shared/plugins/artifacts/plugin-theme-artifact'
@@ -15,6 +16,7 @@ import {
 } from '../../form-controls/SettingsSearchableSelect'
 import { SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
 import { translate } from '@/i18n/i18n'
+import { EmbeddedThemeControl } from '@/hooks/theme/use-document-dark-theme'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { usePluginTerminalThemes, usePluginThemes } from '@/store/plugins/appearance/plugin-themes'
 import { PluginThemeSwatch, ThemeColorSwatch } from '../../../plugins/page/PluginThemeSwatch'
@@ -123,6 +125,7 @@ export function AppearanceThemeControl({
   applyTheme: (theme: BuiltInTheme) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const embedded = useContext(EmbeddedThemeControl)
   return (
     <div className="flex items-center gap-2">
       {/* Why desktop only: the web client has no plugin catalog to open. */}
@@ -134,15 +137,21 @@ export function AppearanceThemeControl({
       )}
       <SettingsSegmentedControl
         ariaLabel={label}
-        value={settings.theme}
+        value={embedded?.value ?? settings.theme}
         onChange={(theme) => {
+          if (embedded) {
+            embedded.onChange(theme)
+            return
+          }
           updateSettings({ theme })
           applyTheme(theme)
         }}
         options={[
           {
             value: 'system',
-            label: t('auto.components.settings.AppearancePane.fb0e0b4453', 'System')
+            label:
+              embedded?.automaticLabel ??
+              t('auto.components.settings.AppearancePane.fb0e0b4453', 'System')
           },
           {
             value: 'dark',

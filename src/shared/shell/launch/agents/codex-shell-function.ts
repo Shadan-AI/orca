@@ -32,6 +32,20 @@ const CLEAR_SSH_MARKER_ARG = "shell_environment_policy.set.SSH_CONNECTION=''"
 const identitySetArg = (key: string, value: string): string =>
   `shell_environment_policy.set.${key}='${value}'`
 
+// Recognize only the single-line literals emitted below. Other environment
+// overrides can disable secret filtering or inject a different credential.
+export function isCodexIdentitySetting(setting: string) {
+  if (setting === CLEAR_SSH_MARKER_ARG) {
+    return true
+  }
+  const match = /^shell_environment_policy\.set\.([A-Z_]+)='([^'\r\n]+)'$/.exec(setting)
+  return (
+    !!match &&
+    match[0] === setting &&
+    CODEX_COMMAND_IDENTITY_ENV_KEYS.some((key) => key === match[1])
+  )
+}
+
 export function getPosixCodexShellLaunchPreflight(): string {
   return `# Why: a typed alias expands inside the shell, after pane launch prep.
 # Why unalias inside the substitution: an alias named codex makes command -v

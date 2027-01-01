@@ -65,6 +65,17 @@ describe('BotController', () => {
     })
   })
 
+  it('reserves one home per companion and protects its bound Agent', async () => {
+    const origin = { cognitonCompanion: 'b'.repeat(64) }
+    const make = () => bots.create({ name: '小智', agent: 'claude' }, origin)
+    const [one, two] = await Promise.all([make(), make()])
+    expect(one.id).toBe(two.id)
+    expect((await bots.update(one.id, { name: '伙伴' })).name).toBe('伙伴')
+    await expect(bots.update(one.id, { agent: 'codex' })).rejects.toThrow()
+    await expect(bots.delete({ botId: one.id })).rejects.toThrow()
+    expect((await make()).id).toBe(one.id)
+  })
+
   afterEach(async () => {
     await closeTestStores()
     rmSync(testState.dir, { recursive: true, force: true })

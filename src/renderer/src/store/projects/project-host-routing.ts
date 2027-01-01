@@ -1,3 +1,4 @@
+import { restoreImportedProjectName } from './imported-project-name'
 import type {
   Project,
   ProjectHostSetup,
@@ -144,7 +145,13 @@ export async function fetchProjectHostSetupCompatibility(
       )
     ])
     return {
-      ...adoptEndpointProjectCatalog(target, projectResponse.projects, setupResponse.setups),
+      ...adoptEndpointProjectCatalog(
+        target,
+        projectResponse.projects.map((project) =>
+          restoreImportedProjectName(target.environmentId, project)
+        ),
+        setupResponse.setups
+      ),
       deferredIcons: projectResponse.deferredIcons
     }
   } catch {

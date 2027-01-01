@@ -769,6 +769,7 @@
     "bots.connectors",
     "bots.create",
     "bots.createOffer",
+    "bots.database.manage",
     "bots.delete",
     "bots.discord.disconnect",
     "bots.discord.guilds",

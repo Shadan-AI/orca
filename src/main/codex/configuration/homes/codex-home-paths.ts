@@ -63,7 +63,8 @@ export function getLocalCodexTrustConfigFiles(
   launchCodexHome?: string | null
 ): string[] {
   const files = [
-    join(getOrcaManagedCodexHomePath(), 'config.toml'),
+    // The trust worker creates the parent only when it publishes a config.
+    join(resolveOrcaManagedCodexHomePath(), 'config.toml'),
     // Managed accounts launch on their own CODEX_HOME, the only config that launch reads (#27235).
     ...(launchCodexHome ? [join(launchCodexHome, 'config.toml')] : []),
     join(agentHome, '.codex', 'config.toml')

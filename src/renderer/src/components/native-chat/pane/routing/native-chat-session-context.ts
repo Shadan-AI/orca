@@ -1,3 +1,4 @@
+import { isManagedSession } from '@/components/native-chat/managed-chat-privacy'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { supportsStructuredAgentSessionContinuationContext } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-support'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -24,6 +25,9 @@ export async function resolveNativeChatSessionContext({
   capturedText: string
   transcriptPath?: string
 } | null> {
+  if (isManagedSession(sessionId)) {
+    return null
+  }
   const context = await withTimeout(
     (async () => {
       if (!(await supportsStructuredAgentSessionContinuationContext(target))) {

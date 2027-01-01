@@ -22,6 +22,7 @@ import { clientSupportsSnapshotCatchUp } from './history/structured-agent-sessio
 import { projectBackgroundTaskHistory } from './history/structured-agent-session-background-task-capability'
 import { projectTurnItemHistory } from './history/structured-agent-session-turn-item-capability'
 import { defineMethod } from '../../core'
+import { isManagedSession } from '../../../../bots/managed/managed-session'
 import { callerListIn } from '../../../session-tabs/person/person-workspace-target'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
 import {
@@ -157,10 +158,10 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
       requireStructuredCapability(ctx)
       // A teammate sleeps their own list's chats in their agent's Home; the owner sleeps them all.
       const list = callerListIn(ctx.runtime.bots.list(), params.workspaceId, ctx.callerScope)
-      const member =
-        list === 'host'
-          ? undefined
-          : (sessionId: string) => ctx.runtime.chatTabPerson(sessionId) === list
+      // Stopping managed work always needs an explicit operation and turn.
+      const member = (sessionId: string) =>
+        !isManagedSession(sessionId) &&
+        (list === 'host' || ctx.runtime.chatTabPerson(sessionId) === list)
       if (params.markAsleep) {
         return (await requireInstalledHost(ctx)).sleepWorkspace(
           params.workspaceId,
@@ -195,7 +196,7 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
             (record) =>
               record.location.workspaceId === params.workspaceId &&
               record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-              (member?.(record.sessionId) ?? true)
+              member(record.sessionId)
           )
         const stoppedSessionIds = records
           .filter((record) => record.neverStarted)

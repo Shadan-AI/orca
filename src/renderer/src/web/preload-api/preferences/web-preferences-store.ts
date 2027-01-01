@@ -26,7 +26,7 @@ import {
 } from '../../runtime/client/web-runtime-session'
 import { zcodePlanSiteOwner, settingsForZcodePlanSiteOwner } from './web-zcode-plan-site'
 import * as cardPreferences from '../workspaces/web-worktree-card-style-sync'
-import { seedBrowserCohortDefaults } from './web-defaults-cohort'
+import { webProfileDefaults, seedBrowserCohortDefaults } from './web-defaults-cohort'
 import { SETTINGS_STORAGE_KEY, UI_STORAGE_KEY, readJson, writeJson } from '../web-storage'
 
 export type WebSettingsApi = NonNullable<PreloadApi['settings']>
@@ -46,7 +46,6 @@ function isStoredSettingsObject(raw: string | null): boolean {
 
 export function getStoredSettings(): GlobalSettings {
   webRuntimeState.activeEnvironment ??= readStoredWebRuntimeEnvironment()
-  const defaults = { ...getDefaultSettings('~'), artifactSharingEnabled: false } // Host grants it.
   const rawStoredSettings = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
   const hasStoredSettings = isStoredSettingsObject(rawStoredSettings)
   const stored = readJson<Partial<GlobalSettings>>(SETTINGS_STORAGE_KEY, {})
@@ -95,7 +94,8 @@ export function getStoredSettings(): GlobalSettings {
   }
   const settings = mergeSettings(
     {
-      ...defaults,
+      ...getDefaultSettings('~'),
+      ...webProfileDefaults,
       activeRuntimeEnvironmentId: null
     },
     migratedStored

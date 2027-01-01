@@ -48,7 +48,13 @@ export function useTerminalPaneGlobalListeners(controller: TerminalPaneMountedCo
     worktreeId
   } = controller
 
-  useTerminalFontZoom({ isActive, containerRef, managerRef, settingsRef })
+  useTerminalFontZoom({
+    isVisible: isRendererVisible,
+    containerRef,
+    manager: terminalManager,
+    settingsRef,
+    keybindings
+  })
   useTerminalKeyboardShortcuts({
     tabId,
     worktreeId,

@@ -48,11 +48,13 @@ export function useBotRowDetails(bot: Bot, home: FolderWorkspace) {
 export function BotHoverDetails({
   bot,
   details,
+  taskStatus,
   showHostOnFocus,
   onOpenHome
 }: {
   bot: Bot
   details: ReturnType<typeof useBotRowDetails>
+  taskStatus?: 'working' | 'done'
   showHostOnFocus: boolean
   onOpenHome: () => void
 }): React.JSX.Element {
@@ -66,7 +68,7 @@ export function BotHoverDetails({
   const action = current
     ? formatAgentToolPreview(current.entry, current.state) || getAgentRowPrimaryText(current.entry)
     : ''
-  const liveStatus = status === 'permission' ? status : action ? 'working' : status
+  const liveStatus = status === 'permission' ? status : action ? 'working' : (taskStatus ?? status)
   const homeLabel = t('bots.hover.openHome', 'Open {{name}}’s Home', { name: bot.name })
   const state = down
     ? botHostDownText(t, down)
@@ -154,7 +156,7 @@ export function BotHoverDetails({
       </div>
       {shareLine ? <BotHoverShareLine line={shareLine} /> : null}
       {/* Needs you names its asks below, so the bare count line would repeat it. */}
-      {line?.kind === 'needYouElsewhere' ? null : (
+      {taskStatus || line?.kind === 'needYouElsewhere' ? null : (
         <BotHoverLatestLine line={line} now={now} belowShareLine={shareLine !== null} />
       )}
       {down || bot.paused ? null : <BotHoverNeedsYou bot={bot} onReview={onOpenHome} />}

@@ -11,6 +11,7 @@ import { verifyRemotePairingRuntimeStatus } from '../../../../../shared/remote-r
 import type { RuntimeRpcResponse } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { parseWebPairingInput } from '../../pairing/web-pairing'
+import { embeddedScope } from '../../pairing/embedded-scope'
 import { WebRuntimeClient } from '../../runtime/client/web-runtime-client'
 import { isWebRuntimeUnauthorizedError } from '../../runtime/client/web-runtime-client-error'
 import {
@@ -38,7 +39,14 @@ import {
   webRuntimeState
 } from '../../runtime/client/web-runtime-session'
 export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'] {
+  const managedPairing = (): string =>
+    translate(
+      'web.pairing.hostManaged',
+      'Disconnect in the workbench to choose a different device.'
+    )
   return {
+    // Keep the optional desktop namespace absent instead of returning a callable fallback.
+    wslHosts: undefined,
     onStatusChanged: subscribeWebRuntimeStatus,
     getStatusSnapshots: async () => readWebRuntimeStatusSnapshots(),
     list: async () => {
@@ -46,6 +54,9 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
       return environment ? [redactStoredWebRuntimeEnvironment(environment)] : []
     },
     addFromPairingCode: async ({ name, pairingCode }) => {
+      if (embeddedScope) {
+        throw new Error(managedPairing())
+      }
       const offer = parseWebPairingInput(pairingCode)
       if (!offer) {
         throw new Error('Invalid Orca pairing code.')
@@ -62,6 +73,9 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
       return { environment: redactStoredWebRuntimeEnvironment(webRuntimeState.activeEnvironment) }
     },
     verifyAndAddFromPairingCode: async ({ name, pairingCode, allowLoopback }) => {
+      if (embeddedScope) {
+        return { ok: false, kind: 'environment-save-failed', message: managedPairing() }
+      }
       const parsed = parseHostAccessLink(pairingCode)
       if (!parsed.ok) {
         return {

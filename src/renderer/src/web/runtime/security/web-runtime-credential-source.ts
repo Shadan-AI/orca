@@ -152,7 +152,9 @@ export function createWebRuntimeCredentialSource(args: {
 
   return {
     nextPlan: (allowMigration) =>
-      support === 'persistent' ? persistentPlan(allowMigration) : sessionPlan(allowMigration),
+      support === 'persistent' && environment.storage === 'persisted'
+        ? persistentPlan(allowMigration)
+        : sessionPlan(allowMigration),
     migrated: async (plan, deviceId) => {
       if (plan.ephemeral) {
         sessionKey = { key: plan.key, deviceId }

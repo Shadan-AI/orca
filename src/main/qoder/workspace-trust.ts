@@ -28,18 +28,14 @@ export function withTrustDirectory(
   }
 }
 
-export function markQoderWorkspaceTrusted(
-  workspacePath: string,
-  home: string,
-  configDirName: '.qoder' | '.qoder-cn' = '.qoder'
-): void {
+export function markQoderWorkspaceTrusted(workspacePath: string, configDir: string): void {
   let canonicalPath = workspacePath
   try {
     canonicalPath = realpathSync.native(workspacePath)
   } catch {
     // Missing paths retain their supplied spelling.
   }
-  const configPath = join(home, configDirName, 'settings.json')
+  const configPath = join(configDir, 'settings.json')
   const config = readHooksJson(configPath)
   if (!config) {
     return

@@ -3403,7 +3403,6 @@
       "df1d56bf87": "In der Arbeitsbereichs-Shell ist ein Fehler aufgetreten.",
       "9e0b441a91": "Rechte Seitenleiste ein-/ausblenden",
       "e81217c1b7": "App-Namen ausblenden",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Anwendungsmenü",
       "caea5b51b9": "Jetzt neu starten",
       "0a9e810705": "Änderungen werden erst nach einem Neustart gespeichert. Die bisherigen Tabs sind sicher auf dem Datenträger gespeichert.",
@@ -5013,8 +5012,6 @@
       },
       "Landing": {
         "f9eaa9e12d": "Projekt hinzufügen",
-        "6ca6ff404e": "ORCA",
-        "520304a067": "Orca-Logo",
         "c1cf168479": "Ausblenden",
         "00cee697c1": "\"gh auth login\" in einem Terminal ausführen, um das GitHub-Konto zu verbinden.",
         "9f96d018b7": "GitHub CLI ist nicht authentifiziert",
@@ -23283,7 +23280,7 @@
         "copyImageFailed": "Bild konnte nicht kopiert werden",
         "copyImageTooLarge": "Das Bild ist zu groß zum Kopieren.",
         "imageCopied": "Bild kopiert",
-        "workspaceAttachmentMismatch": "Dateien können nur an ihren ursprünglichen Arbeitsbereich angehängt werden.",
+        "workspaceAttachmentMismatch": "Dieser Verweis kann nicht hinzugefügt werden. Ziehe die Datei oder den Ordner aus dem Dateibereich dieses Chats hierher.",
         "attachmentOwnerChanged": "Dieser Arbeitsbereich hat während des Anhängens den Host gewechselt — die Dateien erneut ablegen.",
         "attachmentUnreadable": "Die abgelegten Dateien konnten nicht gelesen werden.",
         "tooManyAttachments": "Höchstens {{value0}} Dateien gleichzeitig anhängen.",
@@ -30168,6 +30165,13 @@
     "terminalUnverifiable": "Orca konnte nicht prüfen, ob die WSL-Distribution {{distro}} läuft, und hat dieses Terminal daher nicht gestartet. Starte die Distribution und versuche es dann erneut."
   },
   "bots": {
+    "companion": {
+      "database": "Datenbanken",
+      "title": "Cogniton World · Plattformkonnektor",
+      "description": "Geräte, Agenten, Bots und Bereitstellungen automatisch ohne Modellaufruf synchronisieren.",
+      "open": "Persönliches Weltmodell anzeigen",
+      "protected": "Integrierte Bots von Cogniton World können nicht gelöscht werden."
+    },
     "activity": {
       "title": "Aktivität",
       "completed": "Abgeschlossen",
@@ -34867,6 +34871,9 @@
     }
   },
   "web": {
+    "pairing": {
+      "hostManaged": "Trenne die Verbindung in der Arbeitsumgebung, um ein anderes Gerät auszuwählen."
+    },
     "runtime": {
       "pairServerFirst": "Kopple diesen Web-Client zuerst mit einem Orca-Server."
     }

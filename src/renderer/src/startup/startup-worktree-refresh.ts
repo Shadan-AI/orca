@@ -1,3 +1,7 @@
+import {
+  waitForWorkspaceDiscovery,
+  workspaceDiscoveryDeferred
+} from './embedded-workspace-discovery'
 import type { StartupActions } from '../app-shell/startup/startup-actions-selector'
 import { useAppStore } from '../store'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -26,6 +30,9 @@ export async function refreshStartupWorktrees(
   actions: WorktreeRefreshActions,
   isCancelled: () => boolean
 ): Promise<WorktreeRefreshResult[]> {
+  if (workspaceDiscoveryDeferred()) {
+    await waitForWorkspaceDiscovery()
+  }
   const results: WorktreeRefreshResult[] = []
   if (isCancelled()) {
     return results

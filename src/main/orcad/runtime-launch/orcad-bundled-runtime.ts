@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { access, readFile, realpath } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { constants } from 'node:os'
 import { spawnProcess } from '@orca/process-host'
@@ -37,23 +38,77 @@ export function resolveBundledOrcadRuntime(directory: string): string | null {
     throw new OrcadBundledRuntimeError('The bundled Orca runtime reference is missing')
   }
   const target = readFileSync(targetPath, 'utf8').trim()
+  const runtime = pinnedRuntime(directory, target, readFileSync(markerPath, 'utf8').trim())
+  if (!existsSync(runtime)) {
+    throw new OrcadBundledRuntimeError('The bundled Orca runtime is missing')
+  }
+  return runtime
+}
+
+function pinnedRuntime(directory: string, target: string, executableSha256: string) {
   // Compat targets use the same Node version built for older glibc.
   const asset = nodeRuntimeAsset(target)
   if (!asset) {
     throw new OrcadBundledRuntimeError(`The bundled Orca runtime target is invalid: ${target}`)
   }
-  const executableSha256 = readFileSync(markerPath, 'utf8').trim()
   // Validate the exact runtime pin: this marker becomes a path segment.
   if (executableSha256 !== asset.executableSha256) {
     throw new OrcadBundledRuntimeError(
       `The bundled Orca runtime reference does not name Node ${NODE_RUNTIME_PIN.version}`
     )
   }
-  const runtime = join(directory, ...orcadNodeRuntimeRelativePath(target, executableSha256))
-  if (!existsSync(runtime)) {
+  return join(directory, ...orcadNodeRuntimeRelativePath(target, executableSha256))
+}
+
+async function exists(path: string) {
+  try {
+    await access(path)
+    return true
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return false
+    }
+    throw error
+  }
+}
+
+async function bundledRuntime(directory: string) {
+  const marker = join(directory, ORCAD_NODE_RUNTIME_MARKER_FILENAME)
+  const target = join(directory, ORCAD_SERVER_TARGET_FILENAME)
+  const hasMarker = await exists(marker)
+  if (!hasMarker && isBunCompiledExecutable()) {
+    return join(directory, orcadStandaloneExecutable(process.platform))
+  }
+  if (!(await exists(target))) {
+    if (!hasMarker && !(await exists(join(directory, ORCAD_VERSION_FILENAME)))) {
+      return null
+    }
+    throw new OrcadBundledRuntimeError('The bundled Orca runtime target is missing')
+  }
+  if (!hasMarker) {
+    throw new OrcadBundledRuntimeError('The bundled Orca runtime reference is missing')
+  }
+  const runtime = pinnedRuntime(
+    directory,
+    (await readFile(target, 'utf8')).trim(),
+    (await readFile(marker, 'utf8')).trim()
+  )
+  if (!(await exists(runtime))) {
     throw new OrcadBundledRuntimeError('The bundled Orca runtime is missing')
   }
   return runtime
+}
+
+export async function inspectBundledOrcadSlot(script = process.argv[1]) {
+  const entry = isBunCompiledExecutable(script) ? process.execPath : script
+  if (!entry) {
+    throw new OrcadBundledRuntimeError('No server entry for the bundled slot')
+  }
+  const directory = dirname(await realpath(entry))
+  const runtime = await bundledRuntime(directory)
+  const bundled =
+    runtime !== null && (await realpath(process.execPath)) === (await realpath(runtime))
+  return { directory, bundled }
 }
 
 export function resolveBundledOrcadSlot(script = process.argv[1]): string {

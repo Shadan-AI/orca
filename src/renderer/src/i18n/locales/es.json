@@ -2474,7 +2474,6 @@
       "df1d56bf87": "La vista del espacio de trabajo tuvo un error.",
       "9e0b441a91": "Alternar barra lateral derecha",
       "e81217c1b7": "Ocultar nombre de la aplicación",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Menú de aplicaciones",
       "caea5b51b9": "Reiniciar ahora",
       "0a9e810705": "Hasta que reinicies, los cambios no se guardarán. Tus pestañas anteriores siguen guardadas en disco.",
@@ -4110,8 +4109,6 @@
       },
       "Landing": {
         "f9eaa9e12d": "Agregar proyecto",
-        "6ca6ff404e": "ORCA",
-        "520304a067": "logotipo de Orca",
         "c1cf168479": "Ocultar",
         "00cee697c1": "Ejecuta \"gh auth login\" en una terminal para conectar tu cuenta de GitHub.",
         "9f96d018b7": "La CLI de GitHub no está autenticada",
@@ -22431,7 +22428,7 @@
         "imageSaving": "Guardando la imagen pegada…",
         "pendingAttachmentLimit": "Hay demasiados archivos adjuntos en espera. Termina de redactar antes de adjuntar más.",
         "viewAttachment": "Ver imagen",
-        "workspaceAttachmentMismatch": "Los archivos solo se pueden adjuntar a su espacio de trabajo de origen.",
+        "workspaceAttachmentMismatch": "No se puede añadir esta referencia. Arrastra el archivo o la carpeta desde el panel Archivos de este chat.",
         "attachmentOwnerChanged": "Este espacio de trabajo cambió de host durante la conexión; vuelve a soltar los archivos.",
         "attachmentUnreadable": "No se pudieron leer los archivos soltados.",
         "tooManyAttachments": "Adjunta {{value0}} archivos o menos a la vez.",
@@ -30860,6 +30857,13 @@
     "openDiff": "Abrir diff"
   },
   "bots": {
+    "companion": {
+      "database": "Bases de datos",
+      "title": "Cogniton World · Conector de plataforma",
+      "description": "Sincroniza dispositivos, agentes, bots y despliegues automáticamente sin llamar a un modelo.",
+      "open": "Ver mi modelo del mundo",
+      "protected": "No se pueden eliminar los bots integrados de Cogniton World."
+    },
     "deepLink": {
       "missing": "Esa conversación no está abierta en este equipo.",
       "unreachable": "No se pudo conectar con {{hosts}}. Puede que el bot esté ahí. Vuelve a abrir el enlace cuando se restablezca la conexión.",
@@ -35479,6 +35483,9 @@
     }
   },
   "web": {
+    "pairing": {
+      "hostManaged": "Desconéctate en el área de trabajo para elegir otro dispositivo."
+    },
     "runtime": {
       "pairServerFirst": "Empareja primero este cliente web con un servidor de Orca."
     }

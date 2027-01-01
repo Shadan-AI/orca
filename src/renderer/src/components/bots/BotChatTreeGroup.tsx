@@ -1,4 +1,5 @@
 // One chat in the Chats tab: one folded row; its chevron shows the workers it started, capped and stepped.
+import { botChatTitle } from './bot-chat-title'
 import { Fragment, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
@@ -86,11 +87,12 @@ function BotChatPreview({
   hidePerson: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const closed = chat.closedAt
-    ? t('bots.chats.closedOn', 'closed {{date}}', {
-        date: uiDateTimeFormat({ month: 'short', day: 'numeric' }).format(chat.closedAt)
-      })
-    : null
+  const closed =
+    chat.origin === 'home' && chat.closedAt
+      ? t('bots.chats.closedOn', 'closed {{date}}', {
+          date: uiDateTimeFormat({ month: 'short', day: 'numeric' }).format(chat.closedAt)
+        })
+      : null
   const preview =
     chat.preview ??
     (chat.origin === 'home'
@@ -203,6 +205,7 @@ function ChatRowWork({ chat }: { chat: BotChatTreeChat }): React.JSX.Element | n
 export function BotChatTreeGroup({
   bot,
   workspaceId,
+  current,
   chat,
   unfolded,
   onFold,
@@ -211,6 +214,7 @@ export function BotChatTreeGroup({
 }: {
   bot: Bot
   workspaceId?: string
+  current?: boolean
   chat: BotChatTreeChat
   hidePerson?: boolean
   /** The panel's own fold, apart from the sidebar's; null for a search's chat hit, which lists no workers. */
@@ -230,7 +234,7 @@ export function BotChatTreeGroup({
       ? CONNECTOR_SOURCE_NAMES[chat.origin]
       : null
   // A side chat has no title until its first turn.
-  const title = chat.title || t('bots.chats.untitled', 'New chat')
+  const title = botChatTitle(t, chat)
   const chatName = [source, title].filter(Boolean).join(' · ')
   const label = useBotChatLabel(chat, title)
   const toggleFold = (): void => {
@@ -259,9 +263,13 @@ export function BotChatTreeGroup({
         chat={chat}
         onOpen={() => openWorkspaceChatRow(bot, chat, workspaceId)}
       >
-        <div className="group/bot-chat relative flex w-full min-w-0 items-start gap-1 rounded-md py-1.5 pr-2 pl-2 hover:bg-accent">
+        <div
+          data-current-bot-chat={current || undefined}
+          className="group/bot-chat relative flex w-full min-w-0 items-start gap-1 rounded-md py-1.5 pr-2 pl-2 hover:bg-accent"
+        >
           <button
             type="button"
+            aria-current={current || undefined}
             aria-label={[label, chat.unread ? t('bots.chats.unread', 'Unread') : null]
               .filter(Boolean)
               .join(' · ')}

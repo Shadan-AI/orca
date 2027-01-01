@@ -19,7 +19,7 @@ import { installFailureText, installRuntimeRelease } from './managed-runtime-rel
 import { reclaimRuntimeReleases } from './managed-runtime-release-reclaim'
 import { ManagedRuntimeAutoUpdater, type AutomaticRunFlags } from './managed-runtime-auto-updater'
 
-const DEADLINE_MS = 45 * 60_000
+const DEADLINE_MS = 3 * 60 * 60_000
 
 export type ManagedRuntimeInstallationDeps = {
   dataDirectory: string
@@ -28,7 +28,7 @@ export type ManagedRuntimeInstallationDeps = {
   /** Whether this host has a build to download, known without asking the release server. */
   hostHasBuild?: () => boolean
   /** Told the release launches resolve to each time this reads the disk; null when none is whole. */
-  onRelease?: (folder: string | null) => void
+  onRelease?: (folder: string | null) => void | Promise<void>
   /** False while Orca shouldn't keep this copy current; absent means it should. */
   updatesEnabled?: () => boolean
   /** Reject unless no host workload uses this runtime. */
@@ -124,7 +124,7 @@ export class ManagedRuntimeInstallation {
     const pin = this.runtime.pin()
     const { release, broken, unreadable } = resolveInstalledRuntimeRelease(this.root, pin)
     if (!unreadable) {
-      this.deps.onRelease?.(release?.folder ?? null)
+      await this.deps.onRelease?.(release?.folder ?? null)
     }
     // Unreadable is not absent; preserve clients’ last known installation state.
     if (unreadable && !release?.current) {
@@ -326,7 +326,7 @@ export class ManagedRuntimeInstallation {
   private async reclaim(): Promise<void> {
     const { release, unreadable } = resolveInstalledRuntimeRelease(this.root, this.runtime.pin())
     if (!unreadable) {
-      this.deps.onRelease?.(release?.folder ?? null)
+      await this.deps.onRelease?.(release?.folder ?? null)
     }
     if (unreadable) {
       // Unknown active release means no release is provably stale.

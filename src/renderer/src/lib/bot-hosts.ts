@@ -2,11 +2,15 @@
 import { useMemo } from 'react'
 import {
   LOCAL_EXECUTION_HOST_ID,
+  toRuntimeExecutionHostId,
   parseRoutableExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { getActiveWebEnvironmentOrNull } from '@/web/runtime/client/web-active-environment-ref'
+import { translate } from '@/i18n/i18n'
 import { readBotHostIds, readLiveBotHostIds } from './bot-catalog-snapshot'
 
 /** A bot as listed, stamped with the host that listed it. Ids are random per host, so never a bare id. */
@@ -81,6 +85,21 @@ export function callBotRpc<TResult>(
  */
 export function ownBotHost(): BotHost {
   return { hostId: LOCAL_EXECUTION_HOST_ID, target: botHostTarget(LOCAL_EXECUTION_HOST_ID) }
+}
+
+/** The web dialog calls its paired server "this computer". Its workspace catalog
+ * uses the server's qualified id. Pin that same owner before the first RPC. */
+export function botCreationHostId(requested: ExecutionHostId): ExecutionHostId {
+  if (requested !== LOCAL_EXECUTION_HOST_ID || !isPairedWebClientWindow()) {
+    return requested
+  }
+  const paired = getActiveWebEnvironmentOrNull('loaded')
+  if (!paired) {
+    throw new Error(
+      translate('web.runtime.pairServerFirst', 'Pair this web client with an Orca server first.')
+    )
+  }
+  return toRuntimeExecutionHostId(paired.id)
 }
 
 /** Whether `hostId`'s bots are listed here, a disconnected server's last read included. */

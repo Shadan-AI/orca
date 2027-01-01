@@ -9,6 +9,8 @@ export type NativeChatVisualOwner = {
   tabId?: string
 }
 
+export const NativeChatVisualTimestamp = createContext<number | null>(null)
+
 export const NativeChatVisualOwnerContext = createContext<NativeChatVisualOwner | null>(null)
 
 /** Null outside a structured chat's transcript, where no visual can be read. */

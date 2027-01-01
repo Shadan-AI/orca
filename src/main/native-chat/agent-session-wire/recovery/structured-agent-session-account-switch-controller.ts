@@ -22,6 +22,7 @@ import {
   eligibleAccountSwitchCut
 } from './structured-agent-session-switch-verdicts'
 
+import { gatewayActive } from '../../../bots/managed/model-gateway'
 import { trackChatAccountSwitchAttempt } from '../../../telemetry/automatic-account-switch-telemetry'
 import { takeDeferredSwitchCuts } from './structured-agent-session-switch-eligibility'
 
@@ -72,6 +73,7 @@ export function createAccountSwitchController(
       const live = record ? store.getRecord(id) : null
       return (
         record !== undefined &&
+        !gatewayActive(id) &&
         active() &&
         !verdicts.cancelling(id, cut) &&
         (acquireCommit?.provider !== record.provider || !acquireCommit.signal?.aborted) &&

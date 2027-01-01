@@ -38,6 +38,8 @@ export type WorkspaceTrustHost = {
   kimiHome?: string
   /** The launched agent's env, for agents whose config root an env var moves (Qwen). */
   agentEnv?: Record<string, string | undefined>
+  /** A bot's own folder is the entire grant, even when its profile lives inside a Git checkout. */
+  exactFolderOnly?: boolean
   deadlineMs: number
 }
 
@@ -115,7 +117,7 @@ async function writePreset(
     case 'claude': {
       const target = await host.claudeConfig()
       if (target) {
-        const gitRoot = await resolveClaudeGitTrustRoot(storedPath)
+        const gitRoot = host.exactFolderOnly ? null : await resolveClaudeGitTrustRoot(storedPath)
         const extraPaths =
           gitRoot && gitRoot !== storedPath && !(await wouldTrustAHomeAsync(gitRoot, homes))
             ? [gitRoot]
@@ -126,14 +128,20 @@ async function writePreset(
     }
     case 'codex':
       return markCodexProjectTrusted(storedPath, host.codexConfigFiles())
-    case 'cursor':
-      return markCursorWorkspaceTrusted(storedPath, host.agentHome)
+    case 'cursor': {
+      const dataDir = host.exactFolderOnly
+        ? readEnvironmentVariable(host.agentEnv ?? {}, 'CURSOR_DATA_DIR', process.platform)
+        : undefined
+      return markCursorWorkspaceTrusted(storedPath, host.agentHome, dataDir?.trim() || undefined)
+    }
     case 'copilot':
       return markCopilotFolderTrusted(storedPath, host.agentHome, host.agentEnv)
-    case 'qoder-cn':
-      return markQoderWorkspaceTrusted(storedPath, host.agentHome, '.qoder-cn')
+    case 'qoder-cn': {
+      const config = host.exactFolderOnly ? host.agentEnv?.QODERCN_CONFIG_DIR : undefined
+      return markQoderWorkspaceTrusted(storedPath, config || join(host.agentHome, '.qoder-cn'))
+    }
     case 'qoder':
-      return markQoderWorkspaceTrusted(storedPath, host.agentHome)
+      return markQoderWorkspaceTrusted(storedPath, join(host.agentHome, '.qoder'))
     case 'qwen-code':
       return markQwenWorkspaceTrusted(storedPath, host.agentEnv ?? {}, host.agentHome)
     case 'antigravity':

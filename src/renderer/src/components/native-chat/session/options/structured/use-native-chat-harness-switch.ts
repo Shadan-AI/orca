@@ -26,6 +26,7 @@ export type NativeChatHarnessSwitchUnavailable = {
 }
 
 export type NativeChatHarnessSwitchControl = {
+  sessionId?: string
   /** Currently active harness of this chat on the host. */
   activeAgent: string
   /** The pick of another agent the next send carries, or null. */
@@ -143,6 +144,7 @@ export function useNativeChatHarnessSwitch(args: {
   return useMemo(() => {
     if (unavailable) {
       return {
+        sessionId,
         activeAgent,
         pendingSwitch: null,
         selectedAgent: activeAgent,
@@ -163,6 +165,7 @@ export function useNativeChatHarnessSwitch(args: {
         : undefined
     const sendReleased = transportEnabled && released
     return {
+      sessionId,
       activeAgent,
       pendingSwitch: current ? pickedSwitchSummary(current) : null,
       queuedSwitch: queuedSwitchAgent ? { agent: queuedSwitchAgent } : null,
@@ -190,6 +193,7 @@ export function useNativeChatHarnessSwitch(args: {
     activeAgent,
     picked,
     queuedSwitchAgent,
+    sessionId,
     target,
     worktreeId,
     switchTo,

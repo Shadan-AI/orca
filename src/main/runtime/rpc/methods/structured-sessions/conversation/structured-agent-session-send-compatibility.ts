@@ -1,3 +1,4 @@
+import { registerManagedInput } from '../../../../../bots/managed/managed-session'
 import {
   AGENT_SESSION_ACCEPTED_SEND_RUNTIME_CAPABILITY,
   AGENT_SESSION_PENDING_SEND_RESULT_RUNTIME_CAPABILITY
@@ -35,6 +36,7 @@ export async function sendStructuredAgentSessionForClient(
   }
   // Person provenance lets undelivered text recover as an ordinary queued card.
   const typedBy = typedByOf(context)
+  await registerManagedInput(params.envelope, context.caller, 'send', params)
   const result = await host.send(structuredCallerFor(context), {
     ...params,
     body: { ...params.body, ...(typedBy ? { typedBy } : {}) },

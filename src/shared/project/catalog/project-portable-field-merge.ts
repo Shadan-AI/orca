@@ -148,6 +148,17 @@ export function applyPortableProjectFieldMerge(
     delete target.members
   } else {
     target.members = members
+    // A named collection and its members travel together. A repo-only projection
+    // has no project name of its own, even if its checkout was just renamed.
+    if (members.length) {
+      target.displayName =
+        pickNewerPortableField(
+          base.members?.length ? base.displayName : undefined,
+          overlay.members?.length ? overlay.displayName : undefined,
+          baseAt,
+          overlayAt
+        ) ?? target.displayName
+    }
   }
   if (config === undefined) {
     delete target.config

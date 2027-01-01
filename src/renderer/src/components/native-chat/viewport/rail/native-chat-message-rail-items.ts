@@ -94,15 +94,17 @@ export function nativeChatRailTurnReply(
 }
 
 export function buildNativeChatRailItems(
-  slots: readonly NativeChatTranscriptSlot[],
+  slots: readonly (NativeChatTranscriptSlot | NativeChatMessage)[],
   previous: readonly NativeChatRailItem[] = []
 ): readonly NativeChatRailItem[] {
   const items: NativeChatRailItem[] = []
   for (const [slotIndex, slot] of slots.entries()) {
-    if (slot.kind !== 'message') {
+    if ('kind' in slot && slot.kind !== 'message') {
       continue
     }
-    for (const message of slot.updates ?? [slot.message]) {
+    // Terminal transcripts have the same rows without the chat virtualizer's folded slots.
+    const messages = 'role' in slot ? [slot] : (slot.updates ?? [slot.message])
+    for (const message of messages) {
       // Exclude withdrawn sends.
       if (
         message.role !== 'user' ||

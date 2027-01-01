@@ -1,3 +1,4 @@
+import { gatewayActive } from '../../../bots/managed/model-gateway'
 import { ClaudePluginInputError } from '../../sdk-transport/claude-plugin-ui'
 import { claudePromptCardWritten } from '../../child-work/claude-child-work-evidence'
 import type {
@@ -7,7 +8,7 @@ import type {
   ClaudeStructuredSessionAdapterDeps
 } from '../claude-structured-session-state'
 import type { ClaudeStructuredSessionEvent } from './claude-structured-session-event'
-import { claudeAuthRetryStatus } from '../journal/claude-assistant-failures'
+import { claudeAuthRetryStatus } from '../journal/claude-auth-error-classification'
 import { cancelClaudeTurn } from '../turns/claude-structured-control-actions'
 import { CLAUDE_STOP_GRACE_MS } from '../turns/claude-request-end-wait'
 
@@ -88,6 +89,7 @@ export function emitClaudeStructuredSessionEvent({
     event.message.type === 'system' &&
     event.message.subtype === 'api_retry' &&
     claudeAuthRetryStatus(event.message, {
+      gateway: gatewayActive(event.sessionId),
       externalAuth: session.translator?.usesExternalAuth?.() ?? session.usesExternalAuth
     }) !== null
   ) {

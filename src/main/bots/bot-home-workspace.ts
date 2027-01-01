@@ -1,5 +1,6 @@
 import { dirname, join, relative, resolve } from 'node:path'
 import type { Bot } from '../../shared/bot-types'
+import { BOT_IMPORT_REPLY_FILE } from '../../shared/bots/bot-import'
 import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
 import {
   isPathInsideOrEqual,
@@ -38,7 +39,15 @@ export async function allocateBotHome(
   const soul = input.seed ? proposalSoul(name, input.seed) : undefined
   const fill = (path: string, folder: string) =>
     writeBotHome(deps.filesystem, path, { ...draft, folder, folderWorkspaceId: '' }, soul)
-  return makeBotsHome(deps, store, folder, name, agent, fill, Boolean(checkpoint))
+  const allocated = await makeBotsHome(deps, store, folder, name, agent, fill, Boolean(checkpoint))
+  const reply = input.importFrom?.reply?.trim()
+  if (reply) {
+    // The old bot's own words: read as data by the import, never sent as a turn.
+    const home = botHomeFolder(allocated, deps.botsRoot())
+    await deps.filesystem.makeDirectory(join(home, 'import'))
+    await deps.filesystem.writeText(join(home, BOT_IMPORT_REPLY_FILE), `${reply}\n`)
+  }
+  return allocated
 }
 
 /** How every home in the hidden Bots group is made, a bot's own or one shared with this account: its

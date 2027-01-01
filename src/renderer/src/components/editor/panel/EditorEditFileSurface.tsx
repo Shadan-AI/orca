@@ -1,3 +1,4 @@
+import { officeExtension } from '../../../../../shared/file-preview/office-file'
 import { useTranslate } from '@/i18n/use-translate'
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
 import type { PendingEditorReveal } from '@/store/slices/editor/types/pending-editor-reveal'
@@ -33,8 +34,7 @@ import type { ActivePluginCustomEditor } from '@/store/plugins/file-editors/plug
 import { PluginEditorSourceFallbackNotice } from '../plugin-editors/PluginEditorNeedsDesktopNotice'
 import PluginCustomEditorFrame from '../plugin-editors/PluginCustomEditorFrame'
 import PluginBytesCustomEditorSurface from '../plugin-editors/PluginBytesCustomEditorSurface'
-import { ExternalFileChangeBanner } from '../external-changes/ExternalFileChangeBanner'
-import { isEditorWritableView } from '../save/queue/editor-save-writer-view'
+import { EditorDocumentPreview } from './EditorDocumentPreview'
 
 // Retry is a user act: it may start a stopped WSL distro.
 
@@ -44,6 +44,7 @@ const noopEditorSave = async (_content: string): Promise<boolean> => false
 type MarkdownDocumentsController = ReturnType<typeof useMarkdownDocuments>
 
 export function EditorEditFileSurface({
+  isVisible = true,
   activeFile,
   viewStateScopeId,
   editorViewStateKey,
@@ -78,6 +79,7 @@ export function EditorEditFileSurface({
   handleSave,
   reloadContent
 }: {
+  isVisible?: boolean
   activeFile: OpenFile
   viewStateScopeId: string
   editorViewStateKey: string
@@ -120,7 +122,11 @@ export function EditorEditFileSurface({
   if (activeFile.conflict?.kind === 'conflict-placeholder') {
     return <ConflictPlaceholderView file={activeFile} />
   }
-  if (!fileContent) {
+  // A cached binary may belong to a previous owner. Wait for the fresh read before claiming a preview click.
+  if (
+    !fileContent ||
+    (fileContent.isStale && fileContent.byteSource && officeExtension(activeFile.filePath))
+  ) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
         {t('auto.components.editor.EditorContent.b2735221f5', 'Loading...')}
@@ -174,31 +180,17 @@ export function EditorEditFileSurface({
         />
       )
     }
-    if (fileContent.isImage) {
+    if (fileContent.isImage || (fileContent.byteSource && officeExtension(activeFile.filePath))) {
       return (
-        <div className="flex h-full min-h-0 flex-col">
-          {activeFile.externalMutation === 'changed' ? (
-            <ExternalFileChangeBanner
-              file={activeFile}
-              currentContent=""
-              reloadContent={reloadContent}
-              binary
-            />
-          ) : null}
-          <div className="min-h-0 flex-1">
-            <ImageViewer
-              content={fileContent.content}
-              src={fileContent.mediaUrl}
-              byteSize={fileContent.size}
-              filePath={activeFile.filePath}
-              mimeType={fileContent.mimeType}
-              preferenceKey={pdfPreferenceKey}
-              scrollCacheKey={pdfViewStateKey}
-              focusPane={{ file: activeFile, viewStateId: viewStateScopeId }}
-              editFileId={isEditorWritableView(activeFile) ? activeFile.id : null}
-            />
-          </div>
-        </div>
+        <EditorDocumentPreview
+          activeFile={activeFile}
+          fileContent={fileContent}
+          reloadContent={reloadContent}
+          viewStateScopeId={viewStateScopeId}
+          pdfPreferenceKey={pdfPreferenceKey}
+          pdfViewStateKey={pdfViewStateKey}
+          isVisible={isVisible}
+        />
       )
     }
     return (

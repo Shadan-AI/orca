@@ -190,6 +190,8 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
             `[shell-path] login-shell probe failed (${result.failureReason}); using seeded PATH`
           )
         }
+        const { prependBundledNodePath } = await import('../node-runtime/bundled-node-path')
+        await prependBundledNodePath()
       }
     )
   }

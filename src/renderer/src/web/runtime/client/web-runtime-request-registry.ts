@@ -11,6 +11,7 @@ type WebRuntimeRequestRegistryOptions = {
   nextId: () => string
   waitForConnected: (timeoutMs?: number, signal?: AbortSignal) => Promise<void>
   sendEncrypted: (message: unknown) => boolean
+  onStatusTimeout: () => void
 }
 
 export const RUNTIME_CONNECTION_CHANGED_MESSAGE = 'Runtime connection changed; try again.'
@@ -75,6 +76,9 @@ export class WebRuntimeRequestRegistry {
         this.pending.delete(id)
         cleanup()
         reject(new Error(`Request timed out: ${method}`))
+        if (method === 'status.get') {
+          this.options.onStatusTimeout()
+        }
       }, timeoutMs)
       const cleanup = (): void => {
         signal?.removeEventListener('abort', abort)

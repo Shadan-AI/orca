@@ -135,7 +135,12 @@ export function useNameMatchRowActions({
   )
   const dragStart = useCallback(
     (event: React.DragEvent<HTMLElement>, node: TreeNode, workspaceId: string | null) => {
-      writeWorkspaceFileDragPaths(event.dataTransfer, [node.path])
+      writeWorkspaceFileDragPaths(
+        event.dataTransfer,
+        [node.path],
+        node.path,
+        node.isDirectory ? [node.path] : undefined
+      )
       const owner = node.operationOwner
       writeWorkspaceFileDragSourceIfResolved(
         event.dataTransfer,

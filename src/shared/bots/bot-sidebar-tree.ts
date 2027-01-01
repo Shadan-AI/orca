@@ -66,7 +66,7 @@ export function botListsUnderRow(row: { folded: boolean; hostDown: boolean }): b
   return !row.folded && !row.hostDown
 }
 
-/** A bot's sidebar chats from the host's read: the chats with an open tab, each with its workspaces. */
+/** A bot's sidebar chats from the host's read: the visible conversations, each with its workspaces. */
 export function buildBotSidebarTree<T extends { id: string }>(
   input: {
     /** In `orderBotChats` order. */
@@ -90,7 +90,7 @@ export function buildBotSidebarTree<T extends { id: string }>(
     lineLive
   )
   const liveIds = botLiveWorkspaceIds(input.chats, lineLive)
-  // Lines under Home Chat whose own chat is not listed: the viewer's live work from a chat with no tab here.
+  // Lines under Home Chat whose own chat is not listed: the viewer's live work from an ended chat.
   const listedChats = new Set(groups.map((group) => group.chat.chatId))
   const moved = (line: T): boolean => {
     const chatId = input.workspaceChats[line.id]

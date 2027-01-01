@@ -1,5 +1,6 @@
 // Tells a bot's Home Chat once when one of its side chats has a turn fail (or die with its
 // provider) and Orca will not rerun it. Derived from the failure event and journal with no stored state.
+import { isManagedSession } from './managed/managed-session'
 import { createHash } from 'node:crypto'
 import {
   formatOrcaSessionAddress,
@@ -205,6 +206,9 @@ export async function alertBotSideChatFailure(
 ): Promise<void> {
   const { error, why, reason } = context
   if (
+    // The business conversation already owns its error and retry. Forwarding
+    // it into Home would disclose the title and start a second unapproved turn.
+    isManagedSession(failure.sessionId) ||
     why === 'failed-continues' ||
     !error ||
     isSenderOwnRejection(error) ||

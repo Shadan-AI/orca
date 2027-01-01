@@ -10,7 +10,7 @@ import {
   getPathDecoration,
   shouldShowIgnoredDecoration
 } from '../../../../../../shared/git/status/git-path-decoration'
-import type { DirCache, FileExplorerOperationOwner, TreeNode } from '../tree/file-explorer-types'
+import type { DirCache, TreeNode } from '../tree/file-explorer-types'
 import type { FileExplorerRowProjection } from '../tree/file-explorer-row-projection'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { getFileExplorerOperationExecutionHostId } from '../navigation/file-explorer-operation-owner'
@@ -66,17 +66,17 @@ type FileExplorerVirtualRowsProps = {
 }
 
 /** Hidden selections still drag; fall back to cached host ownership when the projection omits them. */
-function getDraggedPathOperationOwner(
+function getDraggedNode(
   rowProjection: FileExplorerRowProjection,
   dirCache: Record<string, DirCache> | undefined,
   path: string
-): FileExplorerOperationOwner | undefined {
-  const visibleOwner = rowProjection.getRowByPath(path)?.operationOwner
-  if (visibleOwner || !dirCache) {
-    return visibleOwner
+): TreeNode | undefined {
+  const visible = rowProjection.getRowByPath(path)
+  if (visible?.operationOwner || !dirCache) {
+    return visible ?? undefined
   }
   const parent = dirCache[dirname(path)]
-  return parent?.children.find((child) => child.path === path)?.operationOwner
+  return parent?.children.find((child) => child.path === path)
 }
 
 /** Mixed-host drags have no single source owner; leave it null so the drop target fails closed. */
@@ -84,10 +84,15 @@ function resolveDragSourceOwner(
   rowProjection: FileExplorerRowProjection,
   dirCache: Record<string, DirCache> | undefined,
   paths: readonly string[]
-): Omit<WorkspaceFileDragSource, 'workspaceId'> | null {
+): (Omit<WorkspaceFileDragSource, 'workspaceId'> & { folders: string[] }) | null {
+  const folders: string[] = []
   let sourceOwner: Omit<WorkspaceFileDragSource, 'workspaceId'> | null = null
   for (const path of paths) {
-    const owner = getDraggedPathOperationOwner(rowProjection, dirCache, path)
+    const node = getDraggedNode(rowProjection, dirCache, path)
+    if (node?.isDirectory) {
+      folders.push(path)
+    }
+    const owner = node?.operationOwner
     const executionHostId = getFileExplorerOperationExecutionHostId(owner)
     const runtimeEnvironmentId = owner?.kind === 'runtime' ? owner.environmentId : undefined
     if (
@@ -100,7 +105,7 @@ function resolveDragSourceOwner(
     }
     sourceOwner = { executionHostId, ...(runtimeEnvironmentId ? { runtimeEnvironmentId } : {}) }
   }
-  return sourceOwner
+  return sourceOwner && { ...sourceOwner, folders }
 }
 
 export function FileExplorerVirtualRows(props: FileExplorerVirtualRowsProps): React.JSX.Element {

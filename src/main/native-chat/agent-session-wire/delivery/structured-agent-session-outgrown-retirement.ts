@@ -101,11 +101,12 @@ export function createStructuredAgentSessionOutgrownRetirement(input: {
       next,
       requiresModelTransitionRestart: (submission) =>
         session?.child?.phase === 'ready' &&
-        deps.adapter.requiresModelTransitionRestart?.({
-          sessionId,
-          fence: session.child.fence,
-          executionOptions: submission.options
-        }) === true,
+        (session.child.gatewayRetries?.has(submission.clientMessageId) === true ||
+          deps.adapter.requiresModelTransitionRestart?.({
+            sessionId,
+            fence: session.child.fence,
+            executionOptions: submission.options
+          }) === true),
       work: input.retainedWork(sessionId, continuingId),
       launchPermission: async () => {
         const record = deps.store.getRecord(sessionId)

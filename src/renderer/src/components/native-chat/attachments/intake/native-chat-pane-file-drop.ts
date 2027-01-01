@@ -1,4 +1,4 @@
-import { hasWorkspaceFileDragType } from '@/lib/files/drop/workspace-file-drag'
+import { hasChatFileDragType } from '@/lib/files/drop/chat-file-drag'
 import { hasNativeFileDragTypes } from '../../../../../../shared/file-import/native-file-drop'
 import {
   type DroppedPathConsumer,
@@ -59,7 +59,7 @@ export function nativeChatPaneDragKind(
   if (!dataTransfer) {
     return null
   }
-  if (hasWorkspaceFileDragType(dataTransfer)) {
+  if (hasChatFileDragType(dataTransfer)) {
     return 'workspace'
   }
   return hasNativeFileDragTypes(dataTransfer.types) ? 'os' : null

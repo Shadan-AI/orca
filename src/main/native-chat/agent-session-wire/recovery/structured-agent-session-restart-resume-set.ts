@@ -1,6 +1,7 @@
 // Trust stop-time witnesses, not post-attach journal rewrites. Delete superseded/forked offers;
 // structural refusal preserves them for a compatible build or later ownership resolution.
 
+import { isManagedSession } from '../../../../shared/bots/managed-session-identity'
 import type { AgentSessionAnyRefusalDetails } from '../../../../shared/agent-session/failures/agent-session-refusal-details'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { agentSessionProviderHandleChainHead } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
@@ -81,6 +82,11 @@ export async function structuredAgentSessionResumableSet(
   const candidates: StructuredAgentSessionResumeCandidate[] = []
   const superseded: AgentSessionResumeMarker[] = []
   for (const marker of input.markers) {
+    // The control plane reconciles the exact operation. An ordinary restart
+    // offer would expose the prompt and could send a fresh continuation.
+    if (isManagedSession(marker.sessionId)) {
+      continue
+    }
     const record = input.getRecord(marker.sessionId)
     if (!record || !input.supportsRecord(record)) {
       continue
