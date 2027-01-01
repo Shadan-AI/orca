@@ -1,4 +1,25 @@
-# 智元世界 Android 独立发行
+# 智元世界移动端独立发行
+
+## Android 0.0.78（42） · 2027 年 1 月 1 日
+
+[官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.78.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.78/Cogniton-World-0.0.78.apk) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.78.apk.sha256) · [查看发布日志](https://cogniton.shadanai.com/help/releases/android-0.0.78/)
+
+1. 首次使用，在电脑打开 [智元世界](https://cogniton.shadanai.com/world)，微信扫码注册或登录，输入手机号和短信验证码，点击「绑定并继续」。已绑定的账号会直接进入原页面。若曾跳过绑定，点头像，进入「账户 → 绑定手机号」，用同一个微信扫码确认即可。
+2. 在手机首页或「设置」点「手机号登录智元世界」，输入刚绑定的手机号，获取短信验证码后登录。若刚完成绑定，可能需要等一分钟再获取下一条验证码。
+3. 应用内会打开智元世界工作台。在工作台选择这个账号有权使用的在线工作节点。电脑需保持 Cogniton Client 在线。关闭工作台可回到原生配对页，关闭不会退出账号。
+4. 如果提示号码被占用，请核对微信账号和号码。App 不会自动注册、合并账号或把其他账号的节点迁过来。
+
+旧版本 0.0.77 仅支持电脑配对。新版继续保留原来的配对入口。使用智元世界中继时，手机和工作节点可以在不同网络。
+
+APK 大小为 133,304,646 字节，SHA-256 为 `7c9b099e27dc32e15c7d3af7713ed472264e4ed5b0ec605214d9936d189348a7`。支持 arm64-v8a、armeabi-v7a、x86 和 x86_64。
+
+[签名与构建](https://github.com/Shadan-AI/orca/actions/runs/53107440250) · [Android 15 安装与启动检查](https://github.com/Shadan-AI/orca/actions/runs/53108092600)。模拟器检查覆盖安装、首次打开、返回前台、打开短信登录表单和关闭后返回首页。真实短信收取、换号和节点访问需要用已授权的测试账号验证。
+
+## 用 iPhone 测试
+
+- **浏览器**。先在电脑上完成绑定。用 iPhone 的 Safari 无痕窗口打开[短信登录页](https://cogniton.shadanai.com/auth/login?phone=1&return=%2Fworld%23mode%3Dprofessional%26camera%3Dspace)，用同一个手机号验证，进入工作台后核对在线节点。这个步骤仅验证网页流程。
+- **原生 App**。本仓库尚未分发 iOS 测试包。请使用 iOS 16.4 或更新版本的 iPhone，以及兼容当前 Expo 和 React Native 的 Xcode。用数据线连接设备，信任电脑并打开「设置 → 隐私与安全性 → 开发者模式」。在 Mac 上登录 Xcode 的 Apple 账号，在 mobile 目录运行 `pnpm install --frozen-lockfile` 和 `pnpm exec expo run:ios --device`，选择真机和签名团队。需要手动处理签名时，打开 ios 目录里的 .xcworkspace，在 Signing & Capabilities 中选择有权使用该标识的团队。真机安装后点「手机号登录智元世界」。
+- **多人测试**。由有权限的开发团队将签名构建上传至 App Store Connect，通过 TestFlight 邀请测试者。Android APK 仅供 Android 安装。参阅 [Expo 本地构建](https://docs.expo.dev/guides/local-app-development/) 和 [TestFlight](https://developer.apple.com/testflight/)。
 
 ## Android 0.0.77（41） · 2027 年 1 月 1 日
 
@@ -10,22 +31,9 @@ APK 大小为 133,251,398 字节，SHA-256 为 `1d0b383a3b665ce946ac8029e6abd334
 
 [Android 15 模拟器验收](https://github.com/Shadan-AI/orca/actions/runs/53096607916)通过了安装包校验、全新安装、首次启动和返回前台检查。截图来自未配对的中文环境。
 
-## Android 0.0.78（42）候选版
-
-此版本尚未发布。0.0.77 仍使用桌面端配对。
-
-1. 首次使用，在电脑打开 [智元世界](https://cogniton.shadanai.com/world)，微信扫码注册或登录，输入手机号和短信验证码，点击「绑定并继续」。已绑定的账号会直接进入原页面。若曾跳过绑定，请退出网页登录后重新扫码。
-2. 在手机首页或「设置」点「手机号登录智元世界」，输入刚绑定的手机号，获取短信验证码后登录。若刚完成绑定，可能需要等一分钟再获取下一条验证码。
-3. 应用内会打开智元世界工作台。在工作台选择这个账号有权使用的在线工作节点。电脑需保持 Cogniton Client 在线。关闭工作台可回到原生配对页，关闭不会退出账号。
-4. 如果提示号码被占用，请核对微信账号和号码。App 不会自动注册、合并账号或把其他账号的节点迁过来。
-
-### 发布前联调
-
-先验收统一认证服务的网页绑定和 App 短信入口，再发布 APK。核对首次扫码、跳过、重复登录、错误验证码、号码冲突、原工作节点可见性、退出换号以及原有 Orca 扫码和粘贴配对。使用测试账号，截图避开手机号、验证码和授权参数。登录态留在应用内网页，与原生 Orca 配对记录分开。
-
 ## 下载其他版本
 
-在 [GitHub Releases](https://github.com/Shadan-AI/orca/releases) 选择以 `cogniton-android-v` 开头的版本，下载 `Cogniton-World-版本号.apk` 和同名的 `.sha256` 文件。在下载目录执行 `shasum -a 256 -c *.apk.sha256`。安装后扫描 Orca 桌面端配对二维码。保留了 `orca://` 配对协议，若和社区版同时安装，请选择智元世界打开链接。
+在 [GitHub Releases](https://github.com/Shadan-AI/orca/releases) 选择以 `cogniton-android-v` 开头的版本，下载 `Cogniton-World-版本号.apk` 和同名的 `.sha256` 文件。在下载目录执行 `shasum -a 256 -c *.apk.sha256`。需要直连时扫描 Orca 桌面端配对二维码。保留了 `orca://` 配对协议，若和社区版同时安装，请选择智元世界打开链接。
 
 应用标识为 `com.shadanai.cogniton.world`。应用内 Android 更新检查使用本仓库的独立发行标签。当前未配置该包的 Firebase 项目，远程推送不可用。图标来自智元世界 Web 的绿芽标志。
 
