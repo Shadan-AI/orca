@@ -1,5 +1,19 @@
 # 智元世界移动端独立发行
 
+## Android 0.0.79（43） · 2027 年 1 月 1 日
+
+[官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.79.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.79/Cogniton-World-0.0.79.apk) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.79.apk.sha256) · [查看发布日志](https://cogniton.shadanai.com/help/releases/android-0.0.79/)
+
+本版修复了 0.0.78 手机号登录后打开桌面网页版工作台的问题。手机号登录、工作节点列表、项目列表、会话和文件浏览使用 React Native 移动端组件。
+
+1. 首次使用，在电脑上用微信登录 [智元世界](https://cogniton.shadanai.com/world)，从「头像 → 账户」绑定手机号。已绑定的用户可以直接更新 APK。
+2. 在手机首页或设置点「手机号登录智元世界」。用已绑定的手机号验证后，在「我的工作节点」选择在线电脑。保持电脑端 Cogniton Client 在线。中继支持手机与电脑使用不同网络。
+3. 连接后选择项目和工作区。账号中继凭据只在内存中保留，重启应用或会话失效后请重新选择节点。退出智元世界会结束账号的中继连接。原有的桌面扫码和粘贴配对码入口保留，直接配对要求手机能访问对应地址。
+
+APK 大小为 143,634,758 字节，SHA-256 为 `b2b467a792bfe7e6c0a2e16c9df1e2c44416f268a34dca02965f769447bdd16e`。
+
+[签名与构建](https://github.com/Shadan-AI/orca/actions/runs/53146361225) · [Android 15 安装检查](https://github.com/Shadan-AI/orca/actions/runs/53149527873)。在全新模拟器上验证了安装、前后台切换、原生登录界面和返回。隔离联测使用模拟账号和实际中继代码、Orca 运行时，验证匿名拒绝、节点选择、握手、项目读取和撤销。未在真实手机上验证短信收取与生产中继下的会话收发。
+
 ## Android 0.0.78（42） · 2027 年 1 月 1 日
 
 [官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.78.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.78/Cogniton-World-0.0.78.apk) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.78.apk.sha256) · [查看发布日志](https://cogniton.shadanai.com/help/releases/android-0.0.78/)
