@@ -9769,5 +9769,13 @@
   "hostCopy": {
     "transcriptUnavailable": "無法取得對話紀錄",
     "mcpServerRemoved": "Orca 已移除此伺服器。你的下一則訊息將在不含此伺服器的情況下重新啟動聊天。"
+  },
+  "worldWorkspace": {
+    "connect": "連線至我的工作節點",
+    "firstUse": "首次使用請在電腦開啟 cogniton.shadanai.com，用微信掃碼登入並綁定手機號碼。",
+    "scanDesktop": "掃描 Orca 桌面配對碼",
+    "signIn": "使用手機號碼登入智元世界",
+    "title": "智元世界",
+    "unavailable": "暫時無法開啟工作台，請檢查網路後重試。"
   }
 }

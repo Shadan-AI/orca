@@ -9773,5 +9773,13 @@
   "hostCopy": {
     "mcpServerRemoved": "Orca bu sunucuyu kaldırdı. Bir sonraki mesajınız sohbeti bu sunucu olmadan yeniden başlatacaktır.",
     "transcriptUnavailable": "Döküm kullanılamıyor"
+  },
+  "worldWorkspace": {
+    "connect": "Çalışma düğümüme bağlan",
+    "firstUse": "Bilgisayarında cogniton.shadanai.com adresini aç, WeChat ile giriş yap ve telefon numaranı bağla.",
+    "scanDesktop": "Orca eşleştirme kodunu tara",
+    "signIn": "Telefon numarasıyla giriş yap",
+    "title": "Cogniton Dünyası",
+    "unavailable": "Çalışma alanı açılamadı. Bağlantını kontrol edip tekrar dene."
   }
 }

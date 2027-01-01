@@ -9769,5 +9769,13 @@
   "hostCopy": {
     "transcriptUnavailable": "Transcript unavailable",
     "mcpServerRemoved": "Orca removed this server. Your next message restarts the chat without it."
+  },
+  "worldWorkspace": {
+    "connect": "Connect to my work node",
+    "firstUse": "First time? Open cogniton.shadanai.com on your computer, sign in with WeChat and link your phone number.",
+    "scanDesktop": "Scan Orca desktop pairing code",
+    "signIn": "Sign in with phone number",
+    "title": "Cogniton World",
+    "unavailable": "Could not open the workspace. Check your connection and try again."
   }
 }

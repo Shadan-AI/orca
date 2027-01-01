@@ -9976,5 +9976,13 @@
   "hostCopy": {
     "mcpServerRemoved": "O Orca removeu este servidor. Sua próxima mensagem reiniciará o chat sem ele.",
     "transcriptUnavailable": "Transcrição indisponível"
+  },
+  "worldWorkspace": {
+    "connect": "Conectar ao meu nó de trabalho",
+    "firstUse": "No computador, abra cogniton.shadanai.com, entre com o WeChat e vincule seu número de celular.",
+    "scanDesktop": "Ler código de pareamento do Orca",
+    "signIn": "Entrar com número de celular",
+    "title": "Mundo Cogniton",
+    "unavailable": "Não foi possível abrir o espaço de trabalho. Verifique a conexão e tente de novo."
   }
 }

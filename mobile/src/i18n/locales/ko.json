@@ -9769,5 +9769,13 @@
   "hostCopy": {
     "mcpServerRemoved": "Orca가 이 서버를 제거했습니다. 다음 메시지를 보내면 이 서버 없이 채팅이 다시 시작됩니다.",
     "transcriptUnavailable": "대화 기록을 사용할 수 없음"
+  },
+  "worldWorkspace": {
+    "connect": "내 작업 노드에 연결",
+    "firstUse": "처음 사용하신다면 컴퓨터에서 cogniton.shadanai.com을 열고 WeChat으로 로그인한 다음 휴대폰 번호를 연결하세요.",
+    "scanDesktop": "Orca 데스크톱 페어링 코드 스캔",
+    "signIn": "휴대폰 번호로 로그인",
+    "title": "Cogniton 월드",
+    "unavailable": "작업 공간을 열 수 없습니다. 연결을 확인하고 다시 시도하세요."
   }
 }

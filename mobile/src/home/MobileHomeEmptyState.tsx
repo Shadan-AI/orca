@@ -1,6 +1,7 @@
 import { Clipboard, Laptop, ScanQrCode } from 'lucide-react-native'
 import { useState } from 'react'
-import { ScrollView, View } from 'react-native'
+import { Platform, ScrollView, View } from 'react-native'
+import { WorldWorkspaceButton } from '../world/WorldWorkspaceButton'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import { SheetSecondaryButton } from '../components/sheets/SheetSecondaryButton'
 import { TextInputModal } from '../components/sheets/TextInputModal'
@@ -20,6 +21,8 @@ export function MobileHomeEmptyState(props: {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const [pasting, setPasting] = useState(false)
+  const world = Platform.OS === 'android'
+  const ScanButton = world ? SheetSecondaryButton : SheetPrimaryButton
   const wide = props.isWideLayout && {
     maxWidth: props.contentMaxWidth,
     width: '100%' as const,
@@ -33,17 +36,33 @@ export function MobileHomeEmptyState(props: {
         <MobileHomeTabEmpty
           centred
           icon={Laptop}
-          title={t('home.emptyState.connectComputer', 'Connect your computer')}
-          message={t(
-            'home.emptyState.openSettingsMobile',
-            'Open Orca on your computer, then Settings → Mobile.'
-          )}
+          title={
+            world
+              ? t('worldWorkspace.connect', 'Connect to my work node')
+              : t('home.emptyState.connectComputer', 'Connect your computer')
+          }
+          message={
+            world
+              ? t(
+                  'worldWorkspace.firstUse',
+                  'First time? Open cogniton.shadanai.com on your computer, sign in with WeChat and link your phone number.'
+                )
+              : t(
+                  'home.emptyState.openSettingsMobile',
+                  'Open Orca on your computer, then Settings → Mobile.'
+                )
+          }
         />
       </ScrollView>
       <View style={[styles.foot, wide]}>
-        <SheetPrimaryButton
+        <WorldWorkspaceButton />
+        <ScanButton
           icon={ScanQrCode}
-          label={t('app.pairScan.scanCode', 'Scan code')}
+          label={
+            world
+              ? t('worldWorkspace.scanDesktop', 'Scan Orca desktop pairing code')
+              : t('app.pairScan.scanCode', 'Scan code')
+          }
           onPress={props.onScanCode}
         />
         <SheetSecondaryButton
