@@ -21,7 +21,7 @@ export function MobileHomeEmptyState(props: {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const [pasting, setPasting] = useState(false)
-  const world = Platform.OS === 'android'
+  const world = Platform.OS === 'android' || Platform.OS === 'ios'
   const ScanButton = world ? SheetSecondaryButton : SheetPrimaryButton
   const wide = props.isWideLayout && {
     maxWidth: props.contentMaxWidth,

@@ -14,7 +14,7 @@ export function WorldWorkspaceButton() {
   const [visible, setVisible] = useState(false)
   const [failed, setFailed] = useState(false)
   const styles = useThemedStyles(stylesSheet)
-  if (Platform.OS !== 'android') {
+  if (Platform.OS !== 'android' && Platform.OS !== 'ios') {
     return null
   }
 
@@ -55,7 +55,9 @@ export function WorldWorkspaceButton() {
             ) : (
               <WebView
                 source={{ uri: worldEntry }}
-                applicationNameForUserAgent="CognitonWorldAndroid/1"
+                applicationNameForUserAgent={
+                  Platform.OS === 'ios' ? 'CognitonWorldiOS/1' : 'CognitonWorldAndroid/1'
+                }
                 // Handle every scheme here. WebView otherwise opens non-whitelisted URLs externally.
                 originWhitelist={['*']}
                 onShouldStartLoadWithRequest={({ url }) => allowsWorldNavigation(url)}
