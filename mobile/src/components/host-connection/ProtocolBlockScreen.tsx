@@ -12,7 +12,7 @@ import type { MobileWebBundleCompatVerdict } from '../../transport/web-bundle/mo
 import type { PageRouteRefusalVerdict } from '../../mobile-web-shell/routing/page-route-policy'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 
-const RELEASES_URL = 'https://github.com/stablyai/orca/releases'
+const RELEASES_URL = 'https://github.com/Shadan-AI/orca/releases'
 const IOS_APP_STORE_URL = 'itms-apps://apps.apple.com/app/orca-ide/id6766130217'
 const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.shadanai.cogniton.world'
 
@@ -67,7 +67,7 @@ function mobileUpdateChannelTarget(t: Translate): { label: string; url: string }
     case 'github-releases':
       return {
         label: t('components.protocolBlockScreen.openGitHubReleases', 'Open GitHub Releases'),
-        url: 'https://github.com/Shadan-AI/orca/releases'
+        url: RELEASES_URL
       }
   }
 }
