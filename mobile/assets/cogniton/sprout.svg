@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="智元世界" viewBox="10 42 640 640">
+  <defs>
+    <linearGradient id="sprout-green" gradientUnits="userSpaceOnUse" x1="234" y1="608" x2="660" y2="151">
+      <stop offset="0%" stop-color="#B6E32F"/>
+      <stop offset="7.2%" stop-color="#A7DC2C"/>
+      <stop offset="23.2%" stop-color="#82CB2B"/>
+      <stop offset="32.8%" stop-color="#6CC128"/>
+      <stop offset="42.4%" stop-color="#5CBA27"/>
+      <stop offset="52%" stop-color="#53B225"/>
+      <stop offset="64.8%" stop-color="#43A51F"/>
+      <stop offset="77.6%" stop-color="#38971B"/>
+      <stop offset="87.2%" stop-color="#2D8D18"/>
+      <stop offset="100%" stop-color="#238114"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sprout-green)" fill-rule="evenodd" d="
+    M317 351C352 206 463 134 606 120Q637 116.96 633 148.5C615 290.43 535 388 403 428C353.5 443 350 484 330 542C314 588.4 290 616 260 601C236 589 252 559 262 532C284.6 471 245 471 190 457C82.75 429.7 33 331 27 241Q25 215 51 211C174.5 192 272 237 317 351Z
+    M137 251C201 265 250 314 290 373C300 387.75 311 389 323 373C373.25 306 432 253 500 226C443 274 392 328 359 379C351.2 391 360 392 371 389.8C411 381.8 441 361 469 330C428 397 363 393 330 431C313.5 450 301 475 290 506C296 453 311 432 286 415Q272 405.5 260 392C199 423 112 378 118 326C122.85 284 174 283 220 314Q182 272 137 251Z
+    M151 317C130 347 204 390 245 371C220 334 169.2 291 151 317Z
+    M514 206C516.25 188 540 177 563 176C563 200 544 221 529 221Q512.125 221 514 206Z"/>
+</svg>

@@ -19,7 +19,7 @@ module.exports = ({ config }) => ({
           {
             enableBackgroundRemoteNotifications: true,
             mode: APS_ENVIRONMENT,
-            icon: './assets/notification-icon.png'
+            icon: './assets/cogniton/foreground.png'
           }
         ]
       : plugin

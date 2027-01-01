@@ -1,0 +1,124 @@
+name: 智元世界 Android
+on:
+  push:
+    branches: [cogniton-android]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cogniton-android
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Shadan-AI/orca' && github.ref == 'refs/heads/cogniton-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    defaults:
+      run:
+        working-directory: mobile
+    outputs:
+      version: ${{ steps.identity.outputs.version }}
+      code: ${{ steps.identity.outputs.code }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/setup@v2
+        with:
+          install: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - id: identity
+        run: |
+          node scripts/prepare-android-release.mjs
+          echo "code=$(node -p 'require("./app.json").expo.android.versionCode')" >> "$GITHUB_OUTPUT"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec expo prebuild --platform android --no-install
+      - name: Build universal APK without distribution credentials
+        run: |
+          cd android
+          ./gradlew :app:assembleRelease --max-workers=3 --build-cache \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-intermediate
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    environment: cogniton-android
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      CODE: ${{ needs.build.outputs.code }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-intermediate
+      - name: Check identity and sign
+        env:
+          STORE: ${{ secrets.WORLD_KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.WORLD_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          apk="Cogniton-World-$VERSION.apk"
+          "$tools/aapt" dump badging app-release.apk > badging.txt
+          grep -F "package: name='com.shadanai.cogniton.world' versionCode='$CODE' versionName='$VERSION'" badging.txt
+          grep -F "application-label:'智元世界'" badging.txt
+          key="$RUNNER_TEMP/world.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | base64 -d > "$key"
+          unset STORE
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias cogniton-world \
+            --ks-pass env:STORE_PASSWORD --out "$apk" app-release.apk
+          unset STORE_PASSWORD
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee signing.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 4caeb0859461da8055895bcf9bdea776d864e97425db3993b75da5268250f807' signing.txt
+          sha256sum "$apk" > "$apk.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cogniton-world-android
+          path: Cogniton-World-*.apk*
+          if-no-files-found: error
+
+  release:
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: cogniton-world-android
+      - name: Publish a new version once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          CODE: ${{ needs.build.outputs.code }}
+        run: |
+          set -euo pipefail
+          sha256sum -c "Cogniton-World-$VERSION.apk.sha256"
+          tag="cogniton-android-v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Version already published. This run only provides an Actions artifact."
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "智元世界 Android $VERSION" \
+            --notes "智元世界 Android 独立签名版（$CODE）。下载 APK 后安装，打开应用扫描 Orca 桌面端配对二维码。可与社区版共存。此版本未接入远程推送，附 SHA-256 校验文件。" \
+            "Cogniton-World-$VERSION.apk" "Cogniton-World-$VERSION.apk.sha256"
