@@ -94,7 +94,17 @@ jobs:
           done
           grep -q '获取验证码' login.xml
           grep -q '手机号登录' login.xml
-          if grep -q '微信扫码登录' login.xml; then exit 1; fi
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          nodes = list(ET.parse('login.xml').iter('node'))
+          assert sum(n.get('class') == 'android.widget.EditText' for n in nodes) == 2
+          assert any(n.get('clickable') == 'true' and '获取验证码' in
+                     (n.get('text', '') + n.get('content-desc', '')) for n in nodes)
+          assert not any(n.get('clickable') == 'true' and
+                         (n.get('text') == '微信扫码登录' or n.get('content-desc') == '微信扫码登录')
+                         for n in nodes)
+          PY
           adb shell input keyevent KEYCODE_BACK
           sleep 2
           adb shell uiautomator dump /sdcard/returned.xml
