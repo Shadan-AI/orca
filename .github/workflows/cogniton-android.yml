@@ -153,13 +153,12 @@ jobs:
           set -euo pipefail
           sha256sum -c "Cogniton-World-$VERSION.apk.sha256"
           tag="cogniton-android-v$VERSION"
-          # Keep the failed 0.0.80 preview tag intact.
-          if [[ "$VERSION" == 0.0.80 ]]; then tag="$tag-build.$CODE"; fi
-          if gh release view "$tag" >/dev/null 2>&1; then
+          # Earlier clients match plain version tags even when the release is a preview.
+          if gh release view "$tag" >/dev/null 2>&1 || gh release view "$tag-rc.$CODE" >/dev/null 2>&1; then
             echo "Version already published. This run only provides an Actions artifact."
             exit 0
           fi
-          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+          gh release create "$tag-rc.$CODE" --target "$GITHUB_SHA" --prerelease \
             --title "智元世界 Android $VERSION" \
             --notes "智元世界 Android 独立签名版（$CODE）。在电脑网页用微信扫码登录智元世界并绑定手机号，再在 App 使用短信验证码登录，选择在线工作节点，通过智元世界中继打开手机版项目和会话。也可扫描 Orca 桌面端配对二维码。可与社区版共存。此版本未接入远程推送，附 SHA-256 校验文件。" \
             "Cogniton-World-$VERSION.apk" "Cogniton-World-$VERSION.apk.sha256"

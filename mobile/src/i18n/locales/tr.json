@@ -9795,5 +9795,24 @@
     "send": "Kod al",
     "sent": "Kodu SMS mesajlarınızdan kontrol edin.",
     "submit": "Giriş yap"
+  },
+  "worldUpdate": {
+    "cancel": "İndirmeyi iptal et",
+    "confirm": "Verileri korumak için Android’de onaylayın.",
+    "install": "Yüklemeye devam et",
+    "installer": "Yükleyici açılamadı. Siteyi kullanın.",
+    "invalid": "Doğrulama başarısız. Dosya silindi.",
+    "later": "Daha sonra",
+    "launched": "İptal ettiyseniz tekrar deneyin.",
+    "network": "İndirme kesildi. Bağlantıyı kontrol edin.",
+    "permission": "Bu uygulamadan yüklemeye izin verip geri dönün.",
+    "ready": "Paket doğrulandı. Android’de onaylayın.",
+    "retry": "Tekrar dene",
+    "settings": "Ayarları aç",
+    "storage": "Yer açın.",
+    "title": "Yeni sürüm {{version}}",
+    "update": "Şimdi güncelle",
+    "verify": "Doğrulanıyor…",
+    "website": "Siteden indir"
   }
 }

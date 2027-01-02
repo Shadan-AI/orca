@@ -9795,5 +9795,24 @@
     "send": "Code anfordern",
     "sent": "Sieh in deinen SMS nach dem Code.",
     "submit": "Anmelden"
+  },
+  "worldUpdate": {
+    "cancel": "Download abbrechen",
+    "confirm": "Update in Android bestätigen. Daten bleiben erhalten.",
+    "install": "Installation fortsetzen",
+    "installer": "Installation nicht verfügbar. Website verwenden.",
+    "invalid": "Prüfung fehlgeschlagen. Datei verworfen.",
+    "later": "Später",
+    "launched": "Bei Abbruch erneut versuchen.",
+    "network": "Download unterbrochen. Netzwerk prüfen.",
+    "permission": "Installationen durch diese App erlauben und zurückkehren.",
+    "ready": "Paket geprüft. In Android bestätigen.",
+    "retry": "Erneut versuchen",
+    "settings": "Einstellungen öffnen",
+    "storage": "Speicherplatz freigeben.",
+    "title": "Neue Version {{version}}",
+    "update": "Jetzt aktualisieren",
+    "verify": "Paket wird geprüft…",
+    "website": "Von Website laden"
   }
 }

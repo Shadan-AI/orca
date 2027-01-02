@@ -9791,5 +9791,24 @@
     "send": "Get code",
     "sent": "Check your text messages for the code.",
     "submit": "Sign in"
+  },
+  "worldUpdate": {
+    "cancel": "Cancel download",
+    "confirm": "Confirm the update in Android to keep your data.",
+    "install": "Continue installation",
+    "installer": "Cannot open the installer. Try the official download.",
+    "invalid": "Package verification failed. The file was discarded.",
+    "later": "Later",
+    "launched": "If you cancelled installation, you can try again.",
+    "network": "Download interrupted. Check your connection.",
+    "permission": "Allow installs from this app, then return here.",
+    "ready": "Package verified. Continue to Android to install.",
+    "retry": "Try again",
+    "settings": "Open settings",
+    "storage": "Free up storage and try again.",
+    "title": "New version {{version}}",
+    "update": "Update now",
+    "verify": "Verifying package…",
+    "website": "Download from website"
   }
 }

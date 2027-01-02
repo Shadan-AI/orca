@@ -2,7 +2,7 @@
   "expo": {
     "name": "智元世界",
     "slug": "orca-mobile",
-    "version": "0.0.80",
+    "version": "0.0.81",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -94,7 +94,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.shadanai.cogniton.world",
-      "versionCode": 45
+      "versionCode": 46
     },
     "plugins": [
       "expo-router",
@@ -160,7 +160,7 @@
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "enablePngCrunchInReleaseBuilds": true,
-            "extraProguardRules": "-keep class expo.modules.orcamobilewebshell.** { *; }\n-keep class expo.modules.orcagziputf8codec.** { *; }\n-keep class expo.modules.orcaplaystorepresence.** { *; }\n-keep class expo.modules.twowayaudio.** { *; }"
+            "extraProguardRules": "-keep class expo.modules.cognitonupdater.** { *; }\n-keep class expo.modules.orcamobilewebshell.** { *; }\n-keep class expo.modules.orcagziputf8codec.** { *; }\n-keep class expo.modules.orcaplaystorepresence.** { *; }\n-keep class expo.modules.twowayaudio.** { *; }"
           }
         }
       ]

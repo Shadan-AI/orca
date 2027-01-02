@@ -9998,5 +9998,24 @@
     "send": "Obtenir le code",
     "sent": "Consultez vos SMS pour trouver le code.",
     "submit": "Connexion"
+  },
+  "worldUpdate": {
+    "cancel": "Annuler le téléchargement",
+    "confirm": "Confirmez dans Android pour garder vos données.",
+    "install": "Continuer l’installation",
+    "installer": "Installation indisponible. Utilisez le site.",
+    "invalid": "Vérification échouée. Fichier supprimé.",
+    "later": "Plus tard",
+    "launched": "En cas d’annulation, réessayez.",
+    "network": "Téléchargement interrompu. Vérifiez la connexion.",
+    "permission": "Autorisez les installations depuis cette appli puis revenez.",
+    "ready": "Fichier vérifié. Confirmez dans Android.",
+    "retry": "Réessayer",
+    "settings": "Ouvrir les paramètres",
+    "storage": "Libérez de l’espace.",
+    "title": "Nouvelle version {{version}}",
+    "update": "Mettre à jour",
+    "verify": "Vérification…",
+    "website": "Télécharger sur le site"
   }
 }

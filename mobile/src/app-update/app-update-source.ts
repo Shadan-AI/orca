@@ -4,8 +4,10 @@ import {
   isValidAppVersion
 } from '../../../src/shared/app-lifecycle/identity/app-version'
 
+import type { WorldManifest } from './world-update-source'
+
 export type AppUpdateCheckResult =
-  | { kind: 'available'; version: string; url: string }
+  | { kind: 'available'; version: string; url: string; apk?: WorldManifest }
   | { kind: 'current' }
 
 /** One install channel. Rejects when the channel could not be asked; never retries itself. */

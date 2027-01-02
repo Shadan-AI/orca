@@ -1,3 +1,4 @@
+import { createWorldUpdateSource, worldPackage } from './world-update-source'
 import Constants from 'expo-constants'
 import * as Linking from 'expo-linking'
 import { useSyncExternalStore } from 'react'
@@ -28,11 +29,20 @@ export const isRetiredGithubAndroidApp =
 export const isGooglePlayInstall =
   Platform.OS === 'android' && (OrcaPlayStorePresence?.isInstalledByPlayStore() ?? false)
 
+export const isWorldAndroid =
+  Platform.OS === 'android' &&
+  !isGooglePlayInstall &&
+  Constants.expoConfig?.android?.package === worldPackage
+export const installedBuild = Constants.expoConfig?.android?.versionCode ?? 0
+
 /** The channel that installed this binary. */
 function resolveAppUpdateSource(): AppUpdateSource | null {
   if (Platform.OS === 'android') {
     if (isGooglePlayInstall) {
       return null
+    }
+    if (isWorldAndroid) {
+      return createWorldUpdateSource(installedBuild, fetch)
     }
     return createGithubReleaseUpdateSource(
       (input, init) => fetch(input, init),
@@ -64,7 +74,11 @@ export const appUpdateChecker = createAppUpdateChecker({
     })
     return () => subscription.remove()
   },
-  loadPreferences: loadAppUpdatePreferences,
+  // Refresh the official catalog at launch. Never offer a stale cached GitHub link.
+  loadPreferences: async () => {
+    const prefs = await loadAppUpdatePreferences()
+    return isWorldAndroid ? { ...prefs, latest: null, lastCheckedAt: null } : prefs
+  },
   saveCheck: saveAppUpdateCheck,
   saveDismissedVersion: saveDismissedAppUpdateVersion
 })
@@ -73,7 +87,11 @@ export function useAppUpdateState(): AppUpdateState {
   return useSyncExternalStore(appUpdateChecker.subscribe, appUpdateChecker.getSnapshot)
 }
 
-/** Opens the update the check found: the GitHub release (Android) or App Store (iOS). */
+/** Standalone Android handles updates without leaving the app. */
 export function openAppUpdate(url: string): void {
+  if (isWorldAndroid) {
+    appUpdateChecker.present()
+    return
+  }
   void Linking.openURL(url).catch(() => {})
 }

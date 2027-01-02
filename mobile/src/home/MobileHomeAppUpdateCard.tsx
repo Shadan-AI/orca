@@ -10,7 +10,7 @@ import { AppUpdateCard } from './AppUpdateCard'
 export function MobileHomeAppUpdateCard() {
   const available = undismissedAppUpdate(useAppUpdateState())
   // The Play move card takes its place on the retired GitHub app.
-  if (!available || isRetiredGithubAndroidApp) {
+  if (!available || available.apk || isRetiredGithubAndroidApp) {
     return null
   }
   return (

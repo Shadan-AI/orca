@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   appUpdateChecker,
   canCheckForAppUpdates,
+  isWorldAndroid,
   openAppUpdate,
   useAppUpdateState
 } from '../app-update/app-update-runtime'
@@ -32,6 +33,9 @@ export function SettingsAppUpdateSection() {
   const runCheck = () => {
     setResult(null)
     void appUpdateChecker.checkNow().then((outcome) => {
+      if (isWorldAndroid && outcome === 'available') {
+        appUpdateChecker.present()
+      }
       setResult(outcome === 'available' ? null : outcome)
     })
   }

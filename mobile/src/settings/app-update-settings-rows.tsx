@@ -87,11 +87,19 @@ export function AppUpdateSettingsRows(props: {
       {available ? (
         <ListRow
           key="update"
-          title={t('settings.appUpdateSettingsRows.updateToVersion', 'Update to Orca {{version}}', {
-            version: available.version
-          })}
+          title={
+            available.apk
+              ? t('worldUpdate.title', 'New version {{version}}', { version: available.version })
+              : t('settings.appUpdateSettingsRows.updateToVersion', 'Update to Orca {{version}}', {
+                  version: available.version
+                })
+          }
           // Opens the store, so it ends in ↗ like Settings' other rows that leave the app.
-          accessory={<ArrowUpRight size={15} color={colors.textMuted} strokeWidth={2.2} />}
+          accessory={
+            available.apk ? undefined : (
+              <ArrowUpRight size={15} color={colors.textMuted} strokeWidth={2.2} />
+            )
+          }
           onPress={() => onUpdate(available.url)}
         />
       ) : null}

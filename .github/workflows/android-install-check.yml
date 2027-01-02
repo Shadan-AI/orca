@@ -4,12 +4,13 @@ on:
     inputs:
       version:
         required: true
-        description: Android version
+        description: Android version or update-demo for isolated updater coverage
         type: string
 permissions:
   contents: read
 jobs:
   install:
+    if: inputs.version != 'update-demo'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -23,11 +24,18 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
           tag="cogniton-android-v$VERSION"
           if [[ "$VERSION" == 0.0.80 ]]; then tag="$tag-build.45"; fi
+          if [[ "$VERSION" == 0.0.81 ]] && ! gh release view "$tag" >/dev/null 2>&1; then tag="$tag-rc.46"; fi
           gh release download "$tag" --pattern "Cogniton-World-$VERSION.apk*"
           sha256sum -c "Cogniton-World-$VERSION.apk.sha256"
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           "$tools/apksigner" verify --print-certs "Cogniton-World-$VERSION.apk" | tee cert.txt
           grep -F 'certificate SHA-256 digest: 4caeb0859461da8055895bcf9bdea776d864e97425db3993b75da5268250f807' cert.txt
+          if [[ "$VERSION" == 0.0.81 ]]; then
+            mkdir previous
+            gh release download cogniton-android-v0.0.80-build.45 --dir previous --pattern 'Cogniton-World-0.0.80.apk*'
+            (cd previous && sha256sum -c Cogniton-World-0.0.80.apk.sha256)
+            "$tools/apksigner" verify --print-certs previous/*.apk | grep -F 'certificate SHA-256 digest: 4caeb0859461da8055895bcf9bdea776d864e97425db3993b75da5268250f807'
+          fi
       - name: Start a clean Android 15 device
         run: |
           set -euo pipefail
@@ -57,7 +65,16 @@ jobs:
           set -euo pipefail
           app=com.shadanai.cogniton.world
           adb shell input keyevent 82
-          adb install Cogniton-World-*.apk
+          if [[ -d previous ]]; then
+            adb install previous/*.apk
+            before=$(adb shell dumpsys package "$app" | grep firstInstallTime | head -1)
+            adb install -r Cogniton-World-*.apk
+            adb shell dumpsys package "$app" > upgraded.txt
+            grep -F "$before" upgraded.txt
+            grep -F 'versionCode=46 ' upgraded.txt
+          else
+            adb install Cogniton-World-*.apk
+          fi
           adb shell cmd locale set-app-locales "$app" --user 0 --locales zh-CN || true
           adb shell am start -W -n "$app/.MainActivity"
           sleep 16
@@ -169,3 +186,179 @@ jobs:
             session-*.png
             session-errors.log
             emulator.log
+
+  demo:
+    if: inputs.version == 'update-demo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/setup@v2
+        with:
+          install: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build two disposable APKs without release keys
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm exec expo prebuild --platform android --no-install
+          sed -i 's|https://cogniton.shadanai.com|http://127.0.0.1:18881|g' \
+            src/app-update/world-update-source.ts \
+            modules/cogniton-updater/android/src/main/java/expo/modules/cognitonupdater/CognitonUpdaterModule.kt
+          sed -i -E 's/ android:usesCleartextTraffic="[^"]*"//g; s/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+          cd android
+          code=$(node -p 'require("../app.json").expo.android.versionCode')
+          for target in baseline update; do
+            if [[ $target == update ]]; then
+              sed -i "s/versionCode $code$/versionCode $((code+1))/" app/build.gradle
+            fi
+            ./gradlew :app:assembleRelease --max-workers=3 --build-cache \
+              -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+            cp app/build/outputs/apk/release/app-release.apk "../../$target.apk"
+          done
+          ./gradlew --stop
+      - name: Start a clean Android 15 device
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sudo chown "$USER" /dev/kvm
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "$image" "emulator" >/dev/null
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n world -k "$image" -d pixel_6 -p "$ANDROID_AVD_HOME/world.avd"
+          test -s "$ANDROID_AVD_HOME/world.avd/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/world.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/world.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/world.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx world
+          "$ANDROID_HOME/emulator/emulator" -avd world -no-snapshot -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader -prop persist.sys.locale=zh-CN </dev/null > emulator.log 2>&1 &
+          emulator_pid=$!
+          sleep 6
+          kill -0 "$emulator_pid" || { cat emulator.log; exit 1; }
+          timeout 90 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+      - name: Verify rejection, progress, permission and Android upgrade
+        run: |
+          set -euo pipefail
+          adb shell input keyevent 82
+          adb install baseline.apk
+          adb reverse tcp:18881 tcp:18881
+          python3 -u - <<'PY'
+          from pathlib import Path
+          import hashlib, http.server, json, re, subprocess, threading, time
+          import xml.etree.ElementTree as ET
+          expo = json.loads(Path('mobile/app.json').read_text())['expo']
+          app = expo['android']['package']
+          version = expo['version']
+          code = expo['android']['versionCode']
+          apk = Path('update.apk')
+          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+          release = dict(packageName=app, version=version, versionCode=code+1,
+                         sha256='0'*64, bytes=apk.stat().st_size,
+                         notes=['启动时自动检查官网更新，查看本次变化。','在应用内下载，随时查看进度。','校验安装包后，由你确认安装。'])
+          class Handler(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path.startswith('/help/releases/android-latest.json?'):
+                      body = json.dumps(release).encode()
+                      self.send_response(200)
+                      self.send_header('Content-Type', 'application/json')
+                      self.send_header('Content-Length', str(len(body)))
+                      self.end_headers()
+                      self.wfile.write(body)
+                  elif self.path == '/help/downloads/Cogniton-World-'+version+'.apk':
+                      self.send_response(200)
+                      self.send_header('Content-Length', str(release['bytes']))
+                      self.end_headers()
+                      with apk.open('rb') as f:
+                          while part := f.read(512*1024):
+                              self.wfile.write(part)
+                              time.sleep(0.035)
+                  else:
+                      self.send_error(404)
+          server = http.server.ThreadingHTTPServer(('127.0.0.1',18881),Handler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          def shell(*args):
+              return subprocess.check_output(['adb','shell',*args],text=True).strip()
+          def capture(name):
+              Path(name+'.png').write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p']))
+          def until(pattern, tap=False):
+              for _ in range(18):
+                  time.sleep(1)
+                  if 'dumped' not in shell('uiautomator','dump','/sdcard/update.xml'):
+                      continue
+                  xml=shell('cat','/sdcard/update.xml')
+                  Path('last.xml').write_text(xml)
+                  for n in ET.fromstring(xml).iter('node'):
+                      if any(re.search(pattern,n.get(k,''),re.I) for k in ('text','content-desc')):
+                          print('Matched',pattern)
+                          if tap:
+                              x,y,r,b=map(int,re.findall(r'\d+',n.get('bounds')))
+                              shell('input','tap',str((x+r)//2),str((y+b)//2))
+                          return
+              raise RuntimeError(pattern)
+          def identity():
+              d=shell('dumpsys','package',app)
+              return (re.search(r'versionCode=(\d+)',d)[1], re.search(r'firstInstallTime=(.*)',d)[1])
+          def launch():
+              shell('am','force-stop',app)
+              shell('am','start','-W','-n',app+'/.MainActivity')
+              time.sleep(5)
+              until('立即更新|Update now')
+          initial = identity()
+          assert initial[0] == str(code)
+          launch()
+          until('立即更新|Update now',True)
+          until('校验失败|verification failed')
+          capture('rejected')
+          assert identity()==initial
+          release['sha256']=digest
+          launch()
+          capture('offer')
+          until('立即更新|Update now',True)
+          time.sleep(4)
+          capture('progress')
+          until('前往设置|Open settings')
+          capture('permission')
+          until('前往设置|Open settings', True)
+          time.sleep(3)
+          assert 'com.android.settings' in shell('dumpsys','activity','activities').split('topResumedActivity=')[-1][:500] or 'com.android.settings' in shell('dumpsys','window','windows')
+          shell('appops','set',app,'REQUEST_INSTALL_PACKAGES','allow')
+          shell('input','keyevent','KEYCODE_BACK')
+          until('继续安装|Continue installation',True)
+          until('^(更新|安装|Update|Install)$')
+          capture('installer')
+          until('^(更新|安装|Update|Install)$',True)
+          for _ in range(60):
+              time.sleep(2)
+              if identity()==(str(code+1),initial[1]):
+                  print('System upgrade confirmed',identity())
+                  break
+          else:
+              raise RuntimeError('Upgrade failed')
+          PY
+      - if: always()
+        run: |
+          adb exec-out screencap -p > end.png || true
+          adb logcat -d -s ReactNativeJS:E AndroidRuntime:E > crash.log || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-update-demo
+          path: |
+            *.png
+            last.xml
+            crash.log

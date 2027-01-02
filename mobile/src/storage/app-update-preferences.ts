@@ -1,11 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as z from 'zod'
 
+import type { WorldManifest } from '../app-update/world-update-source'
+
 const LAST_CHECKED_AT_KEY = 'orca:appUpdate:lastCheckedAt'
 const LATEST_KEY = 'orca:appUpdate:latest'
 const DISMISSED_VERSION_KEY = 'orca:appUpdate:dismissedVersion'
 
-export type KnownAppUpdate = { readonly version: string; readonly url: string }
+export type KnownAppUpdate = {
+  readonly version: string
+  readonly url: string
+  readonly apk?: WorldManifest
+}
 
 export type AppUpdatePreferences = {
   readonly lastCheckedAt: number | null
