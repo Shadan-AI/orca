@@ -1,27 +1,26 @@
-import { useState, useMemo, useEffect } from 'react'
-import { Alert, FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native'
+import { useWorldColors } from './world-theme'
+import { useRef, useState, useMemo, useEffect } from 'react'
 import {
-  BellOff,
-  Bot,
-  MessageCircle,
-  Monitor,
-  Plus,
-  Search,
-  Terminal,
-  X
-} from 'lucide-react-native'
+  Alert,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+  ActivityIndicator
+} from 'react-native'
+import { BellOff, MessageCircle, Monitor, CirclePlus } from 'lucide-react-native'
+import { ConversationAvatar } from './ConversationAvatar'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as z from 'zod'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
-import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
+import { WorldMenu } from './WorldPanel'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { AgentListRowHandlers } from '../agents/MobileAgentListRows'
 import type { HomeBotRow } from '../home/bots/home-bot-rows'
 import type { MobileHomeData } from '../home/use-mobile-home-data'
 import { formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
-import { WorldHeader, worldStyles } from './WorldControls'
+import { WorldIconButton, DirectorySearch, worldStyles } from './WorldControls'
 import { WorldWorkspaceButton } from './WorldWorkspaceButton'
 import { ObservedConversation } from './ObservedConversation'
 import type { Observation } from './world-history'
@@ -55,8 +54,9 @@ export function WorldMessages({
 }) {
   const t = useMobileTranslation()
   const s = useThemedStyles(worldStyles)
-  const colors = useMobileColors()
-  const [search, setSearch] = useState<string | null>(null)
+  const colors = useWorldColors()
+  const [search, setSearch] = useState('')
+  const scrolled = useRef(false)
   const [menu, setMenu] = useState(false)
   const [selected, setSelected] = useState<string>()
   const [observed, setObserved] = useState<Observation>()
@@ -106,7 +106,15 @@ export function WorldMessages({
       .filter(
         (row) =>
           !query ||
-          (row.title + ' ' + row.preview + ' ' + (sources.get(row.key) ?? ''))
+          (
+            row.title +
+            ' ' +
+            (row.agent?.title ?? '') +
+            ' ' +
+            row.preview +
+            ' ' +
+            (sources.get(row.key) ?? '')
+          )
             .toLocaleLowerCase()
             .includes(query)
       )
@@ -142,6 +150,9 @@ export function WorldMessages({
     ])
   }
   const reload = async () => {
+    if (refreshing || directory.busy) {
+      return
+    }
     setRefreshing(true)
     try {
       await Promise.all([directory.refresh(), data.refreshAgents()])
@@ -152,35 +163,32 @@ export function WorldMessages({
   const login = !directory.user && !data.hostCatalog.length
   return (
     <View style={s.page}>
-      <WorldHeader title={t('inbox.messages', 'Messages')}>
-        <NavBarButton
-          icon={search === null ? Search : X}
-          accessibilityLabel={t('inbox.search', 'Search conversations')}
-          onPress={() => setSearch(search === null ? '' : null)}
-        />
-        <NavBarButton
-          icon={Plus}
-          accessibilityLabel={t('inbox.new', 'New')}
-          onPress={() => setMenu(true)}
-        />
-        <NavBarButton
-          icon={Monitor}
-          accessibilityLabel={t('inbox.nodes', 'Work nodes')}
-          onPress={onNodes}
-        />
-      </WorldHeader>
-      {search !== null ? (
-        <View style={s.pad}>
-          <TextInput
-            autoFocus
-            value={search}
-            onChangeText={setSearch}
-            style={s.field}
-            placeholderTextColor={colors.textMuted}
-            placeholder={t('inbox.search', 'Search conversations')}
-          />
+      <View style={s.listHead}>
+        <View style={s.titleStrip}>
+          <View style={s.titleLeading}>
+            <WorldIconButton
+              icon={Monitor}
+              accessibilityLabel={t('inbox.nodes', 'Work nodes')}
+              onPress={onNodes}
+            />
+          </View>
+          <Text accessibilityRole="header" style={s.name}>
+            {t('inbox.messages', 'Messages')}
+          </Text>
+          <View style={s.titleActions}>
+            <WorldIconButton
+              icon={CirclePlus}
+              accessibilityLabel={t('inbox.new', 'New')}
+              onPress={() => setMenu(true)}
+            />
+          </View>
         </View>
-      ) : null}
+        <DirectorySearch
+          value={search}
+          change={setSearch}
+          label={t('inbox.search', 'Search conversations')}
+        />
+      </View>
       {directory.error ? (
         <Pressable onPress={() => void reload()}>
           <Text style={s.note}>
@@ -190,6 +198,34 @@ export function WorldMessages({
       ) : null}
       <FlatList
         data={visible}
+        initialNumToRender={12}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        updateCellsBatchingPeriod={64}
+        onScrollBeginDrag={() => {
+          scrolled.current = true
+        }}
+        onEndReachedThreshold={0.45}
+        onEndReached={() => {
+          if (scrolled.current && directory.more && !directory.loadingMore) {
+            scrolled.current = false
+            void directory.loadMore()
+          }
+        }}
+        ListFooterComponent={
+          directory.loadingMore ? (
+            <ActivityIndicator style={s.pad} />
+          ) : directory.more ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void directory.loadMore()}
+              style={[s.center, s.pad]}
+            >
+              <Text style={s.secondary}>{t('inbox.load', 'Load more')}</Text>
+            </Pressable>
+          ) : undefined
+        }
+
         keyExtractor={(row) => row.key}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reload()} />}
         contentContainerStyle={visible.length ? undefined : s.empty}
@@ -212,39 +248,31 @@ export function WorldMessages({
           </View>
         }
         renderItem={({ item }) => {
-          const Icon =
-            item.agent?.entry.bot || item.bot
-              ? Bot
-              : item.chat || (item.history && !item.agent)
-                ? MessageCircle
-                : Terminal
           const flag = flags[item.key]
           return (
             <Pressable
               accessibilityRole="button"
               onPress={() => open(item)}
               onLongPress={() => setSelected(item.key)}
-              style={({ pressed }) => [s.row, flag?.pinned && s.pinned, pressed && s.dim]}
+              style={({ pressed }) => [s.conversation, flag?.pinned && s.pinned, pressed && s.dim]}
             >
-              <View style={s.avatar}>
-                <Icon
-                  size={26}
-                  color={item.agent?.offline ? colors.textMuted : colors.statusGreen}
-                />
-                {item.unread ? <View style={s.badge} /> : null}
-              </View>
-              <View style={s.fill}>
+              <ConversationAvatar item={item} />
+              <View style={s.summary}>
                 <View style={s.inline}>
                   <Text style={[s.fill, s.name]} numberOfLines={1}>
                     {item.title}
                   </Text>
-                  <Text style={s.secondary}>
+                  {sources.get(item.key) ? (
+                    <Text numberOfLines={1} style={[s.timestamp, { maxWidth: '32%' }]}>
+                      {sources.get(item.key)}
+                    </Text>
+                  ) : null}
+                  <Text style={s.timestamp}>
                     {item.time ? formatTimeAgo(item.time, data.agentList.now, t) : ''}
                   </Text>
                 </View>
                 <View style={[s.inline, s.line]}>
-                  <Text numberOfLines={1} style={[s.fill, s.secondary]}>
-                    {sources.has(item.key) ? sources.get(item.key) + ' · ' : ''}
+                  <Text numberOfLines={1} style={[s.fill, s.preview]}>
                     {item.preview}
                   </Text>
                   {flag?.quiet ? <BellOff size={15} color={colors.textMuted} /> : null}
@@ -254,7 +282,7 @@ export function WorldMessages({
           )
         }}
       />
-      <ActionSheetModal
+      <WorldMenu
         visible={menu}
         onClose={() => setMenu(false)}
         actions={[
@@ -272,7 +300,7 @@ export function WorldMessages({
           }
         ]}
       />
-      <ActionSheetModal
+      <WorldMenu
         visible={!!target}
         onClose={() => setSelected(undefined)}
         title={target?.title}

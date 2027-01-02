@@ -1,9 +1,11 @@
-import { SlidersHorizontal } from 'lucide-react-native'
+import { Users } from 'lucide-react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { WorldPanel } from '../../world/WorldPanel'
+import { worldStyles } from '../../world/WorldControls'
+import { useThemedStyles } from '../../theme/themed-styles'
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
-import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
+import { StyleSheet, Pressable, Text, View } from 'react-native'
 import { ListGroup, SectionHeader } from '../../components/list/ListGroup'
-import { BottomSearchBar } from '../../components/nav-bar/BottomSearchBar'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { SwitchRow } from '../../host-screen/workspace-options/workspace-option-rows'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -42,67 +44,58 @@ export function filterHomeBotRows(
   )
 }
 
-/** The Bots tab's bar above the tabs, as the Agents tab's: filter and search. */
-export function MobileHomeBotsBottomBar(props: {
-  query: string
-  onQueryChange: (query: string) => void
+export function ContactManagement(props: {
   filter: HomeBotsFilter
   onFilterChange: (filter: HomeBotsFilter) => void
-  onCoveredHeightChange: (height: number) => void
 }) {
   const t = useMobileTranslation()
+  const s = useThemedStyles(worldStyles)
   const [showFilters, setShowFilters] = useState(false)
   const count = homeBotsFilterCount(props.filter)
   return (
     <>
-      <BottomSearchBar
-        value={props.query}
-        onChangeText={props.onQueryChange}
-        placeholder={t('home.bots.search', 'Search bots')}
-        // The tab bar under it already keeps clear of the home indicator.
-        bottomInset={0}
-        leading={{
-          icon: SlidersHorizontal,
-          accessibilityLabel:
-            count === 0
-              ? t('agents.filterSheet.title', 'Filter')
-              : t('agents.filterSheet.activeLabel', 'Filter, {{count}} active', { count }),
-          onPress: () => setShowFilters(true),
-          badge: count
-        }}
-        onCoveredHeightChange={props.onCoveredHeightChange}
-      />
-      <BottomDrawer visible={showFilters} onClose={() => setShowFilters(false)}>
-        <View style={styles.header}>
-          <SheetHeader
-            title={t('agents.filterSheet.title', 'Filter')}
-            leading={{
-              label: t('agents.filterSheet.reset', 'Reset'),
-              onPress: () => props.onFilterChange(DEFAULT_HOME_BOTS_FILTER),
-              disabled: count === 0
-            }}
-            trailing={{
-              label: t('agents.filterSheet.done', 'Done'),
-              onPress: () => setShowFilters(false)
-            }}
-          />
-        </View>
-        {/* Positive switches, on by default where nothing is hidden, as Workspace options. */}
-        <SectionHeader title={t('agents.filterSheet.show', 'Show')} first />
-        <ListGroup>
-          <SwitchRow
-            label={t('home.bots.filterNeedsYou', 'Needs you only')}
-            value={props.filter.needsYouOnly}
-            onChange={(needsYouOnly) => props.onFilterChange({ ...props.filter, needsYouOnly })}
-          />
-          <SwitchRow
-            label={t('home.bots.filterPaused', 'Paused')}
-            accessibilityLabel={t('home.bots.filterPausedLabel', 'Show paused bots')}
-            value={props.filter.showPaused}
-            onChange={(showPaused) => props.onFilterChange({ ...props.filter, showPaused })}
-          />
-        </ListGroup>
-      </BottomDrawer>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setShowFilters(true)}
+        style={({ pressed }) => [s.searchBar, s.center, { height: 48 }, pressed && s.dim]}
+      >
+        <Users size={24} strokeWidth={1.75} color={s.text.color} />
+        <Text style={s.text}>{t('inbox.manage', 'Manage contacts')}</Text>
+        {count ? <Text style={s.secondary}>{count}</Text> : null}
+      </Pressable>
+      <WorldPanel visible={showFilters} onRequestClose={() => setShowFilters(false)}>
+        <SafeAreaView style={s.page}>
+          <View style={styles.header}>
+            <SheetHeader
+              title={t('inbox.manage', 'Manage contacts')}
+              leading={{
+                label: t('agents.filterSheet.reset', 'Reset'),
+                onPress: () => props.onFilterChange(DEFAULT_HOME_BOTS_FILTER),
+                disabled: count === 0
+              }}
+              trailing={{
+                label: t('agents.filterSheet.done', 'Done'),
+                onPress: () => setShowFilters(false)
+              }}
+            />
+          </View>
+          {/* Positive switches, on by default where nothing is hidden, as Workspace options. */}
+          <SectionHeader title={t('agents.filterSheet.show', 'Show')} first />
+          <ListGroup>
+            <SwitchRow
+              label={t('home.bots.filterNeedsYou', 'Needs you only')}
+              value={props.filter.needsYouOnly}
+              onChange={(needsYouOnly) => props.onFilterChange({ ...props.filter, needsYouOnly })}
+            />
+            <SwitchRow
+              label={t('home.bots.filterPaused', 'Paused')}
+              accessibilityLabel={t('home.bots.filterPausedLabel', 'Show paused bots')}
+              value={props.filter.showPaused}
+              onChange={(showPaused) => props.onFilterChange({ ...props.filter, showPaused })}
+            />
+          </ListGroup>
+        </SafeAreaView>
+      </WorldPanel>
     </>
   )
 }

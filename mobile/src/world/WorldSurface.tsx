@@ -1,27 +1,16 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { WebView } from 'react-native-webview'
-import { SheetSecondaryButton } from '../components/sheets/SheetSecondaryButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { WorldWorkspaceButton } from './WorldWorkspaceButton'
-import { worldStyles } from './WorldControls'
+import { WorldButton, worldStyles } from './WorldControls'
 import type { WorldDirectory } from './use-world-directory'
 
-const origin = 'https://cogniton.shadanai.com'
-export function allowedWorldUrl(url: string) {
-  try {
-    const target = new URL(url)
-    return (
-      target.origin === origin &&
-      !target.username &&
-      !target.password &&
-      /^\/world\/?$/.test(target.pathname)
-    )
-  } catch {
-    return false
-  }
-}
+import { worldOrigin, worldDestination } from './world-navigation'
+
+type Failure = 'login' | 'denied' | 'network'
+
 export function WorldSurface({
   directory,
   mode,
@@ -33,7 +22,8 @@ export function WorldSurface({
 }) {
   const s = useThemedStyles(worldStyles)
   const t = useMobileTranslation()
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<Failure>()
+  const failed = directory.user?.worldEnabled === false ? 'denied' : failure
   if (!directory.user) {
     return (
       <View style={s.pad}>
@@ -44,18 +34,25 @@ export function WorldSurface({
   if (failed) {
     return (
       <View style={s.empty}>
-        <Text style={s.secondary}>{t('inbox.unavailable', 'Could not load. Please retry.')}</Text>
-        <SheetSecondaryButton
+        <Text style={s.secondary}>
+          {failed === 'login'
+            ? t('inbox.webLogin', 'Session expired. Refresh your sign-in.')
+            : failed === 'denied'
+              ? t('inbox.webDenied', 'This account does not have space access.')
+              : t('inbox.unavailable', 'Could not load. Please retry.')}
+        </Text>
+        <WorldButton
+          secondary
           label={t('inbox.retry', 'Retry')}
           onPress={() => {
-            setFailed(false)
+            setFailure(undefined)
             void directory.refresh()
           }}
         />
       </View>
     )
   }
-  const uri = origin + '/world?mobile=1#mode=' + mode + '&camera=' + mode
+  const uri = worldOrigin + '/world?mobile=1#mode=' + mode + '&camera=' + mode
   return (
     <WebView
       source={{ uri }}
@@ -63,17 +60,31 @@ export function WorldSurface({
       thirdPartyCookiesEnabled={false}
       originWhitelist={['*']}
       onShouldStartLoadWithRequest={(request) => {
-        if (request.isTopFrame === false) {
+        const destination = worldDestination(request.url)
+        // Android WebView also marks the embedded stage as a top frame.
+        if (destination === 'world' || destination === 'stage') {
           return true
         }
-        if (allowedWorldUrl(request.url)) {
-          return true
+        if (request.isTopFrame !== false && (destination === 'login' || destination === 'denied')) {
+          setFailure(destination)
+          if (destination === 'login') {
+            void directory.refresh()
+          }
         }
-        setFailed(true)
         return false
       }}
+      onLoadStart={({ nativeEvent }) => {
+        const destination = worldDestination(nativeEvent.url)
+        if (
+          destination !== 'world' &&
+          destination !== 'stage' &&
+          nativeEvent.url !== 'about:blank'
+        ) {
+          setFailure(destination === 'login' || destination === 'denied' ? destination : 'network')
+        }
+      }}
       onMessage={(event) => {
-        if (!allowedWorldUrl(event.nativeEvent.url)) {
+        if (worldDestination(event.nativeEvent.url) !== 'world') {
           return
         }
         try {
@@ -90,14 +101,18 @@ export function WorldSurface({
           return
         }
       }}
-      onError={() => setFailed(true)}
-      onHttpError={(e) => {
-        if (allowedWorldUrl(e.nativeEvent.url)) {
-          setFailed(true)
+      onError={({ nativeEvent }) => {
+        if (worldDestination(nativeEvent.url) === 'world') {
+          setFailure('network')
         }
       }}
-      onRenderProcessGone={() => setFailed(true)}
-      onContentProcessDidTerminate={() => setFailed(true)}
+      onHttpError={(e) => {
+        if (worldDestination(e.nativeEvent.url) === 'world') {
+          setFailure('network')
+        }
+      }}
+      onRenderProcessGone={() => setFailure('network')}
+      onContentProcessDidTerminate={() => setFailure('network')}
       startInLoadingState
       style={s.page}
     />

@@ -9810,6 +9810,10 @@
     "website": "Download from website"
   },
   "inbox": {
+    "manage": "Manage contacts",
+    "clear": "Clear search",
+    "webLogin": "Session expired. Refresh your sign-in.",
+    "webDenied": "This account does not have space access.",
     "about": "About Cogniton",
     "account": "Cogniton account",
     "addProject": "Add project or workspace",

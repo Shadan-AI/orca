@@ -4,11 +4,9 @@ import type { HomeTabId } from './home-tabs'
 export type HomeTabIconProps = { size: number; color: string; active: boolean }
 
 export const HOME_TAB_ICONS: Record<HomeTabId, (props: HomeTabIconProps) => React.JSX.Element> = {
-  messages: ({ active, ...props }) => (
-    <MessagesSquare {...props} strokeWidth={active ? 2.4 : 1.8} />
-  ),
-  contacts: ({ active, ...props }) => <ContactRound {...props} strokeWidth={active ? 2.4 : 1.8} />,
-  space: ({ active, ...props }) => <Orbit {...props} strokeWidth={active ? 2.4 : 1.8} />,
-  discover: ({ active, ...props }) => <Compass {...props} strokeWidth={active ? 2.4 : 1.8} />,
-  me: ({ active, ...props }) => <UserRound {...props} strokeWidth={active ? 2.4 : 1.8} />
+  messages: ({ size, color }) => <MessagesSquare size={size} color={color} strokeWidth={1.75} />,
+  contacts: ({ size, color }) => <ContactRound size={size} color={color} strokeWidth={1.75} />,
+  space: ({ size, color }) => <Orbit size={size} color={color} strokeWidth={1.75} />,
+  discover: ({ size, color }) => <Compass size={size} color={color} strokeWidth={1.75} />,
+  me: ({ size, color }) => <UserRound size={size} color={color} strokeWidth={1.75} />
 }

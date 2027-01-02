@@ -1,3 +1,4 @@
+import { worldPalette, useWorldColors } from '../../world/world-theme'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useEffect, useState } from 'react'
 import Animated, {
@@ -12,7 +13,6 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { HOME_TAB_ICONS, type HomeTabIconProps } from './home-tab-icons'
 import { HOME_EASE_OUT, type HomeTabId } from './home-tabs'
 
@@ -63,10 +63,10 @@ function TabButton(props: {
   badge: number
   onPress: () => void
 }) {
-  const colors = useMobileColors()
+  const colors = useWorldColors()
   const styles = useThemedStyles(stylesSheet)
   const Icon = props.icon
-  const tint = props.selected ? colors.statusGreen : colors.textMuted
+  const tint = props.selected ? colors.textPrimary : colors.textMuted
   return (
     <Pressable
       accessibilityRole="tab"
@@ -79,11 +79,14 @@ function TabButton(props: {
         pressFeedbackStyle('button', pressed, { fill: colors.translucentFill, reduceMotion: false })
       ]}
     >
-      <View style={styles.icon}>
-        <Icon size={24} color={tint} active={props.selected} />
+      <View style={[styles.icon, props.selected && styles.chosen]}>
+        <Icon size={24} color={props.selected ? colors.accentText : tint} active={props.selected} />
         <TabBadge count={props.badge} />
       </View>
-      <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
+      <Text
+        style={[styles.label, { color: tint, fontWeight: props.selected ? '700' : '400' }]}
+        numberOfLines={1}
+      >
         {props.label}
       </Text>
     </Pressable>
@@ -101,7 +104,7 @@ const BADGE_FROM_SCALE = 0.9
  */
 function TabBadge({ count }: { count: number }) {
   const styles = useThemedStyles(stylesSheet)
-  const colors = useMobileColors()
+  const colors = useWorldColors()
   // Reduce Motion keeps the fade and drops the growth.
   const reduceMotion = useReduceMotion()
   const shown = count > 0
@@ -138,31 +141,40 @@ function TabBadge({ count }: { count: number }) {
   )
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
-  bar: {
-    flexDirection: 'row',
-    paddingTop: 6,
-    paddingHorizontal: spacing.xs,
-    backgroundColor: colors.bgBase,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle
-  },
-  tab: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    gap: 3,
-    paddingTop: 2
-  },
-  icon: { width: 30, height: 26, alignItems: 'center', justifyContent: 'center' },
-  label: type.tabLabel,
-  // Over the glyph's top-right shoulder, with room past the 30 pt icon box so "99+" never wraps.
-  badgeAnchor: {
-    position: 'absolute',
-    top: -spacing.xs,
-    left: 20,
-    right: -36,
-    alignItems: 'flex-start'
-  },
-  badge: { position: 'relative', top: 0, right: 0 }
-}))
+const stylesSheet = themedStyleSheet((_, scheme) => {
+  const colors = worldPalette(scheme)
+  return {
+    bar: {
+      flexDirection: 'row',
+      paddingTop: 6,
+      paddingHorizontal: spacing.xs,
+      backgroundColor: colors.bgBase,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.borderSubtle
+    },
+    tab: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: 'center',
+      gap: 3,
+      paddingTop: 2
+    },
+    chosen: { backgroundColor: colors.accent, borderRadius: 10 },
+    icon: {
+      height: 28,
+      width: 40,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    label: type.tabLabel,
+    // Over the glyph's top-right shoulder, with room past the 30 pt icon box so "99+" never wraps.
+    badgeAnchor: {
+      position: 'absolute',
+      top: -spacing.xs,
+      left: 20,
+      right: -36,
+      alignItems: 'flex-start'
+    },
+    badge: { position: 'relative', top: 0, right: 0 }
+  }
+})

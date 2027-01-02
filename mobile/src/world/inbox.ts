@@ -45,8 +45,8 @@ export function messages(
       const key = pane(id, executionHost?.id, agent.orcaSessionId || agent.paneKey)
       const message: Message = {
         key,
-        title: bot?.name || row.title || label,
-        preview: agentListPreview(agent, agentStatusGroup(row.dotState), row.title) || label,
+        title: label || row.title,
+        preview: agentListPreview(agent, agentStatusGroup(row.dotState), label) || row.title,
         time: Math.max(row.timeAt, agent.updatedAt),
         unread: !!row.unread,
         chat: !!chatPaneKeySessionId(agent.paneKey),
@@ -85,7 +85,8 @@ export function messages(
       byKey.set(key, {
         key,
         title: bot.title,
-        preview: chat.title,
+        preview:
+          (chats[bot.pairedHostId]?.chats[bot.bot.id]?.length === 1 && bot.preview) || chat.title,
         time: bot.activityAt,
         unread: bot.unread,
         bot,
@@ -114,8 +115,8 @@ export function messages(
     }
     byKey.set(key, {
       key,
-      title: s.title || s.source,
-      preview: s.source,
+      title: s.source,
+      preview: s.title,
       time: Date.parse(s.updatedAt) || 0,
       unread: false,
       history: s

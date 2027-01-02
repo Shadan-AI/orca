@@ -9810,6 +9810,10 @@
     "website": "从官网下载"
   },
   "inbox": {
+    "manage": "通讯录管理",
+    "clear": "清空搜索",
+    "webLogin": "登录状态已失效，请刷新后重新登录。",
+    "webDenied": "当前账号暂无空间访问权限。",
     "about": "关于智元世界",
     "account": "智元世界账号",
     "addProject": "添加项目或工作区",

@@ -1,14 +1,13 @@
+import { WorldPanel } from './WorldPanel'
 import { useEffect, useRef, useState } from 'react'
-import { Modal, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
-import { SheetSecondaryButton } from '../components/sheets/SheetSecondaryButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import type { Account } from './world-api'
 import { type Observation, readTurns, readAnswer } from './world-history'
-import { worldStyles, WorldHeader } from './WorldControls'
+import { WorldButton, worldStyles, WorldHeader, WorldIconButton } from './WorldControls'
 
 export function ObservedConversation({
   user,
@@ -67,10 +66,14 @@ export function ObservedConversation({
     }
   }, [])
   return (
-    <Modal visible onRequestClose={close} animationType="slide">
+    <WorldPanel visible onRequestClose={close}>
       <SafeAreaView style={s.page}>
         <WorldHeader title={item.source}>
-          <NavBarButton icon={X} accessibilityLabel={t('common.close', 'Close')} onPress={close} />
+          <WorldIconButton
+            icon={X}
+            accessibilityLabel={t('common.close', 'Close')}
+            onPress={close}
+          />
         </WorldHeader>
         <Text style={s.note}>
           {t('inbox.readOnly', 'Read-only history · Open the original session to continue')}
@@ -90,7 +93,8 @@ export function ObservedConversation({
                   {answers[turn.id]}
                 </Text>
               ) : (
-                <SheetSecondaryButton
+                <WorldButton
+                  secondary
                   disabled={pending}
                   label={t('inbox.showReply', 'View reply')}
                   onPress={() => void load(turn.id)}
@@ -99,7 +103,8 @@ export function ObservedConversation({
             </View>
           ))}
           {more !== null ? (
-            <SheetSecondaryButton
+            <WorldButton
+              secondary
               busy={pending}
               label={t('inbox.load', 'Load more')}
               onPress={() => void load()}
@@ -107,6 +112,6 @@ export function ObservedConversation({
           ) : null}
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </WorldPanel>
   )
 }

@@ -9810,6 +9810,10 @@
     "website": "從官網下載"
   },
   "inbox": {
+    "manage": "通訊錄管理",
+    "clear": "清空搜尋",
+    "webLogin": "登入狀態已失效，請重新整理後再次登入。",
+    "webDenied": "目前帳號暫無空間存取權限。",
     "about": "關於智元世界",
     "account": "智元世界帳號",
     "addProject": "新增專案或工作區",

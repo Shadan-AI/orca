@@ -1,7 +1,10 @@
+import { worldPalette } from '../world/world-theme'
 import { AccountTools } from './AccountTools'
 import { WorldMessages } from '../world/WorldMessages'
 import { messages } from '../world/inbox'
-import { WorldAccount, NodeDrawer } from '../world/WorldAccount'
+import { SlidePage } from '../world/WorldPanel'
+import { NodeDrawer } from '../world/NodeDrawer'
+import { WorldAccount } from '../world/WorldAccount'
 import { WorldSurface } from '../world/WorldSurface'
 import { NewAgentTask } from '../world/NewAgentTask'
 import { worldNode } from '../world/world-host'
@@ -74,7 +77,6 @@ export function MobileHomeScreen() {
   const [newBotOpen, setNewBotOpen] = useState(false)
   const openBotHome = useOpenBotHome({ standalone: true })
   const [tabBarHeight, setTabBarHeight] = useState(0)
-  const [botsBarHeight, setBotsBarHeight] = useState(0)
   const [focused, setFocused] = useState(true)
   useFocusEffect(
     useCallback(() => {
@@ -83,7 +85,7 @@ export function MobileHomeScreen() {
     }, [])
   )
   // What Home's bottom chrome covers: the tab bar, plus the Agents or Bots bar above it.
-  const bottomCovered = tabBarHeight + (tab === 'contacts' ? botsBarHeight : 0)
+  const bottomCovered = tabBarHeight
   // The pill floats over whatever screen is on top, so only a focused Home asks it to clear Home's bars.
   useMobileDictationClearance(focused ? bottomCovered : 0)
   const agentActions = useAgentListRowActions(
@@ -117,15 +119,19 @@ export function MobileHomeScreen() {
   // Android Back from another tab returns to Messages before it leaves the app.
   useFocusEffect(
     useCallback(() => {
-      if (tab === 'messages') {
+      if (tab === 'messages' && !nodes) {
         return undefined
       }
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (nodes) {
+          setNodes(false)
+          return true
+        }
         selectTab(subpage ? 'me' : 'messages')
         return true
       })
       return () => subscription.remove()
-    }, [selectTab, tab, subpage])
+    }, [selectTab, tab, subpage, nodes])
   )
 
   // Stable handlers keep the desktop rows from redrawing on every Home update.
@@ -228,160 +234,161 @@ export function MobileHomeScreen() {
   return (
     // Agent rows swipe; no gesture root sits above Home.
     <GestureHandlerRootView style={styles.fill}>
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.fill}>
-          {HOME_TABS.map((id) =>
-            visitedTabs.has(id) ? (
-              <HomeTabPane key={id} visible={id === tab} spinnerActive={focused && id === tab}>
-                {id === 'messages' ? (
-                  <WorldMessages
-                    key={directory.user?.uid ?? 'guest'}
-                    items={inbox}
-                    data={data}
-                    directory={directory}
-                    badge={setUnread}
-                    handlers={agentActions.handlers}
-                    onNodes={() => setNodes(true)}
-                    onScan={pairDesktop}
-                    onCreate={() => setTask(true)}
-                    onBot={openBot}
-                  />
-                ) : id === 'contacts' ? (
-                  <MobileHomeBotsTab
-                    data={data}
-                    bottomInset={spacing.xl}
-                    active={id === tab}
-                    onBarHeightChange={setBotsBarHeight}
-                    onNewBot={canCreateBot ? openNewBot : undefined}
-                    onOpenBot={openBot}
-                  />
-                ) : id === 'space' || id === 'discover' ? (
-                  <WorldSurface
-                    key={directory.user?.uid}
-                    directory={directory}
-                    mode={id === 'space' ? 'space' : 'model'}
-                    onChat={openFromSpace}
-                  />
-                ) : !subpage ? (
-                  <WorldAccount directory={directory} data={data} open={setSubpage} />
-                ) : (
-                  <AccountTools
-                    data={data}
-                    active={id === tab}
-                    subpage={subpage}
-                    back={() => setSubpage(undefined)}
-                    automationsBottomInset={automationsBottomInset}
-                    onHostChange={setAutomationsHostId}
-                  />
-                )}
-              </HomeTabPane>
-            ) : null
-          )}
-          <MobileHomeFab
-            visible={fab != null}
-            accessibilityLabel={fab?.label ?? ''}
-            bottom={spacing.lg}
-            onPress={() => fab?.onPress()}
-          />
-        </View>
-        <View onLayout={(event) => setTabBarHeight(event.nativeEvent.layout.height)}>
-          <HomeTabBarUnderKeyboard focused={focused}>
-            <MobileHomeTabBar
-              tabs={HOME_TABS}
-              active={tab}
-              bottomInset={insets.bottom}
-              unread={unread}
-              onSelect={selectTab}
+      <NodeDrawer
+        open={nodes}
+        data={data}
+        directory={directory}
+        manage={openHostActions}
+        close={() => setNodes(false)}
+      >
+        <SafeAreaView style={styles.container} edges={['top']}>
+          <View style={styles.fill}>
+            {HOME_TABS.map((id) =>
+              visitedTabs.has(id) ? (
+                <HomeTabPane key={id} visible={id === tab} spinnerActive={focused && id === tab}>
+                  {id === 'messages' ? (
+                    <WorldMessages
+                      key={directory.user?.uid ?? 'guest'}
+                      items={inbox}
+                      data={data}
+                      directory={directory}
+                      badge={setUnread}
+                      handlers={agentActions.handlers}
+                      onNodes={() => setNodes(true)}
+                      onScan={pairDesktop}
+                      onCreate={() => setTask(true)}
+                      onBot={openBot}
+                    />
+                  ) : id === 'contacts' ? (
+                    <MobileHomeBotsTab
+                      data={data}
+                      bottomInset={spacing.xl}
+                      active={id === tab}
+                      onNewBot={canCreateBot ? openNewBot : undefined}
+                      onOpenBot={openBot}
+                    />
+                  ) : id === 'space' || id === 'discover' ? (
+                    <WorldSurface
+                      key={directory.user?.uid}
+                      directory={directory}
+                      mode={id === 'space' ? 'space' : 'model'}
+                      onChat={openFromSpace}
+                    />
+                  ) : !subpage ? (
+                    <WorldAccount directory={directory} data={data} open={setSubpage} />
+                  ) : (
+                    <SlidePage>
+                      <AccountTools
+                        data={data}
+                        active={id === tab}
+                        subpage={subpage}
+                        back={() => setSubpage(undefined)}
+                        automationsBottomInset={automationsBottomInset}
+                        onHostChange={setAutomationsHostId}
+                      />
+                    </SlidePage>
+                  )}
+                </HomeTabPane>
+              ) : null
+            )}
+            <MobileHomeFab
+              visible={fab != null}
+              accessibilityLabel={fab?.label ?? ''}
+              bottom={spacing.lg}
+              onPress={() => fab?.onPress()}
             />
-          </HomeTabBarUnderKeyboard>
-        </View>
-        {nodes ? (
-          <NodeDrawer
+          </View>
+          <View onLayout={(event) => setTabBarHeight(event.nativeEvent.layout.height)}>
+            <HomeTabBarUnderKeyboard focused={focused}>
+              <MobileHomeTabBar
+                tabs={HOME_TABS}
+                active={tab}
+                bottomInset={insets.bottom}
+                unread={unread}
+                onSelect={selectTab}
+              />
+            </HomeTabBarUnderKeyboard>
+          </View>
+          <NewAgentTask
+            key={directory.user?.uid ?? 'guest'}
             data={data}
-            directory={directory}
-            manage={openHostActions}
-            close={() => setNodes(false)}
+            visible={task}
+            close={() => setTask(false)}
+            nodes={() => setNodes(true)}
           />
-        ) : null}
-        <NewAgentTask
-          key={directory.user?.uid ?? 'guest'}
-          data={data}
-          visible={task}
-          close={() => setTask(false)}
-          nodes={() => setNodes(true)}
-        />
-        {agentActions.sheet}
-        <HomeNewBotSheet
-          visible={newBotOpen}
-          bots={bots}
-          clientOf={clientOf}
-          onClose={() => setNewBotOpen(false)}
-        />
-        <ActionSheetModal
-          visible={actionTarget != null}
-          title={actionTarget?.name}
-          message={
-            actionTarget
-              ? [
-                  [
-                    actionTargetConnected && actionTargetPath
-                      ? mobileConnectionPathLabel(actionTargetPath, t)
-                      : null,
-                    hostEndpointLabel(actionTarget.endpoint, t)
+          {agentActions.sheet}
+          <HomeNewBotSheet
+            visible={newBotOpen}
+            bots={bots}
+            clientOf={clientOf}
+            onClose={() => setNewBotOpen(false)}
+          />
+          <ActionSheetModal
+            visible={actionTarget != null}
+            title={actionTarget?.name}
+            message={
+              actionTarget
+                ? [
+                    [
+                      actionTargetConnected && actionTargetPath
+                        ? mobileConnectionPathLabel(actionTargetPath, t)
+                        : null,
+                      hostEndpointLabel(actionTarget.endpoint, t)
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                    // The why behind a row's "same Wi-Fi only".
+                    actionTarget.relay
+                      ? null
+                      : t(
+                          'home.screen.sameNetworkOnly',
+                          'Connects on the same Wi-Fi or Tailscale. To connect from anywhere, sign in to Orca on your computer and pair again.'
+                        )
                   ]
                     .filter(Boolean)
-                    .join(' · '),
-                  // The why behind a row's "same Wi-Fi only".
-                  actionTarget.relay
-                    ? null
-                    : t(
-                        'home.screen.sameNetworkOnly',
-                        'Connects on the same Wi-Fi or Tailscale. To connect from anywhere, sign in to Orca on your computer and pair again.'
-                      )
-                ]
-                  .filter(Boolean)
-                  .join('\n')
-              : undefined
-          }
-          actions={getHostListActionSheetActions({
-            host: actionTarget,
-            state: actionTarget
-              ? resolveHomeHostConnectionState(
-                  actionTarget.id,
-                  data.hostStates[actionTarget.id],
-                  data.autoConnectHostIds
-                )
-              : 'disconnected',
-            hasEverConnected: actionTarget
-              ? (data.hostLastConnected[actionTarget.id] ?? null) != null
-              : false,
-            onDismiss: () => setActionTarget(null),
-            onReconnect: (hostId) => void forceReconnectHost?.(hostId),
-            onDisconnect: disconnectHostClient,
-            onDiagnostics: (hostId) =>
-              data.router.push({ pathname: '/connection-log', params: { hostId } }),
-            onEdit: openMobileHostEdit,
-            onRemove: (host) => setConfirmRemove(host),
-            t
-          })}
-          onClose={() => setActionTarget(null)}
-        />
-        <ConfirmModal
-          visible={confirmRemove != null}
-          title={t('home.screen.removeComputerTitle', 'Remove computer')}
-          message={t(
-            'home.screen.removeComputerMessage',
-            'Remove “{{name}}”? You can pair it again later.',
-            {
-              name: confirmRemove?.name
+                    .join('\n')
+                : undefined
             }
-          )}
-          confirmLabel={t('common.remove', 'Remove')}
-          destructive
-          onConfirm={() => void handleRemove()}
-          onCancel={() => setConfirmRemove(null)}
-        />
-      </SafeAreaView>
+            actions={getHostListActionSheetActions({
+              host: actionTarget,
+              state: actionTarget
+                ? resolveHomeHostConnectionState(
+                    actionTarget.id,
+                    data.hostStates[actionTarget.id],
+                    data.autoConnectHostIds
+                  )
+                : 'disconnected',
+              hasEverConnected: actionTarget
+                ? (data.hostLastConnected[actionTarget.id] ?? null) != null
+                : false,
+              onDismiss: () => setActionTarget(null),
+              onReconnect: (hostId) => void forceReconnectHost?.(hostId),
+              onDisconnect: disconnectHostClient,
+              onDiagnostics: (hostId) =>
+                data.router.push({ pathname: '/connection-log', params: { hostId } }),
+              onEdit: openMobileHostEdit,
+              onRemove: (host) => setConfirmRemove(host),
+              t
+            })}
+            onClose={() => setActionTarget(null)}
+          />
+          <ConfirmModal
+            visible={confirmRemove != null}
+            title={t('home.screen.removeComputerTitle', 'Remove computer')}
+            message={t(
+              'home.screen.removeComputerMessage',
+              'Remove “{{name}}”? You can pair it again later.',
+              {
+                name: confirmRemove?.name
+              }
+            )}
+            confirmLabel={t('common.remove', 'Remove')}
+            destructive
+            onConfirm={() => void handleRemove()}
+            onCancel={() => setConfirmRemove(null)}
+          />
+        </SafeAreaView>
+      </NodeDrawer>
     </GestureHandlerRootView>
   )
 }
@@ -405,9 +412,12 @@ function HomeTabBarUnderKeyboard(props: { focused: boolean; children: ReactNode 
   return <View style={props.focused && keyboardUp && styles.hidden}>{props.children}</View>
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
-  // Settings' grouped grey, so Home's white groups read in light.
-  container: { flex: 1, backgroundColor: colors.groupedPage },
-  fill: { flex: 1 },
-  hidden: { display: 'none' }
-}))
+const stylesSheet = themedStyleSheet((_, scheme) => {
+  const colors = worldPalette(scheme)
+  return {
+    // Settings' grouped grey, so Home's white groups read in light.
+    container: { flex: 1, backgroundColor: colors.groupedPage },
+    fill: { flex: 1 },
+    hidden: { display: 'none' }
+  }
+})

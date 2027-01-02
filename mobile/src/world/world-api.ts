@@ -9,6 +9,9 @@ const profileSchema = z.object({
   kind: z.literal('web'),
   uid: z.string().min(1),
   displayName: z.string().nullish(),
+  nickname: z.string().nullish(),
+  avatar: z.string().nullish(),
+  worldEnabled: z.boolean().optional(),
   username: z.string().nullish(),
   csrfToken: z.string().min(1)
 })

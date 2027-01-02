@@ -1,11 +1,11 @@
+import { useWorldColors } from './world-theme'
+import { SlidePage, WorldPanel } from './WorldPanel'
 import { botHomeWorktreeId } from '../bots/host-bots-read'
 import { useRef, useState } from 'react'
-import { Alert, Modal, ScrollView, Text, TextInput, View } from 'react-native'
+import { Alert, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Bot, Folder, Monitor, Plus, X, Check } from 'lucide-react-native'
 import { MOBILE_AGENT_CATALOG, type MobileAgentCatalogEntry } from '../agents/mobile-agent-catalog'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
-import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import type { MobileHomeData } from '../home/use-mobile-home-data'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { newWorkspaceOverlayHref } from '../new-workspace/new-workspace-overlay-route'
@@ -13,12 +13,11 @@ import { launchAgentInExistingWorkspace } from '../session/agent-launch/mobile-e
 import { promptedAgentLaunchResult } from '../session/agent-launch/mobile-prompted-agent-launch'
 import { useOpenMobileSession } from '../session/use-open-mobile-session'
 import { useThemedStyles } from '../theme/themed-styles'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import {
   hostStatusProbe,
   readProbedHostCapabilities
 } from '../transport/connection/host-status-probe-operations'
-import { WorldHeader, WorldRow, worldStyles } from './WorldControls'
+import { WorldButton, WorldIconButton, WorldHeader, WorldRow, worldStyles } from './WorldControls'
 
 export function NewAgentTask({
   data,
@@ -33,7 +32,7 @@ export function NewAgentTask({
 }) {
   const t = useMobileTranslation()
   const s = useThemedStyles(worldStyles)
-  const colors = useMobileColors()
+  const colors = useWorldColors()
   const [text, setText] = useState('')
   const [hostId, chooseHost] = useState('')
   const [project, chooseProject] = useState('')
@@ -161,138 +160,144 @@ export function NewAgentTask({
   const match = (v: string) => v.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   const pick = t('inbox.choose', 'Choose')
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={back}>
+    <WorldPanel visible={visible} onRequestClose={back}>
       <SafeAreaView style={s.page}>
         <WorldHeader title={page ? titles[page] : t('inbox.create', 'New agent task')}>
-          <NavBarButton icon={X} accessibilityLabel={t('common.close', 'Close')} onPress={back} />
+          <WorldIconButton
+            icon={X}
+            accessibilityLabel={t('common.close', 'Close')}
+            onPress={back}
+          />
         </WorldHeader>
-        <ScrollView keyboardShouldPersistTaps="handled">
-          {page ? (
-            <View style={s.pad}>
-              <TextInput
-                style={s.field}
-                value={query}
-                onChangeText={setQuery}
-                placeholder={t('inbox.searchItems', 'Search')}
-                placeholderTextColor={colors.textMuted}
-              />
-            </View>
-          ) : null}
-          {page === 'node' ? (
-            data.connectedHosts
-              .filter((h) => match(h.name))
-              .map((h) => (
+        <SlidePage key={page ?? 'task'}>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {page ? (
+              <View style={s.pad}>
+                <TextInput
+                  style={s.field}
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={t('inbox.searchItems', 'Search')}
+                  placeholderTextColor={colors.textMuted}
+                />
+              </View>
+            ) : null}
+            {page === 'node' ? (
+              data.connectedHosts
+                .filter((h) => match(h.name))
+                .map((h) => (
+                  <WorldRow
+                    key={h.id}
+                    label={h.name}
+                    icon={host?.id === h.id ? Check : Monitor}
+                    action={() => {
+                      if (h.id !== host?.id) {
+                        chooseProject('')
+                      }
+                      chooseHost(h.id)
+                      back()
+                    }}
+                  />
+                ))
+            ) : page === 'agent' ? (
+              MOBILE_AGENT_CATALOG.filter((a) => match(a.label)).map((a) => (
                 <WorldRow
-                  key={h.id}
-                  label={h.name}
-                  icon={host?.id === h.id ? Check : Monitor}
+                  key={a.id}
+                  label={a.label}
+                  icon={agent?.id === a.id ? Check : Bot}
                   action={() => {
-                    if (h.id !== host?.id) {
-                      chooseProject('')
-                    }
-                    chooseHost(h.id)
+                    chooseAgent(a)
                     back()
                   }}
                 />
               ))
-          ) : page === 'agent' ? (
-            MOBILE_AGENT_CATALOG.filter((a) => match(a.label)).map((a) => (
-              <WorldRow
-                key={a.id}
-                label={a.label}
-                icon={agent?.id === a.id ? Check : Bot}
-                action={() => {
-                  chooseAgent(a)
-                  back()
-                }}
-              />
-            ))
-          ) : page === 'project' ? (
-            <>
-              {rows
-                .filter((r) => match(r.repo + ' ' + r.displayName + ' ' + r.branch))
-                .map((r) => (
+            ) : page === 'project' ? (
+              <>
+                {rows
+                  .filter((r) => match(r.repo + ' ' + r.displayName + ' ' + r.branch))
+                  .map((r) => (
+                    <WorldRow
+                      icon={workspace === r ? Check : Folder}
+                      key={r.worktreeId}
+                      label={r.repo}
+                      detail={r.displayName || r.branch}
+                      action={() => {
+                        if (!host) {
+                          return
+                        }
+                        chooseHost(host.id)
+                        chooseProject(JSON.stringify([host.id, r.worktreeId]))
+                        back()
+                      }}
+                    />
+                  ))}
+                {host ? (
                   <WorldRow
-                    icon={workspace === r ? Check : Folder}
-                    key={r.worktreeId}
-                    label={r.repo}
-                    detail={r.displayName || r.branch}
+                    label={t('inbox.addProject', 'Add project or workspace')}
+                    icon={Plus}
                     action={() => {
-                      if (!host) {
-                        return
-                      }
-                      chooseHost(host.id)
-                      chooseProject(JSON.stringify([host.id, r.worktreeId]))
                       back()
+                      close()
+                      data.router.push(newWorkspaceOverlayHref([host.id]))
                     }}
                   />
-                ))}
-              {host ? (
+                ) : null}
+              </>
+            ) : (
+              <>
+                <View style={s.pad}>
+                  <TextInput
+                    style={[s.field, s.prompt]}
+                    multiline
+                    value={text}
+                    onChangeText={setText}
+                    editable={!pending}
+                    placeholderTextColor={colors.textMuted}
+                    placeholder={t('inbox.ask', 'What should the agent do?')}
+                  />
+                </View>
                 <WorldRow
-                  label={t('inbox.addProject', 'Add project or workspace')}
-                  icon={Plus}
+                  label={titles.node}
+                  detail={host?.name || pick}
+                  disabled={pending}
+                  icon={Monitor}
                   action={() => {
-                    back()
-                    close()
-                    data.router.push(newWorkspaceOverlayHref([host.id]))
+                    if (data.connectedHosts.length) {
+                      setPage('node')
+                    } else {
+                      close()
+                      nodes()
+                    }
                   }}
                 />
-              ) : null}
-            </>
-          ) : (
-            <>
-              <View style={s.pad}>
-                <TextInput
-                  style={[s.field, s.prompt]}
-                  multiline
-                  value={text}
-                  onChangeText={setText}
-                  editable={!pending}
-                  placeholderTextColor={colors.textMuted}
-                  placeholder={t('inbox.ask', 'What should the agent do?')}
+                <WorldRow
+                  label={titles.project}
+                  detail={name || pick}
+                  icon={Folder}
+                  action={() => setPage('project')}
+                  disabled={!host || pending}
                 />
-              </View>
-              <WorldRow
-                label={titles.node}
-                detail={host?.name || pick}
-                disabled={pending}
-                icon={Monitor}
-                action={() => {
-                  if (data.connectedHosts.length) {
-                    setPage('node')
-                  } else {
-                    close()
-                    nodes()
-                  }
-                }}
-              />
-              <WorldRow
-                label={titles.project}
-                detail={name || pick}
-                icon={Folder}
-                action={() => setPage('project')}
-                disabled={!host || pending}
-              />
-              <WorldRow
-                label={titles.agent}
-                detail={agent?.label || pick}
-                icon={Bot}
-                action={() => setPage('agent')}
-                disabled={pending}
-              />
-              <View style={s.pad}>
-                {notice ? <Text style={s.secondary}>{notice}</Text> : null}
-                <SheetPrimaryButton
-                  label={t('inbox.start', 'Start')}
-                  busy={pending}
-                  disabled={!host || !workspace || !text.trim() || !agent}
-                  onPress={() => void submit()}
+                <WorldRow
+                  label={titles.agent}
+                  detail={agent?.label || pick}
+                  icon={Bot}
+                  action={() => setPage('agent')}
+                  disabled={pending}
                 />
-              </View>
-            </>
-          )}
-        </ScrollView>
+                <View style={s.pad}>
+                  {notice ? <Text style={s.secondary}>{notice}</Text> : null}
+                  <WorldButton
+                    label={t('inbox.start', 'Start')}
+                    busy={pending}
+                    disabled={!host || !workspace || !text.trim() || !agent}
+                    onPress={() => void submit()}
+                  />
+                </View>
+              </>
+            )}
+          </ScrollView>
+        </SlidePage>
       </SafeAreaView>
-    </Modal>
+    </WorldPanel>
   )
 }

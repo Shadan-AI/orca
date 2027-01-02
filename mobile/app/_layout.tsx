@@ -242,6 +242,7 @@ export default function RootLayout() {
                 <SideSafeArea>
                   <Stack
                     screenOptions={{
+                      animation: 'slide_from_right',
                       headerStyle: { backgroundColor: colors.bgPanel },
                       headerTintColor: colors.textPrimary,
                       headerTitleStyle: { fontSize: 16, fontWeight: '600' },

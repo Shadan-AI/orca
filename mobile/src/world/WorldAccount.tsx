@@ -1,27 +1,15 @@
-import { useEffect, useState } from 'react'
-import { Animated, Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import {
-  ChartNoAxesColumn,
-  Info,
-  LogOut,
-  Monitor,
-  RefreshCw,
-  ScanLine,
-  Settings,
-  UserRound,
-  X,
-  Zap
-} from 'lucide-react-native'
-import { NavBarButton } from '../components/nav-bar/NavBarButton'
+import { useState } from 'react'
+import { Alert, Image, ScrollView, Text, View } from 'react-native'
+import { accountImage } from './world-navigation'
+import type { Account } from './world-api'
+import { ChartNoAxesColumn, Info, LogOut, Settings, Zap } from 'lucide-react-native'
+
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
-import type { HostCatalogEntry } from '../host-catalog/host-profile'
 import type { MobileHomeData } from '../home/use-mobile-home-data'
 import { WorldRow, WorldHeader, worldStyles } from './WorldControls'
 import { WorldWorkspaceButton } from './WorldWorkspaceButton'
 import type { WorldDirectory } from './use-world-directory'
-import { nodeProfile, isWorldHostId } from './world-host'
 
 export function WorldAccount({
   directory,
@@ -47,18 +35,11 @@ export function WorldAccount({
     }
   }
   return (
-    <ScrollView>
+    <ScrollView style={s.listHead}>
       <WorldHeader title={t('inbox.me', 'Me')} />
-      <View style={s.pad}>
+      <View style={[s.pad, { backgroundColor: s.page.backgroundColor, marginBottom: 16 }]}>
         {user ? (
-          <View style={s.inline}>
-            <View style={s.avatar}>
-              <UserRound size={28} color={s.name.color} />
-            </View>
-            <Text style={s.heading}>
-              {user.displayName || user.username || t('inbox.account', 'Cogniton account')}
-            </Text>
-          </View>
+          <AccountIdentity user={user} />
         ) : (
           <WorldWorkspaceButton onSignedIn={() => void directory.refresh()} />
         )}
@@ -115,121 +96,35 @@ export function WorldAccount({
   )
 }
 
-export function NodeDrawer({
-  data,
-  directory,
-  manage,
-  close
-}: {
-  data: MobileHomeData
-  directory: WorldDirectory
-  manage: (host: HostCatalogEntry) => void
-  close: () => void
-}) {
-  const s = useThemedStyles(worldStyles)
+export function AccountIdentity({ user }: { user: Account }) {
   const t = useMobileTranslation()
-  const { user } = directory
-  const [slide] = useState(() => new Animated.Value(400))
-  useEffect(() => {
-    const motion = Animated.timing(slide, { toValue: 0, duration: 210, useNativeDriver: true })
-    motion.start()
-    return () => motion.stop()
-  }, [slide])
+  const s = useThemedStyles(worldStyles)
+  const name =
+    user.displayName?.trim() ||
+    user.nickname?.trim() ||
+    user.username?.trim() ||
+    t('inbox.account', 'Cogniton account')
+  const uri = accountImage(user.avatar)
+  const [broken, setBroken] = useState<string>()
   return (
-    <Modal transparent visible animationType="fade" onRequestClose={close}>
-      <View style={s.backdrop}>
-        <Pressable
-          style={s.fill}
-          onPress={close}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close', 'Close')}
-        />
-        <Animated.View style={[s.drawer, { transform: [{ translateX: slide }] }]}>
-          <SafeAreaView style={s.fill}>
-            <WorldHeader title={t('inbox.nodes', 'Work nodes')}>
-              <NavBarButton
-                icon={RefreshCw}
-                accessibilityLabel={t('worldWorkspace.refresh', 'Refresh nodes')}
-                onPress={() => void directory.refresh()}
-              />
-              <NavBarButton
-                icon={X}
-                accessibilityLabel={t('common.close', 'Close')}
-                onPress={close}
-              />
-            </WorldHeader>
-            <ScrollView>
-              {!user ? (
-                <View style={s.pad}>
-                  <WorldWorkspaceButton onSignedIn={() => void directory.refresh()} />
-                </View>
-              ) : null}
-              {directory.nodes.map((node) => {
-                const profile = nodeProfile(node.nodeId)
-                const connected = profile && data.hostStates[profile.id] === 'connected'
-                return (
-                  <WorldRow
-                    key={node.nodeId}
-                    icon={Monitor}
-                    label={node.displayName || node.name}
-                    disabled={directory.busy || (!profile && (!node.online || !node.enabled))}
-                    detail={
-                      profile
-                        ? connected
-                          ? [t('inbox.online', 'Online'), t('inbox.disconnect', 'Disconnect')].join(
-                              ' · '
-                            )
-                          : [
-                              t('session.routeHelpers.reconnecting', 'Reconnecting'),
-                              t('inbox.release', 'Release')
-                            ].join(' · ')
-                        : node.online && node.enabled
-                          ? t('inbox.connect', 'Connect')
-                          : t('worldWorkspace.offline', 'Offline')
-                    }
-                    action={() => void directory.toggle(node)}
-                  />
-                )
-              })}
-              {directory.error || directory.busy ? (
-                <Text style={s.note}>
-                  {directory.busy
-                    ? t('inbox.sync', 'Refreshing nodes…')
-                    : t('inbox.unavailable', 'Could not load. Please retry.')}
-                </Text>
-              ) : null}
-              <View style={s.group}>
-                {data.sortedHostCatalog
-                  .filter((h) => !isWorldHostId(h.id))
-                  .map((h) => (
-                    <WorldRow
-                      key={h.id}
-                      label={h.name}
-                      detail={
-                        data.hostStates[h.id] === 'connected'
-                          ? t('inbox.online', 'Online')
-                          : t('worldWorkspace.offline', 'Offline')
-                      }
-                      icon={Monitor}
-                      action={() => {
-                        close()
-                        manage(h)
-                      }}
-                    />
-                  ))}
-                <WorldRow
-                  icon={ScanLine}
-                  label={t('inbox.scan', 'Scan pairing code')}
-                  action={() => {
-                    close()
-                    data.router.push('/pair-scan')
-                  }}
-                />
-              </View>
-            </ScrollView>
-          </SafeAreaView>
-        </Animated.View>
+    <View style={[s.inline, s.identity]}>
+      {uri && broken !== uri ? (
+        <Image style={s.portrait} source={{ uri }} onError={() => setBroken(uri)} />
+      ) : (
+        <View style={[s.portrait, s.center]}>
+          <Text style={s.initial}>{Array.from(name)[0]}</Text>
+        </View>
+      )}
+      <View style={s.fill}>
+        <Text style={s.heading} numberOfLines={1}>
+          {name}
+        </Text>
+        {user.username && name !== user.username ? (
+          <Text numberOfLines={1} style={[s.secondary, s.line]}>
+            {user.username}
+          </Text>
+        ) : null}
       </View>
-    </Modal>
+    </View>
   )
 }

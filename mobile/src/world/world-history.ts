@@ -47,44 +47,58 @@ async function read(user: Account, path: string, signal: AbortSignal) {
   }
   return response.json()
 }
-export async function readHistory(
-  user: Account,
-  allowed: Set<string>,
-  signal: AbortSignal,
-  accept: (rows: Observation[]) => void
-) {
+export async function historyPages(user: Account, allowed: Set<string>, signal: AbortSignal) {
   const nodes = sources.parse(await read(user, '/api/runtime/nodes', signal))
-  const queue = nodes
+  let pending = nodes
     .filter((n) => allowed.has(n.nodeId))
     .flatMap((n) => (n.runtimes ?? []).map((runtime) => ({ node: n.nodeId, runtime, offset: 0 })))
-  let failed = false
-  async function worker() {
-    while (!signal.aborted) {
-      const task = queue.shift()
-      if (!task) {
+  let reading = false
+  return {
+    get more() {
+      return pending.length > 0 && !signal.aborted
+    },
+    async next() {
+      if (reading || signal.aborted) {
         return
       }
-      const { node, runtime, offset } = task
-      try {
-        const page = sessionPage.parse(
-          await read(user, sessionsPath(node, runtime.id) + '?offset=' + offset, signal)
-        )
-        accept(
-          page.sessions
-            .filter((s) => s.nodeId === node && s.runtimeId === runtime.id)
-            .map((s) => ({ ...s, source: runtime.type || runtime.id }))
-        )
-        if (page.nextOffset && page.nextOffset > offset && page.sessions.length) {
-          queue.push({ ...task, offset: page.nextOffset })
+      reading = true
+      const queue = pending
+      pending = []
+      const rows: Observation[] = []
+      let failed = false
+      async function worker() {
+        while (!signal.aborted) {
+          const task = queue.shift()
+          if (!task) {
+            return
+          }
+          const { node, runtime, offset } = task
+          try {
+            const page = sessionPage.parse(
+              await read(user, sessionsPath(node, runtime.id) + '?offset=' + offset, signal)
+            )
+            rows.push(
+              ...page.sessions
+                .filter((s) => s.nodeId === node && s.runtimeId === runtime.id)
+                .map((s) => ({ ...s, source: runtime.type || runtime.id }))
+            )
+            if (page.nextOffset && page.nextOffset > offset && page.sessions.length) {
+              pending.push({ ...task, offset: page.nextOffset })
+            }
+          } catch {
+            failed = true
+          }
         }
-      } catch {
-        failed = true
+      }
+      try {
+        await Promise.all([worker(), worker(), worker()])
+        if (!signal.aborted) {
+          return { rows, failed }
+        }
+      } finally {
+        reading = false
       }
     }
-  }
-  await Promise.all([worker(), worker(), worker()])
-  if (failed) {
-    throw new Error('Some sources unavailable')
   }
 }
 export async function readTurns(

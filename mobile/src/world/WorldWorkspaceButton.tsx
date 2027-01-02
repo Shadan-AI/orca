@@ -1,11 +1,12 @@
+import { WorldButton } from './WorldControls'
+import { worldPalette, worldType } from './world-theme'
+import { WorldPanel } from './WorldPanel'
 import { worldExpired } from './world-host'
 import { Smartphone } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
-import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
-import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
-import { SheetSecondaryButton } from '../components/sheets/SheetSecondaryButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
@@ -31,7 +32,7 @@ export function WorldWorkspaceButton({ onSignedIn }: { onSignedIn?: () => void }
   }
   return (
     <>
-      <SheetPrimaryButton
+      <WorldButton
         icon={Smartphone}
         label={t('worldWorkspace.signIn', 'Sign in with phone number')}
         onPress={() => setVisible(true)}
@@ -125,7 +126,7 @@ function WorldSignIn({ close, onSignedIn }: { close: () => void; onSignedIn?: ()
   }
   const working = !!busy
   return (
-    <Modal animationType="slide" onRequestClose={close}>
+    <WorldPanel onRequestClose={close}>
       <SafeAreaView style={styles.screen}>
         <View style={styles.row}>
           <Text style={styles.title}>
@@ -180,12 +181,14 @@ function WorldSignIn({ close, onSignedIn }: { close: () => void; onSignedIn?: ()
                   )}
                 </Text>
               )}
-              <SheetSecondaryButton
+              <WorldButton
+                secondary
                 label={t('worldWorkspace.refresh', 'Refresh nodes')}
                 disabled={working}
                 onPress={() => run('正在刷新', async () => refresh(await account()))}
               />
-              <SheetSecondaryButton
+              <WorldButton
+                secondary
                 label={t('worldWorkspace.logout', 'Sign out of Cogniton')}
                 disabled={working}
                 onPress={() =>
@@ -251,7 +254,7 @@ function WorldSignIn({ close, onSignedIn }: { close: () => void; onSignedIn?: ()
                   {t('worldWorkspace.sent', 'Check your text messages for the code.')}
                 </Text>
               )}
-              <SheetPrimaryButton
+              <WorldButton
                 label={t('worldWorkspace.submit', 'Sign in')}
                 disabled={working || !challenge || code.length !== 6}
                 onPress={() =>
@@ -272,41 +275,44 @@ function WorldSignIn({ close, onSignedIn }: { close: () => void; onSignedIn?: ()
           )}
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </WorldPanel>
   )
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
-  screen: { flex: 1, backgroundColor: colors.bgBase },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.lg
-  },
-  title: { ...type.navTitle, color: colors.textPrimary },
-  action: { ...type.navAction, color: colors.textPrimary, paddingVertical: spacing.sm },
-  form: { padding: spacing.xl, gap: spacing.lg },
-  hint: { ...type.body, color: colors.textSecondary },
-  label: { ...type.body, color: colors.textPrimary },
-  name: { ...type.navTitle, color: colors.textPrimary, flex: 1 },
-  codeRow: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
-  grow: { flex: 1 },
-  node: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.lg,
-    gap: spacing.md,
-    borderRadius: radii.surface,
-    backgroundColor: colors.bgRaised
-  },
-  input: {
-    ...type.body,
-    padding: spacing.md,
-    color: colors.textPrimary,
-    backgroundColor: colors.bgRaised,
-    borderRadius: radii.control,
-    borderWidth: 1,
-    borderColor: colors.inputBorder
+const stylesSheet = themedStyleSheet((_, scheme) => {
+  const colors = worldPalette(scheme)
+  return {
+    screen: { flex: 1, backgroundColor: colors.bgBase },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: spacing.lg
+    },
+    title: { ...worldType.title, color: colors.textPrimary },
+    action: { ...type.navAction, color: colors.textPrimary, paddingVertical: spacing.sm },
+    form: { padding: spacing.xl, gap: spacing.lg },
+    hint: { ...worldType.body, color: colors.textSecondary },
+    label: { ...worldType.body, color: colors.textPrimary },
+    name: { ...worldType.title, color: colors.textPrimary, flex: 1 },
+    codeRow: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
+    grow: { flex: 1 },
+    node: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: spacing.lg,
+      gap: spacing.md,
+      borderRadius: radii.surface,
+      backgroundColor: colors.bgRaised
+    },
+    input: {
+      ...worldType.body,
+      padding: spacing.md,
+      color: colors.textPrimary,
+      backgroundColor: colors.bgRaised,
+      borderRadius: radii.control,
+      borderWidth: 1,
+      borderColor: colors.inputBorder
+    }
   }
-}))
+})

@@ -13,7 +13,7 @@ export const HostStack = memo(function HostStack({ animation }: { animation: Hos
         headerShown: false,
         contentStyle: { backgroundColor: colors.bgBase },
         // Swap tablet detail panes instantly so slides cannot reveal the outgoing pane’s underlying screen; phones retain native slides.
-        animation
+        animation: animation === 'none' ? 'none' : 'slide_from_right'
       }}
     >
       {HOST_STACK_SCREENS.map(({ name, title }) => (

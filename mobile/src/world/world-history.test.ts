@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { readAnswer, readHistory, readTurns, type Observation } from './world-history'
+import { readAnswer, historyPages, readTurns } from './world-history'
 import { api, type Account } from './world-api'
 
 vi.mock('./world-api', () => ({ api: vi.fn() }))
@@ -36,9 +36,13 @@ it('follows page offsets only inside an authorized node and drops foreign rows',
         nextOffset: null
       })
     )
-  const seen: Observation[] = []
-  await readHistory(viewer, new Set(['mine']), signal, (items) => seen.push(...items))
-  expect(seen.map((s) => s.id)).toEqual(['session', 'next'])
+  const pages = await historyPages(viewer, new Set(['mine']), signal)
+  const first = pages.next()
+  expect(await pages.next()).toBeUndefined()
+  expect((await first)?.rows.map((s) => s.id)).toEqual(['session'])
+  expect(pages.more).toBe(true)
+  expect((await pages.next())?.rows.map((s) => s.id)).toEqual(['next'])
+  expect(pages.more).toBe(false)
   expect(vi.mocked(api).mock.calls.map((call) => call[1])).toEqual([
     '/api/runtime/nodes',
     '/api/runtime/nodes/mine/runtimes/tool/sessions?offset=0',

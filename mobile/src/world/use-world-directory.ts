@@ -4,7 +4,7 @@ import { loadHostCatalog } from '../host-catalog/host-store'
 import type { MobileHomeData } from '../home/use-mobile-home-data'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { account, devices, logout, type Account, type WorldDevice } from './world-api'
-import { readHistory, type Observation } from './world-history'
+import { historyPages, type Observation } from './world-history'
 import { nodeProfile, removeWorldHost, worldExpired, worldNode, worldProfiles } from './world-host'
 import { openWorldHost, disconnectWorld } from './open-world-host'
 
@@ -15,12 +15,50 @@ export function useWorldDirectory(data: MobileHomeData, focused: boolean) {
   const [user, setUser] = useState<Account | null>(null)
   const [nodes, setNodes] = useState<WorldDevice[]>([])
   const [history, setHistory] = useState<Observation[]>([])
+  const cursor = useRef<Awaited<ReturnType<typeof historyPages>> | undefined>(undefined)
+  const historyControl = useRef<AbortController | undefined>(undefined)
+  const depth = useRef(1)
+  const lastLoad = useRef(0)
+  const [more, setMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const stopHistory = useCallback(() => {
+    historyControl.current?.abort()
+    historyControl.current = undefined
+    cursor.current = undefined
+    setMore(false)
+    setLoadingMore(false)
+    lastLoad.current = 0
+  }, [])
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [paused, setPaused] = useState<Set<string>>(new Set())
   const active = useRef<AbortController | null>(null)
   const owner = useRef<string | undefined>(undefined)
   const { setHostCatalog } = data
+  const loadMore = useCallback(async () => {
+    const pages = cursor.current
+    if (active.current || !pages?.more || Date.now() - lastLoad.current < 500) {
+      return
+    }
+    lastLoad.current = Date.now()
+    setLoadingMore(true)
+    try {
+      const page = await pages.next()
+      if (!page || cursor.current !== pages) {
+        return
+      }
+      depth.current += 1
+      setHistory((prev) => prev.concat(page.rows))
+      if (page.failed) {
+        setError(true)
+      }
+      setMore(pages.more)
+    } finally {
+      if (cursor.current === pages) {
+        setLoadingMore(false)
+      }
+    }
+  }, [])
   const refresh = useCallback(
     async (override?: Set<string>) => {
       if (active.current || Platform.OS === 'web') {
@@ -37,6 +75,8 @@ export function useWorldDirectory(data: MobileHomeData, focused: boolean) {
           return
         }
         if ((owner.current && owner.current !== who?.uid) || worldExpired(who?.uid)) {
+          stopHistory()
+          depth.current = 1
           setUser(null)
           setNodes([])
           setHistory([])
@@ -90,21 +130,32 @@ export function useWorldDirectory(data: MobileHomeData, focused: boolean) {
         if (signal.aborted) {
           return
         }
-        const records: Observation[] = []
-        const historyRead = readHistory(who, allowed, signal, (page) => {
-          if (signal.aborted) {
-            return
-          }
-          records.push(...page)
-        })
-          .then(() => {
-            if (!signal.aborted) {
-              setHistory(records)
+        stopHistory()
+        historyControl.current = control
+        const historyRead = historyPages(who, allowed, signal)
+          .then(async (pages) => {
+            const records: Observation[] = []
+            let failed = false
+            for (let i = 0; i < depth.current && pages.more; i++) {
+              const part = await pages.next()
+              if (!part || signal.aborted) {
+                return
+              }
+              records.push(...part.rows)
+              failed ||= part.failed
+            }
+            if (signal.aborted) {
+              return
+            }
+            cursor.current = pages
+            setMore(pages.more)
+            setHistory(records)
+            if (failed) {
+              setError(true)
             }
           })
           .catch(() => {
             if (!signal.aborted) {
-              setHistory(records)
               setError(true)
             }
           })
@@ -143,11 +194,12 @@ export function useWorldDirectory(data: MobileHomeData, focused: boolean) {
         }
       }
     },
-    [ctx, paused, setHostCatalog]
+    [ctx, paused, setHostCatalog, stopHistory]
   )
   useEffect(
     () => () => {
       active.current?.abort()
+      historyControl.current?.abort()
       active.current = null
     },
     []
@@ -215,6 +267,8 @@ export function useWorldDirectory(data: MobileHomeData, focused: boolean) {
     setBusy(true)
     try {
       await logout(user)
+      stopHistory()
+      depth.current = 1
       setUser(null)
       setNodes([])
       setHistory([])
@@ -230,5 +284,17 @@ export function useWorldDirectory(data: MobileHomeData, focused: boolean) {
       }
     }
   }
-  return { user, nodes, history, busy, error, refresh, toggle, signOut }
+  return {
+    user,
+    nodes,
+    history,
+    more,
+    loadingMore,
+    loadMore,
+    busy,
+    error,
+    refresh,
+    toggle,
+    signOut
+  }
 }
