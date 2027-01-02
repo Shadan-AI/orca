@@ -34,7 +34,7 @@ jobs:
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           "$tools/apksigner" verify --print-certs "Cogniton-World-$VERSION.apk" | tee cert.txt
           grep -F 'certificate SHA-256 digest: 4caeb0859461da8055895bcf9bdea776d864e97425db3993b75da5268250f807' cert.txt
-          if [[ "$VERSION" == 0.0.81 || "$VERSION" == 0.0.82 || "$VERSION" == 0.0.83 ]]; then
+          if [[ "$VERSION" == 0.0.81 || "$VERSION" == 0.0.82 || "$VERSION" == 0.0.83 || "$VERSION" == 0.0.84 ]]; then
             previous_tag=cogniton-android-v0.0.80-build.45
             previous_version=0.0.80
             if [[ "$VERSION" == 0.0.82 ]]; then
@@ -43,6 +43,9 @@ jobs:
             elif [[ "$VERSION" == 0.0.83 ]]; then
               previous_tag=cogniton-android-v0.0.82
               previous_version=0.0.82
+            elif [[ "$VERSION" == 0.0.84 ]]; then
+              previous_tag=cogniton-android-v0.0.83
+              previous_version=0.0.83
             fi
             mkdir previous
             gh release download "$previous_tag" --dir previous --pattern "Cogniton-World-$previous_version.apk*"
@@ -89,6 +92,7 @@ jobs:
             code=46
             if [[ "$VERSION" == 0.0.82 ]]; then code=47; fi
             if [[ "$VERSION" == 0.0.83 ]]; then code=48; fi
+            if [[ "$VERSION" == 0.0.84 ]]; then code=49; fi
             grep -F "versionCode=$code " upgraded.txt
           else
             adb install Cogniton-World-*.apk
@@ -116,7 +120,7 @@ jobs:
           done
           adb exec-out screencap -p > resume.png
       - name: Check the top-left computer button and work node drawer
-        if: inputs.version == '0.0.83'
+        if: inputs.version == '0.0.83' || inputs.version == '0.0.84'
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -146,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
           grep -q '手机号登录智元世界' resume.xml
-          if [[ "$VERSION" == 0.0.82 || "$VERSION" == 0.0.83 ]]; then
+          if [[ "$VERSION" == 0.0.82 || "$VERSION" == 0.0.83 || "$VERSION" == 0.0.84 ]]; then
             for label in 消息 通讯录 空间 发现 我 工作节点; do grep -q "$label" resume.xml; done
           fi
           python3 - <<'PY'
