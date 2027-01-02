@@ -1,5 +1,25 @@
 # 智元世界移动端独立发行
 
+## Android 0.0.84（49） · 2027 年 1 月 2 日
+
+[官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.84.apk) · [图文说明](https://cogniton.shadanai.com/help/releases/android-0.0.84/) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.84.apk.sha256) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.84/Cogniton-World-0.0.84.apk)
+
+- 消息和通讯录的搜索栏随列表滚动
+- 用并肩的人像和机器人标识通讯录
+- 更容易区分自己的提问与伙伴的回复
+- 在「我」里分组查看账号、设置和版本信息
+- 减少回复生成时的闪烁和滚动跳动
+
+0.0.81 至 0.0.83 可在「我 → 关于智元世界 → 检查更新」选择「立即更新」。0.0.80 或更早的独立版请下载 APK 直接覆盖安装。请勿先卸载。
+
+[签名构建](https://github.com/Shadan-AI/orca/actions/runs/53313995054) · [Android 15 模拟器覆盖安装和会话回归](https://github.com/Shadan-AI/orca/actions/runs/53317295374)
+
+在 Android 15 模拟器上从 0.0.83 覆盖安装，检查启动、回到前台、节点面板、手机号登录页和离线演示 Chat、Terminal 入口。列表滚动和连续回复使用演示数据验证，未使用真实用户账号。
+
+APK SHA-256 `05ec2d81be5e7d86664f6255d19bf266e9cf8e1b74d04d1a9c190d70faa1e957`
+
+APK 大小为 144,925,147 字节。
+
 ## Android 0.0.83（48） · 2027 年 1 月 2 日
 
 [官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.83.apk) · [图文说明](https://cogniton.shadanai.com/help/releases/android-0.0.83/) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.83.apk.sha256) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.83/Cogniton-World-0.0.83.apk)
