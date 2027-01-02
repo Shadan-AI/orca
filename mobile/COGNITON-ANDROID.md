@@ -1,5 +1,28 @@
 # 智元世界移动端独立发行
 
+## Android 0.0.83（48） · 2027 年 1 月 2 日
+
+[官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.83.apk) · [图文说明](https://cogniton.shadanai.com/help/releases/android-0.0.83/) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.83.apk.sha256) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.83/Cogniton-World-0.0.83.apk)
+
+- 官网更新下载中断时自动尝试续传
+- 在消息列表查看头像、名称和最近内容
+- 点消息左上角的电脑图标管理工作节点
+- 按工作节点查找通讯录中的伙伴
+- 底部导航只高亮当前图标和文字
+- 修复空间和发现加载时误拦截场景页面的问题
+
+0.0.81 和 0.0.82 可在 App 内更新。0.0.80 或更早的独立版请直接覆盖安装，保留应用数据。请勿先卸载。
+
+在「消息」左上角点电脑图标管理节点，右上角点「＋」新建任务。打开「我 → 关于智元世界 → 检查更新」即可手动检查官网更新。装好 0.0.83 后，后续更新下载遇到短暂中断时可自动尝试续传，取消后不保留下载进度。
+
+[签名构建](https://github.com/Shadan-AI/orca/actions/runs/53280752850) · [Android 15 模拟器覆盖安装和会话回归](https://github.com/Shadan-AI/orca/actions/runs/53283258418)
+
+验收包含从 0.0.82 覆盖安装、切回前台、节点面板、原生登录界面和离线演示 Chat、Terminal 详情入口。续传、空间与发现的异常处理使用模拟测试，未使用真实用户账号验收。
+
+APK SHA-256 `d9bf4182aff937f160833446b06f6c87ab3a2b6d45ae04fcd6eb79a45a637943`
+
+APK 大小为 143,663,579 字节。
+
 ## Android 0.0.82（47） · 2027 年 1 月 2 日
 
 [官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.82.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.82/Cogniton-World-0.0.82.apk) · [图文说明](https://cogniton.shadanai.com/help/releases/android-0.0.82/) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.82.apk.sha256)
