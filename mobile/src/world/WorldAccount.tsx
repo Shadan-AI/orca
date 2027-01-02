@@ -7,7 +7,7 @@ import { ChartNoAxesColumn, Info, LogOut, Settings, Zap } from 'lucide-react-nat
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import type { MobileHomeData } from '../home/use-mobile-home-data'
-import { WorldRow, WorldHeader, worldStyles } from './WorldControls'
+import { WorldRow, WorldTitle, worldStyles } from './WorldControls'
 import { WorldWorkspaceButton } from './WorldWorkspaceButton'
 import type { WorldDirectory } from './use-world-directory'
 
@@ -35,64 +35,66 @@ export function WorldAccount({
     }
   }
   return (
-    <ScrollView style={s.listHead}>
-      <WorldHeader title={t('inbox.me', 'Me')} />
-      <View style={[s.pad, { backgroundColor: s.page.backgroundColor, marginBottom: 16 }]}>
-        {user ? (
-          <AccountIdentity user={user} />
-        ) : (
-          <WorldWorkspaceButton onSignedIn={() => void directory.refresh()} />
-        )}
-      </View>
-      <WorldRow
-        label={t('home.tabs.usage', 'Usage')}
-        icon={ChartNoAxesColumn}
-        action={() => open('usage')}
-      />
-      <WorldRow
-        label={t('home.tabs.automations', 'Automations')}
-        icon={Zap}
-        action={() => open('automations')}
-      />
-      <View style={s.group}>
+    <>
+      <WorldTitle title={t('inbox.me', 'Me')} />
+      <ScrollView style={s.listHead}>
+        <View style={[s.pad, { backgroundColor: s.page.backgroundColor, marginBottom: 8 }]}>
+          {user ? (
+            <AccountIdentity user={user} />
+          ) : (
+            <WorldWorkspaceButton onSignedIn={() => void directory.refresh()} />
+          )}
+        </View>
         <WorldRow
-          label={t('inbox.settings', 'Settings')}
-          icon={Settings}
-          action={() => data.router.push('/settings')}
+          label={t('home.tabs.usage', 'Usage')}
+          icon={ChartNoAxesColumn}
+          action={() => open('usage')}
         />
         <WorldRow
-          label={t('inbox.about', 'About Cogniton')}
-          icon={Info}
-          action={() => data.router.push('/about')}
+          label={t('home.tabs.automations', 'Automations')}
+          icon={Zap}
+          action={() => open('automations')}
         />
-      </View>
-      {user ? (
-        <View style={s.group}>
+        <View style={{ marginTop: 8 }}>
           <WorldRow
-            label={t('worldWorkspace.logout', 'Sign out of Cogniton')}
-            disabled={working}
-            icon={LogOut}
-            action={() =>
-              Alert.alert(
-                t('worldWorkspace.logout', 'Sign out of Cogniton'),
-                t(
-                  'inbox.logoutHint',
-                  'Disconnect account nodes and keep separately paired computers.'
-                ),
-                [
-                  { text: t('common.cancel', 'Cancel'), style: 'cancel' },
-                  {
-                    text: t('inbox.logout', 'Sign out'),
-                    style: 'destructive',
-                    onPress: () => void signOut()
-                  }
-                ]
-              )
-            }
+            label={t('inbox.settings', 'Settings')}
+            icon={Settings}
+            action={() => data.router.push('/settings')}
+          />
+          <WorldRow
+            label={t('inbox.about', 'About Cogniton')}
+            icon={Info}
+            action={() => data.router.push('/about')}
           />
         </View>
-      ) : null}
-    </ScrollView>
+        {user ? (
+          <View style={{ marginTop: 8 }}>
+            <WorldRow
+              label={t('worldWorkspace.logout', 'Sign out of Cogniton')}
+              disabled={working}
+              icon={LogOut}
+              action={() =>
+                Alert.alert(
+                  t('worldWorkspace.logout', 'Sign out of Cogniton'),
+                  t(
+                    'inbox.logoutHint',
+                    'Disconnect account nodes and keep separately paired computers.'
+                  ),
+                  [
+                    { text: t('common.cancel', 'Cancel'), style: 'cancel' },
+                    {
+                      text: t('inbox.logout', 'Sign out'),
+                      style: 'destructive',
+                      onPress: () => void signOut()
+                    }
+                  ]
+                )
+              }
+            />
+          </View>
+        ) : null}
+      </ScrollView>
+    </>
   )
 }
 

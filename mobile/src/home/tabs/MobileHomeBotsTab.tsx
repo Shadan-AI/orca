@@ -1,6 +1,6 @@
 import { Bot, CirclePlus } from 'lucide-react-native'
 import { useCallback, useMemo, useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, View } from 'react-native'
 import { MobileBotsListEnd } from '../../bots/MobileBotsSectionHeader'
 import { pairedHostIdOfBotsKey } from '../../bots/host-bots-read'
 import { ListGroup } from '../../components/list/ListGroup'
@@ -14,7 +14,12 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { HomeBotRow, HomeBots, HomeBotsUnavailable } from '../bots/home-bot-rows'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { ContactRows } from '../../world/ContactRows'
-import { WorldIconButton, DirectorySearch, worldStyles } from '../../world/WorldControls'
+import {
+  WorldTitle,
+  WorldIconButton,
+  DirectorySearch,
+  worldStyles
+} from '../../world/WorldControls'
 import { useWorldColors } from '../../world/world-theme'
 import { useHomeNewGroup } from '../bots/use-home-new-group'
 import {
@@ -86,27 +91,25 @@ export function MobileHomeBotsTab(props: {
   ]
   // Home has no manual order, so Reorder… stays on the computer's page.
   const header = (
+    <WorldTitle
+      title={title}
+      action={
+        newActions.length > 0 ? (
+          <WorldIconButton
+            icon={CirclePlus}
+            accessibilityLabel={
+              newActions.length === 1 ? newActions[0].label : t('home.bots.new', 'New bot or group')
+            }
+            active={menuOpen}
+            // With one choice, + opens it straight away instead of a one-row menu.
+            onPress={newActions.length === 1 ? newActions[0].onPress : () => setMenuOpen(true)}
+          />
+        ) : null
+      }
+    />
+  )
+  const tools = (
     <View style={s.listHead}>
-      <View style={s.titleStrip}>
-        <Text accessibilityRole="header" style={s.name}>
-          {title}
-        </Text>
-        <View style={s.titleActions}>
-          {newActions.length > 0 ? (
-            <WorldIconButton
-              icon={CirclePlus}
-              accessibilityLabel={
-                newActions.length === 1
-                  ? newActions[0].label
-                  : t('home.bots.new', 'New bot or group')
-              }
-              active={menuOpen}
-              // With one choice, + opens it straight away instead of a one-row menu.
-              onPress={newActions.length === 1 ? newActions[0].onPress : () => setMenuOpen(true)}
-            />
-          ) : null}
-        </View>
-      </View>
       <DirectorySearch
         label={t('home.bots.search', 'Search bots')}
         value={query}
@@ -132,12 +135,18 @@ export function MobileHomeBotsTab(props: {
     [listedRows, query, filter]
   )
   if (!data.hostCatalogLoaded) {
-    return header
+    return (
+      <>
+        {header}
+        {tools}
+      </>
+    )
   }
   if (data.hostCatalog.length === 0) {
     return (
       <>
         {header}
+        {tools}
         <MobileHomeTabEmpty
           icon={Bot}
           title={t('home.bots.noBotsTitle', 'No bots yet')}
@@ -158,6 +167,9 @@ export function MobileHomeBotsTab(props: {
   return (
     <>
       {header}
+      {notice.kind === 'empty' || (notice.kind === 'update' && notice.entries.length === 1)
+        ? tools
+        : null}
       {notice.kind === 'empty' ? (
         <MobileHomeTabEmpty icon={Bot} title={notice.title} message={notice.message} />
       ) : notice.kind === 'update' && notice.entries.length === 1 && notice.entries[0] ? (
@@ -169,6 +181,7 @@ export function MobileHomeBotsTab(props: {
         />
       ) : notice.kind === 'update' ? (
         <ScrollView contentContainerStyle={listStyle}>
+          {tools}
           <View style={styles.content}>
             <HomeBotsUpdateRows entries={notice.entries} />
           </View>
@@ -179,6 +192,7 @@ export function MobileHomeBotsTab(props: {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+          {tools}
           <View style={styles.content}>
             <MobileSharedAgentRequestRows requests={requests} />
             {shown.length === 0 && narrowed ? (

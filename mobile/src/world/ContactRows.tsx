@@ -62,6 +62,7 @@ export function ContactRows({
                   style={({ pressed }) => [
                     s.inline,
                     styles.contact,
+                    { backgroundColor: c.bgBase },
                     (pressed || row.offline) && s.dim
                   ]}
                   accessibilityRole="button"
@@ -102,8 +103,8 @@ export function ContactRows({
 const styles = StyleSheet.create({
   toggle: { minHeight: 52 },
   group: { paddingTop: 12, paddingBottom: 4 },
-  contact: { gap: 12 },
-  info: { minHeight: 58, borderBottomWidth: StyleSheet.hairlineWidth },
+  contact: { gap: 12, marginHorizontal: -16, paddingLeft: 16 },
+  info: { minHeight: 58, paddingRight: 16, borderBottomWidth: StyleSheet.hairlineWidth },
   title: { flexShrink: 1 },
   host: { maxWidth: '40%' }
 })

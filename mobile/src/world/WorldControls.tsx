@@ -53,6 +53,27 @@ export function WorldHeader({ title, children }: { title: string; children?: Rea
     </View>
   )
 }
+export function WorldTitle({
+  title,
+  leading,
+  action
+}: {
+  title: string
+  leading?: ReactNode
+  action?: ReactNode
+}) {
+  const s = useThemedStyles(worldStyles)
+  return (
+    <View style={s.titleStrip}>
+      {leading ? <View style={s.titleLeading}>{leading}</View> : null}
+      <Text accessibilityRole="header" numberOfLines={1} style={s.tabTitle}>
+        {title}
+      </Text>
+      {action ? <View style={s.titleActions}>{action}</View> : null}
+    </View>
+  )
+}
+
 export const worldStyles = themedStyleSheet((_, scheme) => {
   const colors = worldPalette(scheme)
   return {
@@ -78,7 +99,8 @@ export const worldStyles = themedStyleSheet((_, scheme) => {
     },
     heading: { ...worldType.title, fontSize: 20, lineHeight: 28, color: colors.textPrimary },
     text: { ...worldType.body, color: colors.textPrimary },
-    name: { ...worldType.title, color: colors.textPrimary },
+    name: { ...worldType.body, fontSize: 17, lineHeight: 24, color: colors.textPrimary },
+    tabTitle: { ...worldType.title, fontSize: 17, fontWeight: '600', color: colors.textPrimary },
     secondary: { ...worldType.caption, color: colors.textSecondary },
     link: { ...worldType.body, color: colors.textPrimary },
     pad: { padding: spacing.lg, gap: spacing.md },
@@ -93,9 +115,10 @@ export const worldStyles = themedStyleSheet((_, scheme) => {
       padding: spacing.md
     },
     avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: radii.control,
+      width: 48,
+      height: 48,
+      borderRadius: 6,
+      overflow: 'hidden',
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.groupedPage
@@ -111,7 +134,7 @@ export const worldStyles = themedStyleSheet((_, scheme) => {
       width: 10,
       height: 10,
       borderRadius: 5,
-      backgroundColor: colors.statusRed,
+      backgroundColor: colors.unread,
       position: 'absolute',
       right: -2,
       top: -2
@@ -129,11 +152,11 @@ export const worldStyles = themedStyleSheet((_, scheme) => {
 
     searchBar: {
       marginHorizontal: spacing.lg,
-      marginBottom: spacing.md,
-      backgroundColor: colors.bgBase,
-      borderRadius: radii.control,
+      marginVertical: spacing.sm,
+      backgroundColor: colors.search,
+      borderRadius: 6,
       paddingHorizontal: spacing.md,
-      height: 40,
+      height: 36,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm
@@ -141,7 +164,7 @@ export const worldStyles = themedStyleSheet((_, scheme) => {
     searchInput: {
       ...worldType.body,
       flex: 1,
-      height: 40,
+      height: 36,
       paddingVertical: 0,
       color: colors.textPrimary
     },
@@ -153,11 +176,21 @@ export const worldStyles = themedStyleSheet((_, scheme) => {
       gap: spacing.xs
     },
     listHead: { backgroundColor: colors.groupedPage },
-    titleStrip: { minHeight: 50, justifyContent: 'center', alignItems: 'center' },
+    searchLabel: { ...worldType.body, color: colors.hint },
+    manage: { height: 46, backgroundColor: colors.bgBase },
+    grow: { flexGrow: 1 },
+    titleStrip: {
+      backgroundColor: colors.groupedPage,
+      paddingHorizontal: 56,
+      minHeight: 44,
+      justifyContent: 'center',
+      alignItems: 'center'
+    },
     titleLeading: { position: 'absolute', left: spacing.sm },
     titleActions: { position: 'absolute', right: spacing.sm, flexDirection: 'row' },
     conversation: {
-      paddingHorizontal: spacing.lg,
+      backgroundColor: colors.bgBase,
+      paddingLeft: spacing.lg,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md
@@ -166,13 +199,14 @@ export const worldStyles = themedStyleSheet((_, scheme) => {
       flex: 1,
       minWidth: 0,
       minHeight: 72,
+      paddingRight: spacing.lg,
       justifyContent: 'center',
       borderBottomColor: colors.borderSubtle,
       borderBottomWidth: StyleSheet.hairlineWidth,
       paddingVertical: spacing.sm
     },
-    preview: { ...worldType.caption, color: colors.textMuted },
-    timestamp: { ...worldType.caption, color: colors.textMuted },
+    preview: { ...worldType.caption, fontSize: 14, color: colors.textMuted },
+    timestamp: { ...worldType.caption, fontSize: 12, color: colors.hint },
     note: { padding: spacing.lg, ...worldType.caption, color: colors.textSecondary },
     prompt: { minHeight: 112, textAlignVertical: 'top' },
     center: { alignItems: 'center', justifyContent: 'center' }
@@ -213,8 +247,8 @@ export function DirectorySearch({
         </Pressable>
       ) : (
         <View pointerEvents="none" style={s.searchHint}>
-          <Search size={18} color={colors.textMuted} />
-          <Text style={s.secondary}>{t('inbox.searchItems', 'Search')}</Text>
+          <Search size={18} strokeWidth={1.6} color={colors.hint} />
+          <Text style={s.searchLabel}>{t('inbox.searchItems', 'Search')}</Text>
         </View>
       )}
     </View>

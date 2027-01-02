@@ -4,22 +4,32 @@ import { WebView } from 'react-native-webview'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useThemedStyles } from '../theme/themed-styles'
 import { WorldWorkspaceButton } from './WorldWorkspaceButton'
-import { WorldButton, worldStyles } from './WorldControls'
+import { WorldButton, WorldTitle, worldStyles } from './WorldControls'
 import type { WorldDirectory } from './use-world-directory'
 
 import { worldOrigin, worldDestination } from './world-navigation'
 
 type Failure = 'login' | 'denied' | 'network'
 
-export function WorldSurface({
-  directory,
-  mode,
-  onChat
-}: {
+type WorldSurfaceProps = {
   directory: WorldDirectory
   mode: 'space' | 'model'
   onChat: (node: string, bot: string) => void
-}) {
+}
+
+export function WorldSurface(props: WorldSurfaceProps) {
+  const t = useMobileTranslation()
+  return (
+    <>
+      <WorldTitle
+        title={props.mode === 'space' ? t('inbox.space', 'Space') : t('inbox.discover', 'Discover')}
+      />
+      <WorldContent {...props} />
+    </>
+  )
+}
+
+function WorldContent({ directory, mode, onChat }: WorldSurfaceProps) {
   const s = useThemedStyles(worldStyles)
   const t = useMobileTranslation()
   const [failure, setFailure] = useState<Failure>()

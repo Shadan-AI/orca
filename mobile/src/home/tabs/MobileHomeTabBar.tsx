@@ -66,7 +66,7 @@ function TabButton(props: {
   const colors = useWorldColors()
   const styles = useThemedStyles(stylesSheet)
   const Icon = props.icon
-  const tint = props.selected ? colors.accent : colors.textMuted
+  const tint = props.selected ? colors.accent : colors.textPrimary
   return (
     <Pressable
       accessibilityRole="tab"
@@ -80,11 +80,11 @@ function TabButton(props: {
       ]}
     >
       <View style={styles.icon}>
-        <Icon size={24} color={tint} active={props.selected} />
+        <Icon size={25} color={tint} active={props.selected} />
         <TabBadge count={props.badge} />
       </View>
       <Text
-        style={[styles.label, { color: tint, fontWeight: props.selected ? '700' : '400' }]}
+        style={[styles.label, { color: tint, fontWeight: props.selected ? '500' : '400' }]}
         numberOfLines={1}
       >
         {props.label}
@@ -133,8 +133,8 @@ function TabBadge({ count }: { count: number }) {
     <Animated.View style={[styles.badgeAnchor, style]} pointerEvents="none">
       <NavBarBadge
         count={shown ? count : lastCount}
-        color={colors.statusRed}
-        ringColor={colors.bgBase}
+        color={colors.unread}
+        ringColor={colors.tabBar}
         style={styles.badge}
       />
     </Animated.View>
@@ -148,7 +148,7 @@ const stylesSheet = themedStyleSheet((_, scheme) => {
       flexDirection: 'row',
       paddingTop: 6,
       paddingHorizontal: spacing.xs,
-      backgroundColor: colors.bgBase,
+      backgroundColor: colors.tabBar,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.borderSubtle
     },

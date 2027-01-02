@@ -20,7 +20,7 @@ import type { AgentListRowHandlers } from '../agents/MobileAgentListRows'
 import type { HomeBotRow } from '../home/bots/home-bot-rows'
 import type { MobileHomeData } from '../home/use-mobile-home-data'
 import { formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
-import { WorldIconButton, DirectorySearch, worldStyles } from './WorldControls'
+import { WorldTitle, WorldIconButton, DirectorySearch, worldStyles } from './WorldControls'
 import { WorldWorkspaceButton } from './WorldWorkspaceButton'
 import { ObservedConversation } from './ObservedConversation'
 import type { Observation } from './world-history'
@@ -76,9 +76,13 @@ export function WorldMessages({
       stale = true
     }
   }, [storage])
+  const unread = useMemo(
+    () => items.filter((row) => row.unread && !flags[row.key]?.quiet).length,
+    [items, flags]
+  )
   useEffect(() => {
-    badge(items.filter((row) => row.unread && !flags[row.key]?.quiet).length)
-  }, [items, badge, flags])
+    badge(unread)
+  }, [unread, badge])
   const target = items.find((row) => row.key === selected)
   const sources = useMemo(() => {
     const counts = new Map<string, number>()
@@ -162,41 +166,43 @@ export function WorldMessages({
   }
   const login = !directory.user && !data.hostCatalog.length
   return (
-    <View style={s.page}>
-      <View style={s.listHead}>
-        <View style={s.titleStrip}>
-          <View style={s.titleLeading}>
-            <WorldIconButton
-              icon={Monitor}
-              accessibilityLabel={t('inbox.nodes', 'Work nodes')}
-              onPress={onNodes}
-            />
-          </View>
-          <Text accessibilityRole="header" style={s.name}>
-            {t('inbox.messages', 'Messages')}
-          </Text>
-          <View style={s.titleActions}>
-            <WorldIconButton
-              icon={CirclePlus}
-              accessibilityLabel={t('inbox.new', 'New')}
-              onPress={() => setMenu(true)}
-            />
-          </View>
-        </View>
-        <DirectorySearch
-          value={search}
-          change={setSearch}
-          label={t('inbox.search', 'Search conversations')}
-        />
-      </View>
-      {directory.error ? (
-        <Pressable onPress={() => void reload()}>
-          <Text style={s.note}>
-            {t('inbox.partial', 'Some sources are unavailable. Tap to refresh.')}
-          </Text>
-        </Pressable>
-      ) : null}
+    <View style={[s.page, s.listHead]}>
+      <WorldTitle
+        title={t('inbox.messages', 'Messages') + (unread ? ' (' + unread + ')' : '')}
+        leading={
+          <WorldIconButton
+            icon={Monitor}
+            accessibilityLabel={t('inbox.nodes', 'Work nodes')}
+            onPress={onNodes}
+          />
+        }
+        action={
+          <WorldIconButton
+            icon={CirclePlus}
+            accessibilityLabel={t('inbox.new', 'New')}
+            onPress={() => setMenu(true)}
+          />
+        }
+      />
       <FlatList
+        keyboardDismissMode="on-drag"
+        ListHeaderComponent={
+          <View style={s.listHead}>
+            <DirectorySearch
+              value={search}
+              change={setSearch}
+              label={t('inbox.search', 'Search conversations')}
+            />
+
+            {directory.error ? (
+              <Pressable onPress={() => void reload()}>
+                <Text style={s.note}>
+                  {t('inbox.partial', 'Some sources are unavailable. Tap to refresh.')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        }
         data={visible}
         initialNumToRender={12}
         maxToRenderPerBatch={8}
@@ -228,10 +234,10 @@ export function WorldMessages({
 
         keyExtractor={(row) => row.key}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void reload()} />}
-        contentContainerStyle={visible.length ? undefined : s.empty}
+        contentContainerStyle={visible.length ? undefined : s.grow}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          <View style={s.pad}>
+          <View style={s.empty}>
             <View style={s.center}>
               <MessageCircle color={colors.textMuted} size={36} />
             </View>

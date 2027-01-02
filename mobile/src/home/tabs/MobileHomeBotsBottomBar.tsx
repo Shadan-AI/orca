@@ -57,7 +57,7 @@ export function ContactManagement(props: {
       <Pressable
         accessibilityRole="button"
         onPress={() => setShowFilters(true)}
-        style={({ pressed }) => [s.searchBar, s.center, { height: 48 }, pressed && s.dim]}
+        style={({ pressed }) => [s.searchBar, s.center, s.manage, pressed && s.dim]}
       >
         <Users size={24} strokeWidth={1.75} color={s.text.color} />
         <Text style={s.text}>{t('inbox.manage', 'Manage contacts')}</Text>
