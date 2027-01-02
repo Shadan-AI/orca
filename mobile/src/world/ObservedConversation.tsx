@@ -2,12 +2,14 @@ import { WorldPanel } from './WorldPanel'
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { X } from 'lucide-react-native'
+import { ChevronLeft } from 'lucide-react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useThemedStyles } from '../theme/themed-styles'
+import { conversationStyles } from './conversation-styles'
+import { spacing } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import type { Account } from './world-api'
 import { type Observation, readTurns, readAnswer } from './world-history'
-import { WorldButton, worldStyles, WorldHeader, WorldIconButton } from './WorldControls'
+import { WorldButton, worldStyles, WorldTitle, WorldIconButton } from './WorldControls'
 
 export function ObservedConversation({
   user,
@@ -19,11 +21,12 @@ export function ObservedConversation({
   close: () => void
 }) {
   const s = useThemedStyles(worldStyles)
+  const c = useThemedStyles(historyStyles)
   const t = useMobileTranslation()
   const [turns, setTurns] = useState<Awaited<ReturnType<typeof readTurns>>['turns']>([])
   const [more, setMore] = useState<number | null>(0)
   const [answers, setAnswers] = useState<Record<string, string>>({})
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState<{ turn?: string } | null>(null)
   const [error, setError] = useState(false)
   const active = useRef<AbortController | null>(null)
   async function load(id?: string) {
@@ -32,7 +35,7 @@ export function ObservedConversation({
     }
     const controller = new AbortController()
     active.current = controller
-    setPending(true)
+    setPending({ turn: id })
     setError(false)
     try {
       if (id) {
@@ -50,11 +53,13 @@ export function ObservedConversation({
         setMore(page.nextOffset)
       }
     } catch {
-      setError(true)
+      if (active.current === controller) {
+        setError(true)
+      }
     } finally {
       if (active.current === controller) {
         active.current = null
-        setPending(false)
+        setPending(null)
       }
     }
   }
@@ -67,15 +72,18 @@ export function ObservedConversation({
   }, [])
   return (
     <WorldPanel visible onRequestClose={close}>
-      <SafeAreaView style={s.page}>
-        <WorldHeader title={item.source}>
-          <WorldIconButton
-            icon={X}
-            accessibilityLabel={t('common.close', 'Close')}
-            onPress={close}
-          />
-        </WorldHeader>
-        <Text style={s.note}>
+      <SafeAreaView style={[s.page, s.listHead]}>
+        <WorldTitle
+          title={item.title.trim() || item.source}
+          leading={
+            <WorldIconButton
+              icon={ChevronLeft}
+              accessibilityLabel={t('common.close', 'Close')}
+              onPress={close}
+            />
+          }
+        />
+        <Text style={[s.timestamp, c.notice]}>
           {t('inbox.readOnly', 'Read-only history · Open the original session to continue')}
         </Text>
         {error ? (
@@ -83,19 +91,20 @@ export function ObservedConversation({
         ) : null}
         <ScrollView contentContainerStyle={s.pad}>
           {turns.map((turn) => (
-            <View key={turn.id} style={s.group}>
-              <Text style={s.secondary}>{new Date(turn.startedAt).toLocaleString()}</Text>
-              <Text selectable style={s.text}>
+            <View key={turn.id} style={c.turn}>
+              <Text style={[s.timestamp, c.time]}>{new Date(turn.startedAt).toLocaleString()}</Text>
+              <Text selectable style={[s.text, c.userBubble]}>
                 {turn.intent}
               </Text>
               {answers[turn.id] ? (
-                <Text selectable style={[s.text, s.field]}>
+                <Text selectable style={[s.text, c.replyBubble]}>
                   {answers[turn.id]}
                 </Text>
               ) : (
                 <WorldButton
                   secondary
-                  disabled={pending}
+                  busy={pending?.turn === turn.id}
+                  disabled={!!pending}
                   label={t('inbox.showReply', 'View reply')}
                   onPress={() => void load(turn.id)}
                 />
@@ -105,7 +114,8 @@ export function ObservedConversation({
           {more !== null ? (
             <WorldButton
               secondary
-              busy={pending}
+              busy={!!pending && !pending.turn}
+              disabled={!!pending}
               label={t('inbox.load', 'Load more')}
               onPress={() => void load()}
             />
@@ -115,3 +125,10 @@ export function ObservedConversation({
     </WorldPanel>
   )
 }
+
+const historyStyles = themedStyleSheet((_, scheme) => ({
+  ...conversationStyles(scheme),
+  turn: { gap: spacing.md },
+  time: { textAlign: 'center' },
+  notice: { textAlign: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }
+}))

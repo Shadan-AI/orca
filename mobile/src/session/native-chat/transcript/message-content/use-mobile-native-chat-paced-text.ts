@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import {
   useContext,
   useEffect,
@@ -61,7 +62,9 @@ export function useMobileNativeChatPacedText(
   const chat = useContext(MobileNativeChatReplyRevealsContext)
   const growth = useContext(MobileNativeChatGrowthHoldContext)
   const held = useSyncExternalStore(growth.subscribe, growth.held, growth.held)
-  const list = paced ? (chat ?? undefined) : undefined
+  // Native transports already stream in chunks. A second reveal starts at zero
+  // when a provisional row is replaced, briefly erasing the text just read.
+  const list = paced && Platform.OS === 'web' ? (chat ?? undefined) : undefined
   const immediate = list === undefined || list.reducedMotion
   const [initial] = useState(() =>
     startNativeChatTextReveal(
@@ -77,6 +80,9 @@ export function useMobileNativeChatPacedText(
   const [shown, setShown] = useState(initial.shown)
 
   useLayoutEffect(() => {
+    if (!list) {
+      return
+    }
     pace.current = receiveNativeChatText(
       pace.current,
       text,

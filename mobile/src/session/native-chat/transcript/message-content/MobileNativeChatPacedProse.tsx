@@ -46,7 +46,10 @@ export function MobileNativeChatPacedProse({
   })
   // A paced (agent) reply is one quote source, as desktop's message row is, so a selection may span its blocks.
   return paced && blocks.length > 0 ? (
-    <View style={styles.content} {...QUOTE_SOURCE_PROPS}>
+    <View
+      style={[styles.content, blocks.some(isTextBlock) && styles.replyBubble]}
+      {...QUOTE_SOURCE_PROPS}
+    >
       {rows}
     </View>
   ) : (

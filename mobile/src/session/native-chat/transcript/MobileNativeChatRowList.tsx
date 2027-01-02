@@ -144,6 +144,9 @@ function MobileNativeChatRows(props: Props): ReactElement {
           data={rows}
           keyExtractor={rowKeys.keyOf}
           renderItem={renderItem}
+          // Keep measured cells attached while an expanding reply changes their bounds.
+          // FlatList still windows distant rows.
+          removeClippedSubviews={false}
           initialNumToRender={16}
           maxToRenderPerBatch={8}
           windowSize={7}

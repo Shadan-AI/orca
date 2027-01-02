@@ -1,3 +1,4 @@
+import { worldPalette } from '../../theme/world-palette'
 import { StyleSheet } from 'react-native'
 import { feedback, radii, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet } from '../../theme/themed-styles'
@@ -6,12 +7,12 @@ const FLOATING_CONTROLS_BOTTOM = spacing.md
 const LOAD_EARLIER_HEIGHT = 44
 const RETRY_PILL_HEIGHT = 28
 
-export const stylesSheet = themedStyleSheet((colors) => ({
+export const stylesSheet = themedStyleSheet((colors, scheme) => ({
   hidden: { display: 'none' },
   gestureRoot: { flex: 1 },
   root: {
     flex: 1,
-    backgroundColor: colors.chatCanvas
+    backgroundColor: worldPalette(scheme).groupedPage
   },
   inputLockStatusRow: {
     flexDirection: 'row',

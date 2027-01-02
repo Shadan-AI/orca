@@ -109,26 +109,56 @@ export function useMobileNativeChatTailFollow(args: {
   }, [])
 
   const [viewport] = useState(createMobileNativeChatTailViewport)
+  // Keyboard layout and markdown growth can report several different sizes in
+  // one frame. Use only the last measured pair, and let a drag cancel the write.
+  const pendingPin = useRef<number | null>(null)
+  const sizes = useRef<{ height?: number; content?: number }>({})
+  const cancelPin = useCallback(() => {
+    if (pendingPin.current !== null) {
+      cancelAnimationFrame(pendingPin.current)
+      pendingPin.current = null
+    }
+  }, [])
+  useLayoutEffect(() => cancelPin, [cancelPin, scopeKey, hasItems])
+  const schedulePin = useCallback(() => {
+    if (!followingRef.current || !hasItems || pendingPin.current !== null) {
+      return
+    }
+    if (!listReportsGestures()) {
+      listRef.current?.scrollToEnd({ animated: false })
+      return
+    }
+    pendingPin.current = requestAnimationFrame(() => {
+      pendingPin.current = null
+      if (!followingRef.current) {
+        return
+      }
+      const { content, height } = sizes.current
+      if (content === undefined || !height) {
+        listRef.current?.scrollToEnd({ animated: false })
+        return
+      }
+      listRef.current?.scrollToOffset({ animated: false, offset: Math.max(0, content - height) })
+    })
+  }, [hasItems])
   const pinToTail = useCallback(
     (event?: LayoutChangeEvent) => {
       if (event) {
-        viewport.laidOut(event.nativeEvent.layout.height)
+        const height = event.nativeEvent.layout.height
+        sizes.current.height = height
+        viewport.laidOut(height)
       }
-      if (followingRef.current && hasItems) {
-        listRef.current?.scrollToEnd({ animated: false })
-      }
+      schedulePin()
     },
-    [hasItems, viewport]
+    [schedulePin, viewport]
   )
-
   const pinToTailAfterContentResize = useCallback(
     (_width: number, height: number) => {
+      sizes.current.content = height
       viewport.contentResized(height)
-      if (followingRef.current && hasItems) {
-        listRef.current?.scrollToOffset({ animated: false, offset: height })
-      }
+      schedulePin()
     },
-    [hasItems, viewport]
+    [schedulePin, viewport]
   )
 
   const clearUserScrollSettle = useCallback(() => {
@@ -252,6 +282,8 @@ export function useMobileNativeChatTailFollow(args: {
       return
     }
     scopeKeyRef.current = scopeKey
+    // The viewport may be unchanged; the previous conversation's height is never valid.
+    sizes.current.content = undefined
     viewport.reset()
     const restored = restoredScopeRef.current === scopeKey
     restoredScopeRef.current = null

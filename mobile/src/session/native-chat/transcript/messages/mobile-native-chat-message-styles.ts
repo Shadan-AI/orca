@@ -1,3 +1,4 @@
+import { conversationStyles } from '../../../../world/conversation-styles'
 import { StyleSheet } from 'react-native'
 import { feedback, radii, spacing, type, typography } from '../../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../../theme/themed-styles'
@@ -50,7 +51,7 @@ export function scaledTranscriptGlyphSize(fontScale: number, size = 16): number 
   return Math.min(TRANSCRIPT_GLYPH_SLOT, Math.round(size * fontScale))
 }
 
-export const stylesSheet = themedStyleSheet((colors) => ({
+export const stylesSheet = themedStyleSheet((colors, scheme) => ({
   row: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm
@@ -59,21 +60,13 @@ export const stylesSheet = themedStyleSheet((colors) => ({
   rowUser: {
     alignItems: 'flex-end',
     paddingTop: spacing.lg,
-    paddingBottom: spacing.lg
+    paddingBottom: spacing.xs
   },
   content: {
     maxWidth: '100%',
     gap: spacing.sm
   },
-  userBubble: {
-    maxWidth: '88%',
-    backgroundColor: colors.chatUserSurface,
-    borderWidth: 1,
-    borderColor: colors.chatUserBorder,
-    borderRadius: radii.surface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm
-  },
+  ...conversationStyles(scheme),
   hostNotice: {
     color: colors.textMuted
   },
@@ -127,7 +120,7 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.lg,
-    marginTop: spacing.sm
+    marginTop: spacing.xs
   },
   unsentNotice: {
     maxWidth: '88%',

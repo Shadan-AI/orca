@@ -1,12 +1,13 @@
+import { worldPalette } from '../theme/world-palette'
 import { StyleSheet } from 'react-native'
 
 import { themedStyleSheet } from '../theme/themed-styles'
 
-export const mobileSessionFrameStylesSheet = themedStyleSheet((colors) => ({
-  // Every tab sits on the chat's ground; only the terminal pane draws its own.
+export const mobileSessionFrameStylesSheet = themedStyleSheet((colors, scheme) => ({
+  // Session chrome follows the tab bar. Documents and terminal panes own their surfaces.
   container: {
     flex: 1,
-    backgroundColor: colors.chatCanvas
+    backgroundColor: worldPalette(scheme).groupedPage
   },
   kavInner: {
     flex: 1
@@ -20,7 +21,9 @@ export const mobileSessionFrameStylesSheet = themedStyleSheet((colors) => ({
     minWidth: 0
   },
   sessionChrome: {
-    backgroundColor: colors.chatCanvas
+    backgroundColor: worldPalette(scheme).groupedPage,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: worldPalette(scheme).borderSubtle
   },
   contentFrame: {
     flex: 1,
