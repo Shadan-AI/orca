@@ -1,5 +1,27 @@
 # 智元世界移动端独立发行
 
+## Android 0.0.82（47） · 2027 年 1 月 2 日
+
+[官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.82.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.82/Cogniton-World-0.0.82.apk) · [图文说明](https://cogniton.shadanai.com/help/releases/android-0.0.82/) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.82.apk.sha256)
+
+- 「消息」汇集多个工作节点的 AI 会话
+- 点「＋」新建 Agent 任务，按需选择项目
+- 从通讯录找伙伴，从空间打开原生对话
+- 在消息右上角统一管理工作节点和配对
+- 切换网络或返回前台后，自动检查并恢复节点连接
+
+使用 0.0.81 时，在更新提示中点「立即更新」。使用 0.0.80 或更早的独立版时，请直接覆盖安装 APK，保留应用数据。请勿先卸载。
+
+App 在前台定期检查连接，尝试恢复到同一账号的原工作节点，不会自动重发任务。电脑离线时请先恢复联网，登录过期时仍需重新验证。
+
+[签名构建](https://github.com/Shadan-AI/orca/actions/runs/53268301647) · [Android 15 模拟器覆盖安装和会话回归](https://github.com/Shadan-AI/orca/actions/runs/53270569969)
+
+验收包含从 0.0.81 覆盖安装、切回前台、原生登录界面和离线演示 Chat、Terminal 详情入口。弱网重连使用模拟测试，未使用真实账号进行跨网验收。
+
+APK SHA-256 `e46eb28a25867f7b612ff515f0f64bf0948025fe28abba3d1a9f979b9aa936d6`
+
+APK 大小为 143,643,099 字节。
+
 ## Android 0.0.81（46） · 2027 年 1 月 2 日
 
 [官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.81.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.81/Cogniton-World-0.0.81.apk) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.81.apk.sha256)

@@ -4,7 +4,7 @@
 
 [下载独立版 APK](https://github.com/Shadan-AI/orca/releases/latest) · [官网下载与登录指引](https://cogniton.shadanai.com/help/#cogniton-android) · [查看构建](https://github.com/Shadan-AI/orca/actions/workflows/cogniton-android.yml) · [签名与版本管理](mobile/COGNITON-ANDROID.md)
 
-0.0.78 支持短信登录。在电脑上用微信登录智元世界，点头像进入「账户」，绑定手机号。手机点「手机号登录智元世界」，用短信验证码打开工作台。[iPhone 测试说明](mobile/COGNITON-ANDROID.md#用-iphone-测试)
+0.0.82 支持在「消息」查看多台工作节点的 AI 会话。在电脑上用微信登录智元世界，点头像进入「账户」，绑定手机号。手机点「手机号登录智元世界」，用短信验证码登录。点「消息」右上角的电脑图标管理工作节点。[iPhone 测试说明](mobile/COGNITON-ANDROID.md#用-iphone-测试)
 
 ---
 
