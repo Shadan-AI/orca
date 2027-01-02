@@ -2978,7 +2978,6 @@
       "computersHeading": "Компьютеры"
     },
     "screen": {
-      "pairingCheckFailed": "Не удалось проверить сопряжение",
       "tryAgain": "Попробуйте ещё раз.",
       "removeComputerFailed": "Не удалось удалить сервер",
       "removeComputerTitle": "Удалить сервер",
@@ -2999,7 +2998,6 @@
       "feed": "Лента",
       "usage": "Расход",
       "agents": "Агенты",
-      "bots": "Боты",
       "chooseComputer": "{{desktop}}, выбрать другой компьютер"
     },
     "usage": {

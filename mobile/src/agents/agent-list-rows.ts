@@ -88,7 +88,11 @@ export type HostAgents = {
   seenAt?: number
 }
 
-export function hostAgents(input: AgentListInput, hostId: string): HostAgents {
+export function hostAgents(
+  input: AgentListInput,
+  hostId: string,
+  includeHistory = false
+): HostAgents {
   const info = input.worktreeInfo[hostId]
   const connected = input.hostStates[hostId] === 'connected'
   // Only this connection's own read may show states; anything else is what the agents last were.
@@ -101,6 +105,14 @@ export function hostAgents(input: AgentListInput, hostId: string): HostAgents {
   // Only what the desktop lists, less what the phone just cleared; a cleared agent's workers stay, as roots.
   const entries = (liveAgents ?? info?.lastSeenAgents ?? info?.agents ?? []).filter((entry) => {
     const change = pending(rowKey(entry.executionHost?.id, entry.agent.paneKey))
+    if (includeHistory) {
+      return !!(
+        entry.agent.agentType ||
+        entry.agent.orcaSessionId ||
+        entry.bot ||
+        entry.agent.activity?.listed
+      )
+    }
     return entry.agent.activity?.listed !== false && !(change && 'cleared' in change)
   })
   const entryByKey = new Map(

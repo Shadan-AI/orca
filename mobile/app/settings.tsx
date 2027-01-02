@@ -1,6 +1,5 @@
 import { Linking } from 'react-native'
 import { useRouter } from 'expo-router'
-import { WorldWorkspaceButton } from '../src/world/WorldWorkspaceButton'
 import SettingsMenuScreen from '../src/settings/settings-menu-screen'
 import { PendingCredentialCleanupCard } from '../src/settings/pending-credential-cleanup-card'
 import { installedAppVersion, useAppUpdateState } from '../src/app-update/app-update-runtime'
@@ -20,7 +19,6 @@ export default function NativeSettingsRoute() {
           : (installedAppVersion ?? undefined)
       }
     >
-      <WorldWorkspaceButton />
       <PendingCredentialCleanupCard />
     </SettingsMenuScreen>
   )

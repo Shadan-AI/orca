@@ -2838,7 +2838,6 @@
       "computersHeading": "Masaüstleri"
     },
     "screen": {
-      "pairingCheckFailed": "Eşleştirme kontrol edilemedi",
       "tryAgain": "Lütfen tekrar deneyin.",
       "removeComputerFailed": "Sunucu kaldırılamadı",
       "removeComputerTitle": "Sunucuyu Kaldır",
@@ -2859,7 +2858,6 @@
       "feed": "Akış",
       "usage": "Kullanım",
       "agents": "Ajanlar",
-      "bots": "Botlar",
       "chooseComputer": "{{desktop}}, başka bir masaüstü seçin"
     },
     "usage": {

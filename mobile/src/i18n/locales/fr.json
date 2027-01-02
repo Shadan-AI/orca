@@ -2908,7 +2908,6 @@
       "computersHeading": "Ordinateurs"
     },
     "screen": {
-      "pairingCheckFailed": "Impossible de vérifier l'appairage",
       "tryAgain": "Veuillez réessayer.",
       "removeComputerFailed": "Impossible de supprimer l'hôte",
       "removeComputerTitle": "Supprimer l'hôte",
@@ -2935,7 +2934,6 @@
       "feed": "Activité",
       "usage": "Utilisation",
       "agents": "Agents",
-      "bots": "Bots",
       "chooseComputer": "{{desktop}}, choisir un autre ordinateur"
     },
     "usage": {

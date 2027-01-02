@@ -10,6 +10,12 @@ const sessions = new Map<string, WorldLease>()
 export function worldExpired(uid: string | undefined) {
   return Array.from(sessions.values()).some((entry) => entry.uid !== uid)
 }
+export function worldNode(id: string) {
+  return sessions.get(id)?.nodeId
+}
+export function nodeProfile(node: string) {
+  return Array.from(sessions.values()).find((s) => s.nodeId === node)?.profile
+}
 export function worldHost(id: string) {
   return sessions.get(id)?.profile
 }

@@ -8,6 +8,8 @@ const sms = issuer + '/auth/login/sms/app/'
 const profileSchema = z.object({
   kind: z.literal('web'),
   uid: z.string().min(1),
+  displayName: z.string().nullish(),
+  username: z.string().nullish(),
   csrfToken: z.string().min(1)
 })
 const devicesSchema = z.object({
@@ -15,6 +17,9 @@ const devicesSchema = z.object({
   devices: z.array(
     z.object({
       nodeId: z.string().min(1),
+      partners: z
+        .array(z.object({ partner: z.string().min(1), botId: z.string().min(1) }))
+        .optional(),
       name: z.string().min(1),
       displayName: z.string().optional(),
       online: z.boolean(),
@@ -145,7 +150,7 @@ export async function login(challenge: Challenge, code: string) {
   }
   return profileSchema.parse(await r.json())
 }
-function api(user: Account, path: string, method = 'GET', body?: string) {
+export function api(user: Account, path: string, method = 'GET', body?: string) {
   return request(
     origin + path,
     {
@@ -167,7 +172,7 @@ export async function logout(user: Account) {
   }
 }
 export async function devices(user: Account) {
-  const r = await api(user, '/api/orca/devices')
+  const r = await api(user, '/api/orca/devices?mobile=1')
   if (!r.ok) {
     throw new WorldError('无法读取工作节点，请刷新或重新登录。')
   }
@@ -183,7 +188,12 @@ const leaseSchema = z.object({
   scope: z.string().regex(/^[a-f0-9]{64}$/),
   pairing: z.string()
 })
-export type WorldLease = { uid: string; profile: HostProfile; release: () => Promise<void> }
+export type WorldLease = {
+  nodeId: string
+  uid: string
+  profile: HostProfile
+  release: () => Promise<void>
+}
 export function runtimeProfile(value: unknown, device: WorldDevice): HostProfile {
   const { id, scope, pairing } = leaseSchema.parse(value)
   const offer = decodePairingUrl(pairing)
@@ -217,7 +227,7 @@ export async function lease(user: Account, device: WorldDevice): Promise<WorldLe
     await api(user, sessionPath + '/' + value.id, 'DELETE').catch(() => undefined)
   }
   try {
-    return { uid: user.uid, profile: runtimeProfile(value, device), release }
+    return { nodeId: device.nodeId, uid: user.uid, profile: runtimeProfile(value, device), release }
   } catch (error) {
     await release()
     throw error

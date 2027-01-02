@@ -22,25 +22,19 @@ export function MobileHomeTabBar(props: {
   tabs: readonly HomeTabId[]
   active: HomeTabId
   bottomInset: number
-  /** Agents that need you; shown on Agents. */
-  agentsBadge: number
-  /** Bots' Needs you items; shown on Bots. */
-  botsBadge: number
+  unread: number
   onSelect: (tab: HomeTabId) => void
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const labels: Record<HomeTabId, string> = {
-    feed: t('home.tabs.feed', 'Feed'),
-    bots: t('home.tabs.bots', 'Bots'),
-    agents: t('home.tabs.agents', 'Agents'),
-    usage: t('home.tabs.usage', 'Usage'),
-    automations: t('home.tabs.automations', 'Automations')
+    messages: t('inbox.messages', 'Messages'),
+    contacts: t('inbox.contacts', 'Contacts'),
+    space: t('inbox.space', 'Space'),
+    discover: t('inbox.discover', 'Discover'),
+    me: t('inbox.me', 'Me')
   }
-  const badges: Partial<Record<HomeTabId, number>> = {
-    agents: props.agentsBadge,
-    bots: props.botsBadge
-  }
+  const badges: Partial<Record<HomeTabId, number>> = { messages: props.unread }
   return (
     <View
       // Why lg: some Android tablets report a gesture inset smaller than the visible pill (#41969).
@@ -72,7 +66,7 @@ function TabButton(props: {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const Icon = props.icon
-  const tint = props.selected ? colors.textPrimary : colors.textMuted
+  const tint = props.selected ? colors.statusGreen : colors.textMuted
   return (
     <Pressable
       accessibilityRole="tab"
@@ -136,7 +130,7 @@ function TabBadge({ count }: { count: number }) {
     <Animated.View style={[styles.badgeAnchor, style]} pointerEvents="none">
       <NavBarBadge
         count={shown ? count : lastCount}
-        color={colors.agentQuestion}
+        color={colors.statusRed}
         ringColor={colors.bgBase}
         style={styles.badge}
       />

@@ -2864,7 +2864,6 @@
       "computersHeading": "컴퓨터"
     },
     "screen": {
-      "pairingCheckFailed": "페어링 확인 실패",
       "tryAgain": "다시 시도하세요.",
       "removeComputerFailed": "호스트 제거 실패",
       "removeComputerTitle": "호스트 제거",
@@ -2887,7 +2886,6 @@
       "prsCreated": "생성된 PR"
     },
     "tabs": {
-      "bots": "Bots",
       "automations": "자동화",
       "feed": "피드",
       "usage": "사용량",

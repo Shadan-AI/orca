@@ -23,7 +23,7 @@ import {
   type WorldDevice
 } from './world-api'
 
-export function WorldWorkspaceButton() {
+export function WorldWorkspaceButton({ onSignedIn }: { onSignedIn?: () => void }) {
   const t = useMobileTranslation()
   const [visible, setVisible] = useState(false)
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') {
@@ -36,12 +36,12 @@ export function WorldWorkspaceButton() {
         label={t('worldWorkspace.signIn', 'Sign in with phone number')}
         onPress={() => setVisible(true)}
       />
-      {visible && <WorldSignIn close={() => setVisible(false)} />}
+      {visible && <WorldSignIn onSignedIn={onSignedIn} close={() => setVisible(false)} />}
     </>
   )
 }
 
-function WorldSignIn({ close }: { close: () => void }) {
+function WorldSignIn({ close, onSignedIn }: { close: () => void; onSignedIn?: () => void }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const ctx = useRpcClientContext()
@@ -77,6 +77,14 @@ function WorldSignIn({ close }: { close: () => void }) {
       })
   }
   async function refresh(next: Account | null) {
+    if (!active.current || active.current.signal.aborted) {
+      return
+    }
+    if (next && onSignedIn) {
+      close()
+      onSignedIn()
+      return
+    }
     if (worldExpired(next?.uid)) {
       await disconnectWorld(ctx)
     }

@@ -16,7 +16,7 @@ import { layout, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { HomeBotRow, HomeBots, HomeBotsUnavailable } from '../bots/home-bot-rows'
 import type { Translate } from '../../i18n/mobile-i18n'
-import { homeBotRowsByComputer, MobileHomeBotRows, spansComputers } from '../bots/MobileHomeBotRow'
+import { MobileHomeBotRows } from '../bots/MobileHomeBotRow'
 import { homeListStylesSheet } from '../home-list-styles'
 import { useHomeNewGroup } from '../bots/use-home-new-group'
 import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
@@ -54,7 +54,7 @@ export function MobileHomeBotsTab(props: {
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { data } = props
   const tabTitle = useMobileHomeTabTitle()
-  const title = t('home.tabs.bots', 'Bots')
+  const title = t('inbox.contacts', 'Contacts')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState(DEFAULT_HOME_BOTS_FILTER)
   const [barHeight, setBarHeight] = useState(0)
@@ -147,9 +147,6 @@ export function MobileHomeBotsTab(props: {
     () => filterHomeBotRows(listedRows, query, filter),
     [listedRows, query, filter]
   )
-  const computers = useMemo(() => homeBotRowsByComputer(shown), [shown])
-  // Grouping follows every listed bot, not the matches, so typing never swaps the rows' wrappers.
-  const grouped = useMemo(() => spansComputers(listedRows), [listedRows])
   const searchable = props.active && rows.length > 0
   // Without its bar (no bots, or another tab), the tab covers nothing above the tab bar.
   useEffect(() => {
@@ -208,6 +205,13 @@ export function MobileHomeBotsTab(props: {
         >
           <View style={styles.content}>
             <MobileSharedAgentRequestRows requests={requests} />
+            {shown.length ? (
+              <MobileHomeSectionHeading
+                first
+                title={t('inbox.partners', 'AI partners')}
+                count={shown.length}
+              />
+            ) : null}
             {shown.length === 0 && narrowed ? (
               <MobileNoMatchState
                 onClear={() => {
@@ -220,19 +224,6 @@ export function MobileHomeBotsTab(props: {
                     : undefined
                 }
               />
-            ) : grouped ? (
-              computers.map((computer, index) => (
-                <View key={computer.placeKey}>
-                  <MobileHomeSectionHeading
-                    title={computer.label}
-                    count={computer.rows.length}
-                    first={index === 0}
-                  />
-                  <View style={list.group}>
-                    <MobileHomeBotRows rows={computer.rows} grouped onOpen={props.onOpenBot} />
-                  </View>
-                </View>
-              ))
             ) : shown.length > 0 ? (
               <View style={[list.group, styles.onlyGroup]}>
                 <MobileHomeBotRows rows={shown} grouped onOpen={props.onOpenBot} />

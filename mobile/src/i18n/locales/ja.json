@@ -2834,7 +2834,6 @@
       "computersHeading": "デスクトップ"
     },
     "screen": {
-      "pairingCheckFailed": "ペアリングを確認できませんでした",
       "tryAgain": "再試行してください。",
       "removeComputerFailed": "ホストを削除できませんでした",
       "removeComputerTitle": "ホストを削除",
@@ -2861,7 +2860,6 @@
       "feed": "フィード",
       "usage": "使用状況",
       "agents": "Agent",
-      "bots": "Bots",
       "chooseComputer": "{{desktop}}、別のデスクトップを選択"
     },
     "usage": {

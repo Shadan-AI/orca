@@ -2908,7 +2908,6 @@
       "computersHeading": "Escritorios"
     },
     "screen": {
-      "pairingCheckFailed": "No se pudo comprobar el emparejamiento",
       "tryAgain": "Por favor, vuelve a intentarlo.",
       "removeComputerFailed": "No se pudo eliminar el host",
       "removeComputerTitle": "Eliminar host",
@@ -2935,7 +2934,6 @@
       "feed": "Actividad",
       "usage": "Uso",
       "agents": "Agentes",
-      "bots": "Bots",
       "chooseComputer": "{{desktop}}, elegir otro escritorio"
     },
     "usage": {
