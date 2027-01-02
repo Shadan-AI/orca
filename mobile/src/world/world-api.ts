@@ -233,3 +233,15 @@ export async function lease(user: Account, device: WorldDevice): Promise<WorldLe
     throw error
   }
 }
+
+export async function renewWorldLease(old: WorldLease): Promise<WorldLease> {
+  const viewer = await account()
+  if (!viewer || viewer.uid !== old.uid) {
+    throw new WorldError('登录状态已变化。')
+  }
+  const node = (await devices(viewer)).find((item) => item.nodeId === old.nodeId)
+  if (!node) {
+    throw new WorldError('节点已不可用。')
+  }
+  return lease(viewer, node)
+}

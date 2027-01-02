@@ -1,3 +1,5 @@
+import { superviseWorldClient } from '../../world/world-recovery'
+import { renewWorldLease } from '../../world/world-api'
 import { isWorldHostId, worldHost } from '../../world/world-host'
 import { mobileRuntimeClientCapabilityUpdateParams } from './mobile-runtime-client-capabilities'
 import { AppState, Platform } from 'react-native'
@@ -28,20 +30,46 @@ export function openHostLogicalClient(
 ): RpcClient {
   if (isWorldHostId(host.id)) {
     const session = worldHost(host.id)
-    if (
-      !session ||
-      session.endpoint !== host.endpoint ||
-      session.deviceToken !== host.deviceToken
-    ) {
+    // A mounted screen may still have the previous endpoint. Only dial the
+    // current in-memory lease for this account-scoped host ID.
+    if (!session) {
       throw new Error('World session ended')
     }
-    const direct = connect(session.endpoint, session.deviceToken, session.publicKeyB64, {
-      hostId: session.id,
-      onLog,
-      previouslyConnected: options?.previouslyConnected,
-      runtimeCapabilities: mobileRuntimeClientCapabilityUpdateParams().clientCapabilities
-    })
-    return createStableLogicalRpcClient(direct, 'relay')
+    const dial = (profile: HostProfile) =>
+      connect(profile.endpoint, profile.deviceToken, profile.publicKeyB64, {
+        hostId: profile.id,
+        onLog,
+        previouslyConnected: options?.previouslyConnected,
+        runtimeCapabilities: mobileRuntimeClientCapabilityUpdateParams().clientCapabilities
+      })
+    const client = createStableLogicalRpcClient(dial(session), 'relay')
+    const health = superviseWorldClient(
+      host.id,
+      client,
+      (profile, stale) => client.migrateTo(dial(profile), 'relay', 15000, stale),
+      renewWorldLease,
+      () => AppState.currentState === 'active'
+    )
+    const app = AppState.addEventListener('change', health.wake)
+    const notify = client.notifyForeground
+    client.notifyForeground = (reason) => {
+      notify(reason)
+      if (reason === 'network-change' || reason === 'app-resume') {
+        health.wake()
+      }
+    }
+    client.notifyDemand = () => {
+      if (client.getState() !== 'connected') {
+        health.wake()
+      }
+    }
+    const close = client.close
+    client.close = () => {
+      app.remove()
+      health.stop()
+      close()
+    }
+    return client
   }
   // Keep app-visible RPC/subscription identity stable while replacing physical sockets.
   // Web runs no relay supervisor, so it must keep dialing whatever endpoint it has.

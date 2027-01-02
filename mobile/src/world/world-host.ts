@@ -47,3 +47,19 @@ export async function removeWorldHost(id: string) {
   sessions.delete(id)
   await current.release()
 }
+
+export function worldLease(id: string) {
+  return sessions.get(id)
+}
+export function replaceWorldLease(previous: WorldLease, next: WorldLease) {
+  if (
+    sessions.get(previous.profile.id) !== previous ||
+    previous.profile.id !== next.profile.id ||
+    previous.nodeId !== next.nodeId ||
+    previous.uid !== next.uid
+  ) {
+    return false
+  }
+  sessions.set(next.profile.id, next)
+  return true
+}

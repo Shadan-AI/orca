@@ -21,10 +21,6 @@ export function useWorldDirectory(data: MobileHomeData, focused: boolean) {
   const active = useRef<AbortController | null>(null)
   const owner = useRef<string | undefined>(undefined)
   const { setHostCatalog } = data
-  const states = useRef(data.hostStates)
-  useEffect(() => {
-    states.current = data.hostStates
-  }, [data.hostStates])
   const refresh = useCallback(
     async (override?: Set<string>) => {
       if (active.current || Platform.OS === 'web') {
@@ -74,18 +70,12 @@ export function useWorldDirectory(data: MobileHomeData, focused: boolean) {
         setNodes(list)
         const allowed = new Set(list.map((n) => n.nodeId))
         setHistory((prev) => prev.filter((row) => allowed.has(row.nodeId)))
-        // A desktop restart invalidates its short-lived lease. Reacquire the same
-        // node after a failed connection, never move a session to another host.
+        // Only revoke hosts that lost access. The logical client handles
+        // transport failures even while Home is covered by a conversation.
         const removed: Promise<void>[] = []
         for (const host of worldProfiles()) {
           const nodeId = worldNode(host.id)
-          const state = states.current[host.id]
-          if (
-            !nodeId ||
-            !allowed.has(nodeId) ||
-            state === 'auth-failed' ||
-            state === 'disconnected'
-          ) {
+          if (!nodeId || !allowed.has(nodeId)) {
             ctx.forgetHostClient(host.id)
             removed.push(removeWorldHost(host.id))
           }

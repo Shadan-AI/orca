@@ -176,8 +176,13 @@ export function NodeDrawer({
                     detail={
                       profile
                         ? connected
-                          ? t('inbox.disconnect', 'Disconnect')
-                          : t('inbox.release', 'Release')
+                          ? [t('inbox.online', 'Online'), t('inbox.disconnect', 'Disconnect')].join(
+                              ' · '
+                            )
+                          : [
+                              t('session.routeHelpers.reconnecting', 'Reconnecting'),
+                              t('inbox.release', 'Release')
+                            ].join(' · ')
                         : node.online && node.enabled
                           ? t('inbox.connect', 'Connect')
                           : t('worldWorkspace.offline', 'Offline')
