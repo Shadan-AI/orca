@@ -13,6 +13,7 @@ import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -124,6 +125,26 @@ class CognitonUpdaterModule : Module() {
 
   private fun download(version: String, size: Int, file: File): String? {
     val url = URL("$ORIGIN/help/downloads/Cogniton-World-$version.apk")
+    // On transient disconnects keep this attempt's prefix. Never carry partials
+    // across updates or cancellation. The complete APK is verified before use.
+    for (attempt in 0..2) {
+      if (cancelled) return "cancelled"
+      if (attempt > 0) Thread.sleep(500L * attempt)
+      if (cancelled) return "cancelled"
+      val result = try {
+        fetchPart(url, size, file)
+      } catch (_: IOException) {
+        "network"
+      }
+      if (result != "network") return result
+    }
+    return "network"
+  }
+
+  private fun fetchPart(url: URL, size: Int, file: File): String? {
+    val offset = file.length()
+    if (offset == size.toLong()) return null
+    if (offset > size) return "invalid"
     val connection = url.openConnection() as HttpURLConnection
     try {
       connection.instanceFollowRedirects = false
@@ -131,10 +152,20 @@ class CognitonUpdaterModule : Module() {
       connection.connectTimeout = 15000
       connection.readTimeout = 30000
       connection.setRequestProperty("Accept-Encoding", "identity")
-      if (connection.responseCode != 200) return "network"
-      if (connection.contentLength != -1 && connection.contentLength != size) return "invalid"
+      if (offset > 0) connection.setRequestProperty("Range", "bytes=$offset-")
+      val append = when (connection.responseCode) {
+        200 -> false // Full response, even when a proxy ignores Range.
+        206 -> {
+          val expected = "bytes $offset-${size - 1}/$size"
+          if (offset == 0L || connection.getHeaderField("Content-Range") != expected) return "invalid"
+          true
+        }
+        else -> return "network"
+      }
+      received = if (append) offset.toInt() else 0
+      if (connection.contentLength != -1 && connection.contentLength != size - received) return "invalid"
       connection.inputStream.use { input ->
-        file.outputStream().buffered().use { output ->
+        FileOutputStream(file, append).buffered().use { output ->
           val bytes = ByteArray(65536)
           while (!cancelled) {
             val count = input.read(bytes)

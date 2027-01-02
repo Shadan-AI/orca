@@ -1,4 +1,8 @@
-import { isGooglePlayInstall, useWallAppUpdate } from '../../app-update/use-wall-app-update'
+import {
+  isGooglePlayInstall,
+  isWorldAndroid,
+  useWallAppUpdate
+} from '../../app-update/use-wall-app-update'
 import { openExternalLink } from '../../platform/external-links/external-link'
 import { leaveHostRoute } from '../../host-route-exit'
 import { useRouteHandoff } from '../../navigation/route-handoff'
@@ -44,7 +48,7 @@ function blockRemedy(verdict: BlockedVerdict): BlockRemedy {
   }
 }
 
-// Play installs may only update through Play; other Android installs came from GitHub Releases.
+// Play installs may only update through Play.
 function mobileUpdateChannel(): 'app-store' | 'google-play' | 'github-releases' {
   if (Platform.OS === 'ios') {
     return 'app-store'
@@ -95,6 +99,12 @@ function blockBody(
       'The workspace cached for this host is older than the host expects. Reconnect to this host to download the current one.'
     )
   }
+  if (isWorldAndroid) {
+    return t(
+      'worldUpdate.reconnect',
+      'Update Cogniton World from the official website, then reconnect to this computer.'
+    )
+  }
   if (verdict.reason === 'mobile-too-old') {
     switch (mobileUpdateChannel()) {
       case 'app-store':
@@ -137,6 +147,14 @@ function blockBody(
 export function useMobileUpdateLink(): { label: string; url: string } {
   const t = useMobileTranslation()
   const mobileUpdate = useWallAppUpdate()
+  if (isWorldAndroid) {
+    return {
+      label: t('worldUpdate.website', 'Download from website'),
+      url: mobileUpdate?.apk
+        ? mobileUpdate.url
+        : 'https://cogniton.shadanai.com/help/#cogniton-android'
+    }
+  }
   return mobileUpdate
     ? {
         label: t('components.protocolBlockScreen.getVersion', 'Get Orca {{version}}', {

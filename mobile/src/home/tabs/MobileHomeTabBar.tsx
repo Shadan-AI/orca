@@ -66,7 +66,7 @@ function TabButton(props: {
   const colors = useWorldColors()
   const styles = useThemedStyles(stylesSheet)
   const Icon = props.icon
-  const tint = props.selected ? colors.textPrimary : colors.textMuted
+  const tint = props.selected ? colors.accent : colors.textMuted
   return (
     <Pressable
       accessibilityRole="tab"
@@ -79,8 +79,8 @@ function TabButton(props: {
         pressFeedbackStyle('button', pressed, { fill: colors.translucentFill, reduceMotion: false })
       ]}
     >
-      <View style={[styles.icon, props.selected && styles.chosen]}>
-        <Icon size={24} color={props.selected ? colors.accentText : tint} active={props.selected} />
+      <View style={styles.icon}>
+        <Icon size={24} color={tint} active={props.selected} />
         <TabBadge count={props.badge} />
       </View>
       <Text
@@ -159,7 +159,6 @@ const stylesSheet = themedStyleSheet((_, scheme) => {
       gap: 3,
       paddingTop: 2
     },
-    chosen: { backgroundColor: colors.accent, borderRadius: 10 },
     icon: {
       height: 28,
       width: 40,

@@ -9791,6 +9791,7 @@
     "submit": "Sign in"
   },
   "worldUpdate": {
+    "reconnect": "Update Cogniton World from the official website, then reconnect to this computer.",
     "cancel": "Cancel download",
     "confirm": "Confirm the update in Android to keep your data.",
     "install": "Continue installation",

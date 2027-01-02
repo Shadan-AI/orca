@@ -9791,6 +9791,7 @@
     "submit": "登入"
   },
   "worldUpdate": {
+    "reconnect": "請從官網下載新版智元世界，安裝後重新連線至工作節點。",
     "cancel": "取消下載",
     "confirm": "在系統確認更新，保留原有資料。",
     "install": "繼續安裝",
