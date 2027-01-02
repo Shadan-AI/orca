@@ -93,7 +93,11 @@ export function MobileSessionSidebarStage({
   const inertRef = useRef<HostInstance>(null)
   useEffect(() => {
     const node: unknown = inertRef.current
-    if (typeof HTMLElement !== 'undefined' && node instanceof HTMLElement) {
+    if (
+      Platform.OS === 'web' &&
+      typeof HTMLElement !== 'undefined' &&
+      node instanceof HTMLElement
+    ) {
       node.inert = aside
     }
   }, [aside])

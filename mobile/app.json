@@ -94,7 +94,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.shadanai.cogniton.world",
-      "versionCode": 44
+      "versionCode": 45
     },
     "plugins": [
       "expo-router",

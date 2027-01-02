@@ -153,6 +153,8 @@ jobs:
           set -euo pipefail
           sha256sum -c "Cogniton-World-$VERSION.apk.sha256"
           tag="cogniton-android-v$VERSION"
+          # Keep the failed 0.0.80 preview tag intact.
+          if [[ "$VERSION" == 0.0.80 ]]; then tag="$tag-build.$CODE"; fi
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Version already published. This run only provides an Actions artifact."
             exit 0

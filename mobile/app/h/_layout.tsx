@@ -101,7 +101,11 @@ export default function HostGroupLayout() {
 
   useEffect(() => {
     const node: unknown = sidebarRef.current
-    if (typeof HTMLElement !== 'undefined' && node instanceof HTMLElement) {
+    if (
+      Platform.OS === 'web' &&
+      typeof HTMLElement !== 'undefined' &&
+      node instanceof HTMLElement
+    ) {
       node.inert = !sidebarVisible
     }
   }, [sidebarMounted, sidebarVisible])

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import {
+  Platform,
   ScrollView,
   Text,
   View,
@@ -111,7 +112,11 @@ export function MobileTerminalPhoneDockKeys({
     (node: unknown) => {
       keepsKeyboard(node)
       regionRef.current = node
-      if (typeof HTMLElement !== 'undefined' && node instanceof HTMLElement) {
+      if (
+        Platform.OS === 'web' &&
+        typeof HTMLElement !== 'undefined' &&
+        node instanceof HTMLElement
+      ) {
         node.setAttribute(SIDEBAR_SWIPE_OWNER_ATTRIBUTE, '')
       }
     },

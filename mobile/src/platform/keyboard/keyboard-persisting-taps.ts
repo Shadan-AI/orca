@@ -2,8 +2,12 @@ import { useCallback, useRef } from 'react'
 
 export type KeyboardPersistingTaps = 'always' | 'handled'
 
-// Why: native and test renderers have no DOM, so reaching HTMLElement there throws.
-const hasDom = (): boolean => typeof HTMLElement !== 'undefined'
+// React Native exposes HTMLElement even when native views lack browser event methods.
+const hasDom = (): boolean =>
+  typeof document !== 'undefined' &&
+  typeof HTMLElement !== 'undefined' &&
+  typeof HTMLInputElement !== 'undefined' &&
+  typeof HTMLTextAreaElement !== 'undefined'
 
 export function isTextField(element: Element | null): boolean {
   if (!hasDom() || !(element instanceof HTMLElement)) {
