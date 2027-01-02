@@ -150,7 +150,9 @@ function Offer({ apk, url, dismiss }: { apk: WorldManifest; url: string; dismiss
           </Text>
           <Text style={styles.meta}>
             {installedAppVersion} ({installedBuild}) → {apk.version} ({apk.versionCode}) ·{' '}
-            {(apk.bytes / 1048576).toFixed(1)} MB
+            {t('files.filePreviewResponse.megabytes', '{{size}} MB', {
+              size: (apk.bytes / 1048576).toFixed(1)
+            })}
           </Text>
           <ScrollView style={styles.notes}>
             {apk.notes.map((note) => (
