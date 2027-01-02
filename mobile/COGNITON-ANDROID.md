@@ -1,5 +1,19 @@
 # 智元世界移动端独立发行
 
+## Android 0.0.80（45） · 2027 年 1 月 2 日
+
+[官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.80.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.80-build.45/Cogniton-World-0.0.80.apk) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.80.apk.sha256)
+
+Android 0.0.80（45）修复了使用手机号登录并通过智元世界中继连接后，打开 Chat 或 Terminal 会话时闪退、返回列表或没有反应的问题。标签页还在加载时，App 会保留本次选择。
+
+下载 APK 覆盖安装 0.0.79。打开「手机号登录智元世界」，在「我的工作节点」选择在线电脑，进入项目后点选会话。原有扫码配对入口保留。
+
+[安装与更新说明](https://cogniton.shadanai.com/help/releases/android-0.0.80/) · [签名构建](https://github.com/Shadan-AI/orca/actions/runs/53243767946) · [Android 15 安装与详情页检查](https://github.com/Shadan-AI/orca/actions/runs/53246770797)
+
+APK SHA-256 `b2044ab17eac55c1327d4bcf560e29e71f179469603d0ca2253cf10160f8ec70`
+
+APK 大小为 143,634,758 字节。模拟器使用离线演示节点打开详情页。会话切换与延迟加载通过本地模拟数据验证，本轮没有使用真实用户账号验证线上会话收发。
+
 ## Android 0.0.79（43） · 2027 年 1 月 1 日
 
 [官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.79.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.79/Cogniton-World-0.0.79.apk) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.79.apk.sha256) · [查看发布日志](https://cogniton.shadanai.com/help/releases/android-0.0.79/)
