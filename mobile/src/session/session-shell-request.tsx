@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router'
 import type { BridgeInitRoute } from '../mobile-web-shell/bridge/protocol/bridge-init-route'
 import { shellScreenRouteKey } from '../mobile-web-shell/routing/shell-screen-route'
 import { firstParam } from '../navigation/route-param-reader'
-import { usePageBridgeClient } from '../transport/connection/client-context.web'
+import { usePageBridgeClientIfPresent } from '../transport/connection/client-context.web'
 import { mobileSessionPathname } from './mobile-session-route'
 import { SESSION_PANE_INTENT_PARAM } from './session-pane-intent'
 
@@ -25,10 +25,10 @@ export function useOwnsShellRequest(): boolean {
 /** A shell request is consumed once: by the first session screen at its pathname to mount while it
  *  is unclaimed, or by the screens it is delivered to. Every other screen reads only its URL. */
 export function SessionShellRequestScope({ children }: { children: ReactNode }) {
-  const client = usePageBridgeClient()
+  const client = usePageBridgeClientIfPresent()
   const search = useLocalSearchParams<Record<string, string | string[]>>()
   const [request] = useState(() => {
-    const route = client.getShellSession()?.route
+    const route = client?.getShellSession()?.route
     const pathname = mobileSessionPathname(firstParam(search.hostId), firstParam(search.worktreeId))
     if (!route || route.pathname !== pathname) {
       return null
@@ -42,7 +42,7 @@ export function SessionShellRequestScope({ children }: { children: ReactNode }) 
     if (request !== null) {
       claimedRequest = request
     }
-    return client.onRouteUpdate((route) => {
+    return client?.onRouteUpdate((route) => {
       if (route) {
         claimedRequest = shellRequestOf(route)
       }

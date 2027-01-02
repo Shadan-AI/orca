@@ -125,6 +125,32 @@ jobs:
           adb shell uiautomator dump /sdcard/returned.xml
           adb pull /sdcard/returned.xml .
           grep -q '手机号登录智元世界' returned.xml
+      - name: Mount native chat and terminal routes with an offline demo host
+        if: inputs.version != '0.0.77' && inputs.version != '0.0.78' && inputs.version != '0.0.79'
+        run: |
+          set -euo pipefail
+          app=com.shadanai.cogniton.world
+          pid=$(adb shell pidof "$app")
+          host=world-$(printf '%064d' 1)
+          adb logcat -c
+          trap 'adb logcat -d -s AndroidRuntime:E ReactNativeJS:E > session-errors.log' EXIT
+          for kind in Chat Terminal; do
+            pane=structured-agent-session-chat1:93699725-7cba-4579-adb4-590b1be8b4d9
+            if [[ "$kind" == Terminal ]]; then
+              pane=term:b5b2e601-7f3f-42a7-86fa-42ab8aa3501c
+            fi
+            url="orca:///h/$host/session/demo-$kind?name=Demo$kind&paneKey=$pane"
+            adb shell "am start -W -a android.intent.action.VIEW -d '$url' -p $app"
+            sleep 6
+            adb exec-out screencap -p > "session-$kind.png"
+            adb shell uiautomator dump /sdcard/detail.xml
+            adb pull /sdcard/detail.xml "session-$kind.xml"
+            test "$pid" = "$(adb shell pidof "$app")"
+            grep -q "Demo$kind" "session-$kind.xml"
+            adb shell input keyevent KEYCODE_BACK
+            sleep 2
+          done
+          test "$pid" = "$(adb shell pidof "$app")"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -137,4 +163,7 @@ jobs:
             resume.xml
             login.xml
             returned.xml
+            session-*.xml
+            session-*.png
+            session-errors.log
             emulator.log

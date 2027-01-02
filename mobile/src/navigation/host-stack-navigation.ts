@@ -1,3 +1,4 @@
+import { isWorldHostId } from '../world/world-host'
 import { BRIDGE_MAX_ROUTE_PARAM_CHARS } from '../mobile-web-shell/bridge/protocol/bridge-caps'
 import { BRIDGE_OPEN_ROUTE_PARAM } from '../mobile-web-shell/bridge/page-lifecycle/bridge-route-update'
 import { focusedIndex } from '../mobile-web-shell/routing/native-stack-return'
@@ -202,8 +203,9 @@ export function navigateToHostStackRoute(
     })
     return SETTLED_NAVIGATION
   }
-  // The host screen opens the session inside its document when the page it activates can, else pushes it as before.
-  const href = openInHostDocument && isSessionRoute(target) ? sessionOpenHref(target) : null
+  // A native World list has no page to consume an open request.
+  const useDocument = openInHostDocument && !isWorldHostId(hostId)
+  const href = useDocument && isSessionRoute(target) ? sessionOpenHref(target) : null
   // useLocalSearchParams decodes every value once more, which would undo the target's own escapes.
   const open = href === null ? null : encodeURIComponent(href)
   const inThisHost = hostState?.key && hostParamMatches(focused?.params?.hostId, hostId)

@@ -1,6 +1,10 @@
 import type { WorldLease } from './world-api'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
 
+export function isWorldHostId(hostId: string): boolean {
+  return hostId.startsWith('world-')
+}
+
 // Session-only credentials never join the durable QR pairing or device key stores.
 const sessions = new Map<string, WorldLease>()
 export function worldExpired(uid: string | undefined) {

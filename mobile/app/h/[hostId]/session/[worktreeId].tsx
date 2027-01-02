@@ -1,3 +1,4 @@
+import { isWorldHostId } from '../../../../src/world/world-host'
 import { withWorkspaceRoute } from '../../../../src/navigation/workspace-route'
 import {
   useWorkspaceExecutionHost,
@@ -29,7 +30,7 @@ import { PageRouteUnavailableScreen } from '../../../../src/mobile-web-shell/pre
 import { MobileSessionRouteScreen } from '../../../../src/session/MobileSessionRouteScreen'
 export default withWorkspaceRoute(function MobileSessionScreen() {
   const { hostId } = useLocalSearchParams<{ hostId?: string | string[] }>()
-  return firstParam(hostId).startsWith('world-') ? <MobileSessionRouteScreen /> : <PairedSession />
+  return isWorldHostId(firstParam(hostId)) ? <MobileSessionRouteScreen /> : <PairedSession />
 })
 function PairedSession() {
   // Use firstParam for every query key; encoding String(array) could create a valid segment naming a nonexistent workspace.

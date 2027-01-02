@@ -1,4 +1,4 @@
-import { worldHost } from '../../world/world-host'
+import { isWorldHostId, worldHost } from '../../world/world-host'
 import { mobileRuntimeClientCapabilityUpdateParams } from './mobile-runtime-client-capabilities'
 import { AppState, Platform } from 'react-native'
 import { setKeptBotsRevoked } from '../../bots/kept-server-bot-listings'
@@ -26,7 +26,7 @@ export function openHostLogicalClient(
   onLog: ConnectionLogSink,
   options?: { previouslyConnected?: boolean }
 ): RpcClient {
-  if (host.id.startsWith('world-')) {
+  if (isWorldHostId(host.id)) {
     const session = worldHost(host.id)
     if (
       !session ||

@@ -2,7 +2,7 @@
   "expo": {
     "name": "智元世界",
     "slug": "orca-mobile",
-    "version": "0.0.79",
+    "version": "0.0.80",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -94,7 +94,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.shadanai.cogniton.world",
-      "versionCode": 43
+      "versionCode": 44
     },
     "plugins": [
       "expo-router",

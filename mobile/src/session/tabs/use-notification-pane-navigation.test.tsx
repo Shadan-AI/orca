@@ -21,14 +21,17 @@ vi.mock('expo-router', () => ({
   useNavigation: () => ({ setParams: () => undefined })
 }))
 vi.mock('../../transport/connection/client-context.web', () => ({
-  usePageBridgeClient: () => ({
-    getShellSession: () => ({ route: shell.route }),
-    clearRouteParam: () => undefined,
-    onRouteUpdate: (listener: (route: BridgeInitRoute | null) => void) => {
-      shell.listeners.add(listener)
-      return () => shell.listeners.delete(listener)
-    }
-  })
+  usePageBridgeClientIfPresent: () =>
+    shell.route === null
+      ? null
+      : {
+          getShellSession: () => ({ route: shell.route }),
+          clearRouteParam: () => undefined,
+          onRouteUpdate: (listener: (route: BridgeInitRoute | null) => void) => {
+            shell.listeners.add(listener)
+            return () => shell.listeners.delete(listener)
+          }
+        }
 }))
 
 const renderers: ReactTestRenderer[] = []
@@ -130,4 +133,29 @@ it('leaves an unclaimed shell request to the screen at its pathname', () => {
   const openNativeSession = mountScreen({ worktreeId: 'wt-2' })
 
   expect(openNativeSession).not.toHaveBeenCalled()
+})
+
+it('retains the native pane intent after the URL is cleared while inventory is loading', () => {
+  shell.url = { hostId: 'world-local', worktreeId: 'wt-1', paneKey: chatPaneKey('chat') }
+  const selected: string[] = []
+  function Detail({ ready }: { ready: boolean }) {
+    useNotificationPaneNavigation({
+      sessionTabs: ready ? [chat] : [],
+      terminalsLoaded: ready,
+      connState: 'connected',
+      switchSessionTab: (tab) => selected.push(tab.id)
+    })
+    return null
+  }
+  const screen = (ready: boolean) =>
+    createElement(SessionShellRequestScope, null, createElement(Detail, { ready }))
+  act(() => {
+    renderers.push(create(screen(false)))
+  })
+  expect(selected).toEqual([])
+  delete shell.url.paneKey
+  const renderer = renderers[0]
+  act(() => renderer.update(screen(true)))
+  act(() => renderer.update(screen(true)))
+  expect(selected).toEqual(['structured-agent-session-chat'])
 })

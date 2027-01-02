@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocalSearchParams } from 'expo-router'
 import { firstParam } from '../navigation/route-param-reader'
-import { usePageBridgeClient } from '../transport/connection/client-context.web'
+import { usePageBridgeClientIfPresent } from '../transport/connection/client-context.web'
 import { activeSessionTabOf } from './tabs/active-session-tab'
 import {
   peekStoredChatTranscript,
@@ -30,12 +30,12 @@ export function useMobileSessionStoredChatTab(scope: MobileSessionKeyboardStateM
     nativeChatController: { sessionViewReady, isTabChatView }
   } = scope
   // A notification or agent-row tap names its own pane (use-notification-pane-navigation), which wins.
-  const client = usePageBridgeClient()
+  const client = usePageBridgeClientIfPresent()
   const ownsShellRequest = useOwnsShellRequest()
   const urlPaneKey = firstParam(useLocalSearchParams<{ paneKey?: string | string[] }>().paneKey)
   const [opensPane] = useState(
     () =>
-      (ownsShellRequest && Boolean(client.getShellSession()?.route?.params?.paneKey)) ||
+      (ownsShellRequest && Boolean(client?.getShellSession()?.route?.params?.paneKey)) ||
       Boolean(urlPaneKey)
   )
   const storedActiveTab =

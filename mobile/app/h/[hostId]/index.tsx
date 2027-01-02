@@ -1,3 +1,4 @@
+import { isWorldHostId } from '../../../src/world/world-host'
 import { HostScreen } from '../../../src/host-screen/HostScreen'
 import { useLocalSearchParams } from 'expo-router'
 import { firstParam } from '../../../src/navigation/route-param-reader'
@@ -53,5 +54,5 @@ function HostListScreen() {
 // Wide: the session owns the whole host area when the page declares `canOwnHostArea`.
 export default function HostRoute() {
   const { hostId } = useLocalSearchParams<{ hostId?: string | string[] }>()
-  return firstParam(hostId).startsWith('world-') ? <HostScreen /> : <HostListScreen />
+  return isWorldHostId(firstParam(hostId)) ? <HostScreen /> : <HostListScreen />
 }

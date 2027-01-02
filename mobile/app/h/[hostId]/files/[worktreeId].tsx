@@ -1,3 +1,4 @@
+import { isWorldHostId } from '../../../../src/world/world-host'
 import { MobileFileExplorerPanel } from '../../../../src/files/explorer/MobileFileExplorerPanel'
 import { withWorkspaceRoute } from '../../../../src/navigation/workspace-route'
 import {
@@ -25,7 +26,7 @@ export default withWorkspaceRoute(function MobileFileExplorerScreen() {
   const worktreeId = firstParam(params.worktreeId)
   const name = firstParam(params.name)
   const executionHost = useWorkspaceExecutionHost()
-  if (hostId.startsWith('world-') && worktreeId) {
+  if (isWorldHostId(hostId) && worktreeId) {
     return (
       <MobileFileExplorerPanel
         hostId={hostId}
