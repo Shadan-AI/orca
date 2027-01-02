@@ -1,5 +1,21 @@
 # 智元世界移动端独立发行
 
+## Android 0.0.81（46） · 2027 年 1 月 2 日
+
+[官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.81.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.81/Cogniton-World-0.0.81.apk) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.81.apk.sha256)
+
+Android 0.0.81（构建 46）支持在应用内更新。
+
+- 使用 0.0.80 或更早版本时，请先[下载官网 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.81.apk)，直接覆盖安装一次。请勿卸载。
+- 以后启动 App 会检查官网更新，弹窗显示更新内容和大小。点「立即更新」可查看下载进度。点「稍后再说」后，可随时从「设置 → 关于 → 检查更新」重新打开。
+- App 核对安装包大小、SHA-256、包名、版本和签名。首次如需授权，点「前往设置」，允许智元世界安装应用，再返回点「继续安装」。在 Android 系统提示中确认更新，保留原有数据。
+
+[图文说明](https://cogniton.shadanai.com/help/releases/android-0.0.81/) · [签名构建](https://github.com/Shadan-AI/orca/actions/runs/53250393062) · [签名覆盖安装和会话回归](https://github.com/Shadan-AI/orca/actions/runs/53252637236) · [应用内更新演示验收](https://github.com/Shadan-AI/orca/actions/runs/53249877194)
+
+APK SHA-256 `24be0dd578b1de2d362ba9a31d832cc3ad552e096dc6eea91c8250a538a04843`
+
+APK 大小为 143,651,291 字节。正式签名包在 Android 15 模拟器覆盖 0.0.80。应用内更新流程使用隔离的演示服务和测试签名验证。
+
 ## Android 0.0.80（45） · 2027 年 1 月 2 日
 
 [官网下载 APK](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.80.apk) · [GitHub 下载 APK](https://github.com/Shadan-AI/orca/releases/download/cogniton-android-v0.0.80-build.45/Cogniton-World-0.0.80.apk) · [校验文件](https://cogniton.shadanai.com/help/downloads/Cogniton-World-0.0.80.apk.sha256)
@@ -63,14 +79,14 @@ APK 大小为 133,251,398 字节，SHA-256 为 `1d0b383a3b665ce946ac8029e6abd334
 
 在 [GitHub Releases](https://github.com/Shadan-AI/orca/releases) 选择以 `cogniton-android-v` 开头的版本，下载 `Cogniton-World-版本号.apk` 和同名的 `.sha256` 文件。在下载目录执行 `shasum -a 256 -c *.apk.sha256`。需要直连时扫描 Orca 桌面端配对二维码。保留了 `orca://` 配对协议，若和社区版同时安装，请选择智元世界打开链接。
 
-应用标识为 `com.shadanai.cogniton.world`。应用内 Android 更新检查使用本仓库的独立发行标签。当前未配置该包的 Firebase 项目，远程推送不可用。图标来自智元世界 Web 的绿芽标志。
+应用标识为 `com.shadanai.cogniton.world`。0.0.81 起通过[官网清单](https://cogniton.shadanai.com/help/releases/android-latest.json)检查更新，每次冷启动及运行期间每 24 小时检查，网络失败后 1 小时重试。当前未配置该包的 Firebase 项目，远程推送不可用。图标来自智元世界 Web 的绿芽标志。
 
 ## 维护者操作
 
 1. 在 `mobile/app.json` 同时递增 `expo.version` 和 `expo.android.versionCode`。版本号使用三个十进制整数，以点分隔。
 2. 推送到 `Shadan-AI/orca` 的 `cogniton-android` 分支，或在 Actions 中手动运行「智元世界 Android」。构建使用 Node 24、pnpm 12.18.0、JDK 17。Gradle 编译通用 APK 后，独立任务检查包名、版本和应用名，重新签名并校验证书。只分发 `cogniton-world-android` 中的成品。
-3. 新版本自动创建 GitHub 预发行版。同版本再次构建不会替换已发布附件。未接入 Google Play。保留上游 PR 检查和主分支 lint，其余上游工作流归档在 `.github/upstream-workflows/`，避免触发社区发布任务。
-4. 在 Actions 运行「智元世界 Android 安装验收」，填入版本号。检查独立签名、安装、首次启动和返回前台的结果。上传同一份签名 APK 与校验文件到官网候选目录，更新图文发布日志。验收通过且获准正式发布后，将预发行版转为正式版，核对官网下载摘要。
+3. 新版本自动创建带 `-rc.<构建号>` 后缀的 GitHub 预发行版，避免旧版提前收到更新。同版本再次构建不会替换已发布附件。未接入 Google Play。保留上游 PR 检查和主分支 lint，其余上游工作流归档在 `.github/upstream-workflows/`，避免触发社区发布任务。
+4. 在 Actions 运行「智元世界 Android 安装验收」，填入版本号。检查独立签名、安装、首次启动和返回前台的结果。上传同一份签名 APK 与校验文件到官网候选目录，在 Things3dEditor 的 Android 报告中写入 versionCode、bytes 和 sha256，变更标题自动生成弹窗说明。用 update-demo 演示同版本新构建。验收通过且获准正式发布后，一起上线官网图文发布日志、清单与 APK。核对官网摘要，将预发行版的标签改为 `cogniton-android-v<版本号>` 并发布为正式版。
 
 若编译成功后签名或发布中断，可在一天内手动运行并填写 `reuse_run` 为原推送构建的运行编号。只有同一仓库、同一分支且仅修改过工作流或本说明的版本才可复用，其他情况留空重新编译。
 
